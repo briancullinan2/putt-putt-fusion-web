@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: "Nunito", system-ui, -apple-system, sans-serif;
+    background-color: #0e223d;
+    color: #fff8eb;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Scene navigation arrow popups: hover on desktop, always visible on touch/mobile */
+.nav-arrow-btn .nav-arrow-label {
+  opacity: 0;
+  transform: translateY(6px) scale(0.95);
+  pointer-events: none;
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-arrow-btn:hover .nav-arrow-label,
+.nav-arrow-btn:focus-visible .nav-arrow-label,
+.nav-arrow-btn.force-label .nav-arrow-label {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 767px) {
+  .nav-arrow-btn .nav-arrow-label {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Subtle arrow bob using compositor-only transform */
+@keyframes arrowBob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.nav-arrow-bob {
+  animation: arrowBob 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-arrow-bob {
+    animation: none;
+  }
+}

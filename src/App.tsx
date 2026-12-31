@@ -1,0 +1,193 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+import { useEffect, useRef, useState } from 'react';
+import {
+  NarrationAndDock,
+  PatentGuideModal,
+  SceneMarkersLayer,
+  TitleOverlay,
+  TopHudBar,
+  TownMapModal,
+  VictoryBanner,
+} from './components/HudOverlays';
+import { GameEngine } from './game/engine';
+import type { GameSnapshot } from './game/types';
+
+const INITIAL_SNAPSHOT: GameSnapshot = {
+  showTitle: true,
+  currentScene: 'ZPE_EXTERIOR',
+  visitedScenes: ['ZPE_EXTERIOR'],
+  collectedItems: [],
+  installedBonusItems: [],
+  selectedItem: null,
+  puzzle: {
+    metPetrov: false,
+    reasonerInspected: false,
+    mirrorAligned: false,
+    kilnSpinProgress: 0,
+    ceramicInstalled: false,
+    electrofluxInstalled: false,
+    reactorIgnited: false,
+    sunflowerTickled: false,
+    impulseStep: 0,
+    impulseCycles: 0,
+    duckSqueaks: 0,
+    laserAligned: false,
+    mhdCharged: false,
+    vanDeGraaffReady: false,
+    cryoFilled: false,
+    cryoPerpendicular: false,
+    wavePulses: 0,
+  },
+  dialogue: {
+    speaker: 'NARRATOR',
+    text: 'Outside town sits the disabled Zero-Point Energy Facility — shaped like a giant concrete tardigrade, venting steam from both sides.',
+  },
+  dialogueQueueLength: 1,
+  soundEnabled: true,
+  isTransitioning: false,
+  isTouchHint: false,
+  webglError: null,
+  victoryShown: false,
+  projectedArrows: [],
+  projectedHotspots: [],
+};
+
+export default function App() {
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const engineRef = useRef<GameEngine | null>(null);
+
+  const [snap, setSnap] = useState<GameSnapshot>(INITIAL_SNAPSHOT);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [dockCollapsed, setDockCollapsed] = useState(false);
+
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const engine = new GameEngine(container, (next) => {
+      setSnap(next);
+    });
+    engineRef.current = engine;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'h' || e.key === 'H') {
+        setDockCollapsed((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setMapOpen(false);
+        setGuideOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  // Android WebView Back-button contract (kept compatible with MainActivity.kt)
+  useEffect(() => {
+    const win = window as unknown as { __sparkyHandleBack?: () => boolean };
+    win.__sparkyHandleBack = () => {
+      if (mapOpen) {
+        setMapOpen(false);
+        return true;
+      }
+      if (guideOpen) {
+        setGuideOpen(false);
+        return true;
+      }
+      if (snap.victoryShown) {
+        engineRef.current?.dismissVictory();
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete win.__sparkyHandleBack;
+    };
+  }, [mapOpen, guideOpen, snap.victoryShown]);
+
+  return (
+    <div className="relative w-full h-full overflow-hidden bg-[#0e223d]">
+      {/* Dedicated WebGL Mount Container (never unmounts on React UI state changes) */}
+      <div ref={mountRef} className="absolute inset-0 z-0" />
+
+      {/* Graceful fallback if WebGL is unavailable */}
+      {snap.webglError && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#0e223d] p-6 text-center">
+          <div className="max-w-md rounded-2xl bg-[#152d4e] border border-[#e0b86b]/60 p-6">
+            <h2 className="font-display text-xl font-bold text-[#ffd54f]">
+              3D Graphics Unavailable
+            </h2>
+            <p className="mt-2 text-sm text-[#d6e6f5]">{snap.webglError}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Top Minimal HUD Bar */}
+      {!snap.showTitle && (
+        <div className="pointer-events-none fixed top-0 left-0 right-0 z-20">
+          <TopHudBar
+            snap={snap}
+            onOpenMap={() => {
+              setGuideOpen(false);
+              setMapOpen(true);
+            }}
+            onOpenGuide={() => {
+              setMapOpen(false);
+              setGuideOpen(true);
+            }}
+            onToggleSound={() => engineRef.current?.toggleSound()}
+            onHonk={() => engineRef.current?.honkAndHint()}
+            onReset={() => engineRef.current?.resetGame()}
+          />
+        </div>
+      )}
+
+      {/* World-Projected Arrows & Hotspot Tags */}
+      <SceneMarkersLayer
+        snap={snap}
+        onNavigateArrow={(arrowId) => engineRef.current?.navigateViaArrow(arrowId)}
+        onTapHotspot={(hotspotId) => engineRef.current?.interactWithHotspot(hotspotId)}
+      />
+
+      {/* Narration / Dialogue Box + Collapsible Inventory Dock */}
+      <NarrationAndDock
+        snap={snap}
+        dockCollapsed={dockCollapsed}
+        onToggleDock={() => setDockCollapsed((c) => !c)}
+        onAdvanceDialogue={() => engineRef.current?.advanceDialogue()}
+        onSelectItem={(itemId) => engineRef.current?.selectItem(itemId)}
+      />
+
+      {/* Live Title Overlay */}
+      {snap.showTitle && <TitleOverlay onStart={() => engineRef.current?.startGame()} />}
+
+      {/* Modals */}
+      {mapOpen && (
+        <TownMapModal
+          snap={snap}
+          onClose={() => setMapOpen(false)}
+          onTravel={(sceneId) => engineRef.current?.fastTravel(sceneId)}
+        />
+      )}
+
+      {guideOpen && (
+        <PatentGuideModal snap={snap} onClose={() => setGuideOpen(false)} />
+      )}
+
+      {snap.victoryShown && (
+        <VictoryBanner
+          onContinue={() => engineRef.current?.dismissVictory()}
+          onReplay={() => engineRef.current?.resetGame()}
+        />
+      )}
+    </div>
+  );
+}

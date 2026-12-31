@@ -1,0 +1,6 @@
+{
+  "name": "Putt-Putt Fusion",
+  "description": "A 2.5D/3D Three.js point-and-click adventure where Sparky explores a research town to repair a concrete tardigrade zero-point energy facility.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,73 @@
+# CHANGES.md — Android & Web Sync Notes (Putt-Putt Fusion)
+
+This web edition upgrades **Sparky's Fusion** (`https://github.com/briancullinan2/putt-putt-fusion`) from a 2D Canvas bundle (`app/src/main/assets/web/game.js`) to a **Three.js 2.5D/3D adventure** while keeping shared story data, patent catalog, branding palette, and WebView lifecycle hooks aligned so both repos can sync cleanly.
+
+## 1. Repository Structure & Sync Strategy
+
+The root web workspace uses standard Vite + React + TypeScript layout without disturbing existing configuration files:
+
+- `src/game/types.ts` — Shared immutable types (`SceneId`, `ItemId`, `SpeakerId`, `DialogueEntry`, `GameSnapshot`).
+- `src/game/data.ts` — Town map graph, core/bonus item definitions, and all **6 patent entries** carried over from the Android repo (`RU 2252335 C2`, `RU 14 612 U1`, `RU 66 433 U1`, `RU 2011 118 625 A`, `RU 2011113511 A`, `RU 91 744 U1`).
+- `src/game/audio.ts` — Zero-asset Web Audio API synthesizer (honk, drive rumble, steam hiss, squeaky duck, laser, spring bounce, cryo hiss, pickup, install, celebration fanfare).
+- `src/game/textures.ts` — Procedural `CanvasTexture` library (weathered concrete formwork + bump map, asphalt road, grass turf, industrial lab floor, hazard stripes, soft steam puff, contact shadow decal, Sparky's windshield eyes, cracked & repaired Regressive Reasoner plates, dynamic sign textures).
+- `src/game/characters.ts` — Multi-part procedural Three.js models for **Sparky** (beveled coral coupe with spinning wheels, headlight flash, and squash bounce) and **Dr. Marina Petrov** (scientist with clipboard and animated waving arm).
+- `src/game/scenes.ts` — All **8 interconnected 3D scenes** including the hero **concrete tardigrade Zero-Point Energy Facility** and the **Y-split town fork road**.
+- `src/game/engine.ts` — Three.js renderer controller (`GameEngine`), `isSoftwareGl` detection, `RoomEnvironment` IBL, raycasting, **2.5D depth-drive choreography**, and world-to-screen arrow/hotspot projection.
+- `src/components/HudOverlays.tsx` — Minimal top bar, scene-projected directional arrows, centered narration box, collapsible inventory dock, Town Map modal, and Patent Field Guide modal.
+
+### Syncing Built Web Assets Back into Android
+
+After running `npm run build`, copy the compiled bundle into the Android WebView asset folder:
+
+```bash
+rm -rf app/src/main/assets/web/*
+cp -r dist/* app/src/main/assets/web/
+```
+
+If deploying offline inside Android WebView (`file:///android_asset/web/index.html`), set Vite's `base: './'` for the Android build step (`npx vite build --base=./`) so relative script/style asset paths resolve under `file://`.
+
+## 2. Required Android (`MainActivity.kt` & `AndroidManifest.xml`) Updates
+
+1. **Enable Hardware Acceleration & WebGL2**:
+   - Confirm `android:hardwareAccelerated="true"` is enabled on `<application>` / `MainActivity` in `app/src/main/AndroidManifest.xml`.
+   - Ensure WebView renders with hardware layer acceleration (`setLayerType(View.LAYER_TYPE_HARDWARE, null)`).
+2. **Update WebView Asset Routing (`shouldInterceptRequest`) for ES Modules**:
+   - Vite builds emit `<script type="module">` bundles. Android `WebView` blocks ES module imports over raw `file://` URLs due to CORS restrictions.
+   - Switch `MainActivity.kt` from `loadUrl("file:///android_asset/web/index.html")` to **`androidx.webkit.WebViewAssetLoader`**:
+     ```kotlin
+     val assetLoader = WebViewAssetLoader.Builder()
+         .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+         .build()
+     ```
+     Load `https://appassets.androidplatform.net/assets/web/index.html` and lock `shouldOverrideUrlLoading` to `appassets.androidplatform.net`.
+3. **Preserve Existing Back-Button Contract**:
+   - `src/App.tsx` still exposes `window.__sparkyHandleBack()` returning `true` when closing the Town Map modal, Patent Field Guide modal, or Victory banner. Keep the existing `BackHandler` evaluation in `MainActivity.kt`.
+4. **Font Bundling (Offline Parity)**:
+   - This web app loads `Fredoka`, `Nunito`, and `JetBrains Mono` from Google Fonts with clean system fallbacks. For strictly offline Android builds, re-attach the local `.ttf` files already checked into `app/src/main/res/font/` via `@font-face` in `src/index.css`.
+5. **Safe-Area Insets & Touch Arrows**:
+   - CSS media queries (`@media (hover: none), (pointer: coarse), (max-width: 767px)`) automatically keep directional arrow destination popups **always visible on mobile/touch** while showing them **on hover for desktop**.
+   - Keep `WindowInsets.safeDrawing` padding on the Compose host `Box` so the top bar and collapsible bottom inventory dock clear notches and gesture bars.
+6. **Optional `domStorageEnabled`**:
+   - Currently `domStorageEnabled = false` in `MainActivity.kt`. Keep it `false` unless adding saved-game persistence via `localStorage` later.
+
+## 3. Gameplay & Narrative Changes vs. Original Android Version
+
+| Area | Original Android (`Sparky's Fusion`) | New Web / Three.js (`Putt-Putt Fusion`) |
+| --- | --- | --- |
+| Renderer | 2D HTML5 Canvas (`game.js`) | Three.js WebGL2 with `RoomEnvironment` IBL, ACES tone mapping, soft shadows (auto-guarded for software GL) |
+| Opening Scene | `COURTYARD` (Sunbeam Courtyard) | `ZPE_EXTERIOR` (outside disabled **concrete tardigrade Zero-Point Energy Facility** with side steam vents) |
+| Building Entry | Instant room switch | **2.5D perspective drive-in**: tapping the tardigrade opens its blast doors and drives Sparky deep into Z-space, shrinking naturally into the distance before switching to `ZPE_INTERIOR` |
+| Core Story Quest | Collect 5 patent parts | Enter interior → meet **Dr. Marina Petrov** → learn the reactor failed due to a **cracked Regressive Reasoner** → find **Ceramic Plate** (Sunbeam Foundry) + **Electroflux** (Plasma Dome) → repair & pull Ignition Lever |
+| Optional Content | Required 5 parts | `GARAGE` (**Impulse Coil**), `CRYO_DOCK` (**Cryo Loop**), and `WAVE_TRACK` (**Wave Stator**) remain playable bonus upgrades logged in the Patent Field Guide |
+| Town Navigation | Left/Right carousel stepping | **Scene-embedded world-projected arrows**, including a **Y-split fork in the road** (`TOWN_FORK`) plus fast-travel Town Map |
+| Narration UI | Fixed dialogue strip | Centered **Narration & Car Dialogue box** above the bottom HUD dock with multi-line conversation queue (`Next` button) |
+| HUD Framing | Fixed top/bottom bars over 2D canvas | Full-viewport 3D canvas with road extending beneath HUD + **collapsible bottom inventory dock** (`H` shortcut / chevron toggle) |
+
+## 4. Verification Checklist for Android Update
+
+- [ ] Add `androidx.webkit:webkit` dependency and configure `WebViewAssetLoader`.
+- [ ] Run `npx vite build --base=./` and sync `dist/` into `app/src/main/assets/web/`.
+- [ ] Verify WebGL2 renders the concrete tardigrade steam puffs at 60fps on device.
+- [ ] Verify touch taps on the tardigrade trigger the 2.5D drive-in and enter `ZPE_INTERIOR`.
+- [ ] Verify directional arrow popups remain visible on mobile without hover.
+- [ ] Verify hardware Back button closes Map/Guide modals via `window.__sparkyHandleBack()`.
