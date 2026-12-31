@@ -2,7 +2,7 @@ import type { ItemDef, ItemId, PatentEntry, SceneDef, SceneId, SpeakerId } from 
 
 export const SPEAKER_META: Record<SpeakerId, { label: string; color: string; bg: string }> = {
   NARRATOR: { label: 'Narrator', color: '#E0B86B', bg: 'rgba(224, 184, 107, 0.16)' },
-  SPARKY: { label: 'Sparky', color: '#FF8A65', bg: 'rgba(255, 110, 64, 0.2)' },
+  SPARKY: { label: 'Sparky', color: '#CE93D8', bg: 'rgba(123, 62, 181, 0.24)' },
   DR_PETROV: { label: 'Dr. Petrov', color: '#69F0AE', bg: 'rgba(105, 240, 174, 0.16)' },
   SIGNPOST: { label: 'Town Sign', color: '#81D4FA', bg: 'rgba(79, 195, 247, 0.16)' },
 };

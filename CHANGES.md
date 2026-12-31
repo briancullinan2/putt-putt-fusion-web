@@ -10,7 +10,7 @@ The root web workspace uses standard Vite + React + TypeScript layout without di
 - `src/game/data.ts` — Town map graph, core/bonus item definitions, and all **6 patent entries** carried over from the Android repo (`RU 2252335 C2`, `RU 14 612 U1`, `RU 66 433 U1`, `RU 2011 118 625 A`, `RU 2011113511 A`, `RU 91 744 U1`).
 - `src/game/audio.ts` — Zero-asset Web Audio API synthesizer (honk, drive rumble, steam hiss, squeaky duck, laser, spring bounce, cryo hiss, pickup, install, celebration fanfare).
 - `src/game/textures.ts` — Procedural `CanvasTexture` library (weathered concrete formwork + bump map, asphalt road, grass turf, industrial lab floor, hazard stripes, soft steam puff, contact shadow decal, Sparky's windshield eyes, cracked & repaired Regressive Reasoner plates, dynamic sign textures).
-- `src/game/characters.ts` — Multi-part procedural Three.js models for **Sparky** (beveled coral coupe with spinning wheels, headlight flash, and squash bounce) and **Dr. Marina Petrov** (scientist with clipboard and animated waving arm).
+- `src/game/characters.ts` — Multi-part procedural Three.js models for **Sparky** (purple classic pickup truck with open bed, wooden side rails, tailgate, toolbox cargo, spinning wheels, headlight flash, and squash bounce) and **Dr. Marina Petrov** (scientist with clipboard and animated waving arm).
 - `src/game/scenes.ts` — All **8 interconnected 3D scenes** including the hero **concrete tardigrade Zero-Point Energy Facility** and the **Y-split town fork road**.
 - `src/game/engine.ts` — Three.js renderer controller (`GameEngine`), `isSoftwareGl` detection, `RoomEnvironment` IBL, raycasting, **2.5D depth-drive choreography**, and world-to-screen arrow/hotspot projection.
 - `src/components/HudOverlays.tsx` — Minimal top bar, scene-projected directional arrows, centered narration box, collapsible inventory dock, Town Map modal, and Patent Field Guide modal.
@@ -24,7 +24,17 @@ rm -rf app/src/main/assets/web/*
 cp -r dist/* app/src/main/assets/web/
 ```
 
-If deploying offline inside Android WebView (`file:///android_asset/web/index.html`), set Vite's `base: './'` for the Android build step (`npx vite build --base=./`) so relative script/style asset paths resolve under `file://`.
+`vite.config.ts` now sets `base: './'` so relative asset paths resolve cleanly under both Android `WebViewAssetLoader` and GitHub Pages subpaths.
+
+### Hosting on GitHub Pages
+
+Built static files are committed in both `dist/` (unignored in `.gitignore`) and `docs/` (with `.nojekyll`). To rebuild and update both folders:
+
+```bash
+npm run build:pages
+```
+
+In GitHub, open **Settings → Pages**, choose **Deploy from a branch**, and select **`main` / `/docs`**.
 
 ## 2. Required Android (`MainActivity.kt` & `AndroidManifest.xml`) Updates
 

@@ -261,8 +261,8 @@ export function createTextureBundle(maxAniso: number): TextureBundle {
     wCtx.arc(cx - 11, cy - 10, 9, 0, Math.PI * 2);
     wCtx.arc(cx + 12, cy + 18, 4.5, 0, Math.PI * 2);
     wCtx.fill();
-    // Friendly eyelid arch
-    wCtx.fillStyle = '#ff6e40';
+    // Friendly eyelid arch matching purple truck body
+    wCtx.fillStyle = '#7b3eb5';
     wCtx.beginPath();
     wCtx.ellipse(cx, cy - 42, 62, 28, 0, Math.PI * 0.92, Math.PI * 2.08);
     wCtx.fill();
