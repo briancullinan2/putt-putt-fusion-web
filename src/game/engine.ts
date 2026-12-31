@@ -4,6 +4,7 @@ import { sfx } from './audio';
 import { createSparkyModel, type SparkyRig } from './characters';
 import { ITEM_MAP, SCENE_MAP } from './data';
 import { buildScene, type BuiltScene } from './scenes';
+import { buildDim2Scene } from './scenes_dim2';
 import { createTextureBundle, type TextureBundle } from './textures';
 import type {
   DialogueEntry,
@@ -13,6 +14,7 @@ import type {
   ProjectedHotspot,
   PuzzleFlags,
   SceneId,
+  TeleportStage,
 } from './types';
 
 // Reusable scratch math objects (zero GC in render loop)
@@ -39,6 +41,15 @@ function freshPuzzleFlags(): PuzzleFlags {
     cryoFilled: false,
     cryoPerpendicular: false,
     wavePulses: 0,
+    dimension2Reached: false,
+    metPetrovDim2: false,
+    archiveUnlocked: false,
+    plasmaHarvested: false,
+    knotUntangleSteps: 0,
+    storageInstalledDim2: false,
+    plasmaInstalledDim2: false,
+    arrowOfTimeInstalled: false,
+    orionSynced: false,
   };
 }
 
@@ -106,8 +117,16 @@ export class GameEngine {
     },
   ];
   private victoryShown = false;
+  private victoryDim2Shown = false;
   private webglError: string | null = null;
   private isTouchHint = false;
+
+  // Teleportation cinematic state
+  private teleportStage: TeleportStage = 'none';
+  private teleportTimer = 0;
+  private teleportProgress = 0;
+  private snapFlash = 0;
+  private lastArcSound = 0;
 
   // Sparky animation state
   private sparkyYaw = Math.PI;
@@ -273,9 +292,67 @@ export class GameEngine {
     const dt = Math.min(0.05, Math.max(0.001, this.clock.getDelta()));
     this.elapsed += dt;
 
-    // Update camera smoothly with subtle living breathing sway
-    const swayX = Math.sin(this.elapsed * 0.42) * 0.14;
-    const swayY = Math.cos(this.elapsed * 0.36) * 0.08;
+    // Advance multi-stage teleportation cinematic when active
+    let shakeAmt = 0;
+    if (this.teleportStage !== 'none') {
+      this.teleportTimer += dt;
+      if (this.teleportStage === 'interior_spin') {
+        const dur = 3.0;
+        this.teleportProgress = Math.min(1, this.teleportTimer / dur);
+        shakeAmt = 0.06 + this.teleportProgress * 0.24;
+        if (this.elapsed - this.lastArcSound > 0.26 - this.teleportProgress * 0.14) {
+          this.lastArcSound = this.elapsed;
+          sfx.teslaArc(0.55 + this.teleportProgress * 0.65);
+        }
+        if (this.teleportTimer >= dur) {
+          this.teleportStage = 'exterior_arc';
+          this.teleportTimer = 0;
+          this.teleportProgress = 0;
+          this.loadScene('ZPE_TELEPORT_OUT', false);
+          this.setDialogue(
+            'NARRATOR',
+            'Outside, steam and mist billow around all eight concrete legs as Lichtenberg arcs expand wider than the tardigrade itself!',
+          );
+        }
+      } else if (this.teleportStage === 'exterior_arc') {
+        const dur = 3.6;
+        this.teleportProgress = Math.min(1, this.teleportTimer / dur);
+        shakeAmt = 0.08 + Math.pow(this.teleportProgress, 1.5) * 0.34;
+        if (this.elapsed - this.lastArcSound > 0.24 - this.teleportProgress * 0.13) {
+          this.lastArcSound = this.elapsed;
+          sfx.teslaArc(0.75 + this.teleportProgress * 0.85);
+        }
+        if (this.teleportTimer >= dur) {
+          this.teleportStage = 'snapped';
+          this.teleportTimer = 0;
+          this.teleportProgress = 0;
+          this.snapFlash = 1.0;
+          sfx.teleportSnap();
+          this.setDialogue(
+            'NARRATOR',
+            'SNAP! The entire concrete tardigrade pops out of the scene — leaving only a depressed couch-like footprint in the faded grass and a narrow spidery Lichtenberg scar.',
+          );
+          this.emitSnapshot(true);
+        }
+      } else if (this.teleportStage === 'snapped') {
+        const dur = 3.1;
+        this.teleportProgress = Math.min(1, this.teleportTimer / dur);
+        shakeAmt = Math.max(0, (1 - this.teleportProgress * 3.5) * 0.28);
+        if (this.teleportTimer >= dur) {
+          this.finishTeleportToDim2();
+        }
+      }
+    }
+
+    // Smoothly decay white snap flash
+    if (this.snapFlash > 0) {
+      this.snapFlash = THREE.MathUtils.damp(this.snapFlash, 0, 4.6, dt);
+      if (this.snapFlash < 0.01) this.snapFlash = 0;
+    }
+
+    // Update camera smoothly with subtle living breathing sway (+ cinematic shake)
+    const swayX = Math.sin(this.elapsed * 0.42) * 0.14 + (shakeAmt > 0 ? (Math.random() - 0.5) * shakeAmt : 0);
+    const swayY = Math.cos(this.elapsed * 0.36) * 0.08 + (shakeAmt > 0 ? (Math.random() - 0.5) * shakeAmt : 0);
     this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, this.cameraPosGoal.x + swayX, 3.5, dt);
     this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, this.cameraPosGoal.y + swayY, 3.5, dt);
     this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, this.cameraPosGoal.z, 3.5, dt);
@@ -350,6 +427,8 @@ export class GameEngine {
         puzzle: this.puzzle,
         collected: this.collected,
         driveDoorOpen: this.driveDoorOpen,
+        teleportStage: this.teleportStage,
+        teleportProgress: this.teleportProgress,
       });
     }
 
@@ -380,7 +459,7 @@ export class GameEngine {
       this.activeScene.dispose();
     }
 
-    const built = buildScene(id, this.textures);
+    const built = buildDim2Scene(id, this.textures) ?? buildScene(id, this.textures);
     this.activeScene = built;
     this.currentSceneId = id;
     this.visited.add(id);
@@ -427,11 +506,15 @@ export class GameEngine {
           },
           {
             speaker: 'DR_PETROV',
-            text: 'Oh, thank goodness you rolled in, Sparky! Our Zero-Point Reactor is disabled because of a cracked Regressive Reasoner.',
+            text: 'Oh, thank goodness you rolled in, Sparky! Our Zero-Point Reactor went offline because of a cracked Regressive Reasoner.',
           },
           {
             speaker: 'DR_PETROV',
-            text: 'To repair it, we need a new Ceramic Plate from Sunbeam Foundry and a fresh vial of Electroflux from the Plasma Dome across town.',
+            text: 'It works 1-to-1 with the next dimension over: they send us energy while we send them insane amounts of information to parse! Net energy generated is zero because the dimension 2 levels up foots the bill.',
+          },
+          {
+            speaker: 'DR_PETROV',
+            text: 'Find a new Ceramic Plate at Sunbeam Foundry and fresh Electroflux at the Plasma Dome so we can get back online — and ready to teleport!',
           },
           {
             speaker: 'SPARKY',
@@ -439,7 +522,10 @@ export class GameEngine {
           },
         ]);
       } else if (this.puzzle.reactorIgnited) {
-        this.setDialogue('DR_PETROV', 'Listen to that smooth zero-point hum! The whole town has clean power again.');
+        this.setDialogue(
+          'DR_PETROV',
+          'That 1-to-1 swap with the next dimension is locked in! Pull the lever anytime if you want to trigger the transit jump again.',
+        );
       } else if (this.collected.has('CERAMIC_PLATE') && this.collected.has('ELECTROFLUX')) {
         this.setDialogue(
           'DR_PETROV',
@@ -529,6 +615,93 @@ export class GameEngine {
         'NARRATOR',
         'Spring-linked rollers ring the ribbed stator oval. Tap the Wave Actuators to launch a traveling wave around the rotor!',
       );
+      return;
+    }
+
+    if (id === 'DIM2_INTERIOR') {
+      if (!this.puzzle.metPetrovDim2) {
+        this.puzzle.metPetrovDim2 = true;
+        this.setDialogueSequence([
+          {
+            speaker: 'NARRATOR',
+            text: 'With a soft pop, the concrete tardigrade settles into the next dimension. The reactor hums dimly — the plasma tank is completely empty and the ceramic storage bay has been dismantled and archived.',
+          },
+          {
+            speaker: 'DR_PETROV',
+            text: 'Welcome to the next dimension, Sparky! Obviously we are out of plasma again, and someone archived our ceramic storage unit.',
+          },
+          {
+            speaker: 'DR_PETROV',
+            text: 'We also need to bolt an Arrow of Time Module onto the reactor so we can untangle the wormhole knots trapping their previous Orion ship mid-transit!',
+          },
+          {
+            speaker: 'SPARKY',
+            text: 'Wait until you see what town we landed in! Let us roll outside and explore.',
+          },
+        ]);
+      } else if (this.puzzle.orionSynced) {
+        this.setDialogue(
+          'DR_PETROV',
+          'The Arrow of Time Module is locked, Orion’s wormhole knots are untangled, and New Bedrock’s fusion space program is live!',
+        );
+      } else {
+        this.setDialogue(
+          'DR_PETROV',
+          'Install the Ceramic Storage Unit, Fresh Plasma Cell, and Arrow of Time Module right into the reactor housing!',
+        );
+      }
+      return;
+    }
+
+    if (id === 'DIM2_EXTERIOR') {
+      this.setDialogueSequence([
+        {
+          speaker: 'NARRATOR',
+          text: 'Under a coral ringed-planet sky stands New Bedrock Spaceport — Googie flying-saucer pods perched on prehistoric carved sandstone pillars!',
+        },
+        {
+          speaker: 'SPARKY',
+          text: 'Whoa! It is like The Jetsons collided with The Flintstones! Head right toward Skypath & Quarry Fork to help reignite their fusion space program.',
+        },
+      ]);
+      return;
+    }
+
+    if (id === 'DIM2_FORK') {
+      this.setDialogue(
+        'SIGNPOST',
+        'West: Archive Quarry (Ceramic Storage). East: Fusion Launchpad (Fresh Plasma & Rocket). North: Chrono Observatory (Arrow of Time & Orion Knot).',
+      );
+      return;
+    }
+
+    if (id === 'ARCHIVE_QUARRY') {
+      this.setDialogue(
+        'SPARKY',
+        this.collected.has('CERAMIC_STORAGE')
+          ? 'Got the archived Ceramic Storage Unit! Back to the Skypath Fork.'
+          : 'Tap the lever on the left to unseal the sandstone vault and rescue our dismantled Ceramic Storage Unit!',
+      );
+      return;
+    }
+
+    if (id === 'FUSION_LAUNCHPAD') {
+      this.setDialogue(
+        'NARRATOR',
+        this.puzzle.orionSynced
+          ? 'Chrome fins gleam above a roar of turquoise fusion fire — New Bedrock’s space program is cleared for Orion!'
+          : 'A retro chrome-and-coral rocket sits ready on a carved stone launchpad beside Foreman Rubble and a glowing Plasma Cell.',
+      );
+      return;
+    }
+
+    if (id === 'CHRONO_OBSERVATORY') {
+      this.setDialogue(
+        'NARRATOR',
+        this.puzzle.knotUntangleSteps >= 2
+          ? 'The Orion wormhole knot glides in smooth emerald resonance! Take the Arrow of Time Module back to the tardigrade lab.'
+          : 'A tangled trefoil wormhole knot floats overhead — that is what energetically marooned New Bedrock’s previous ship mid-transit to Orion!',
+      );
     }
   }
 
@@ -581,6 +754,11 @@ export class GameEngine {
     this.puzzle = freshPuzzleFlags();
     this.visited = new Set<SceneId>(['ZPE_EXTERIOR']);
     this.victoryShown = false;
+    this.victoryDim2Shown = false;
+    this.teleportStage = 'none';
+    this.teleportTimer = 0;
+    this.teleportProgress = 0;
+    this.snapFlash = 0;
     this.showTitle = false;
     this.loadScene('ZPE_EXTERIOR', false);
     this.setDialogueSequence([
@@ -643,6 +821,36 @@ export class GameEngine {
       return;
     }
 
+    if (this.currentSceneId === 'DIM2_INTERIOR') {
+      if (this.puzzle.orionSynced) {
+        this.setDialogue('DR_PETROV', 'Everything is synced! Visit the Launchpad to watch New Bedrock’s rocket roar.');
+      } else if (
+        this.collected.has('CERAMIC_STORAGE') ||
+        this.collected.has('PLASMA_CELL') ||
+        this.collected.has('ARROW_OF_TIME')
+      ) {
+        this.setDialogue('DR_PETROV', 'Tap the Reactor & Time Module Slot to install the parts you brought!');
+      } else {
+        this.setDialogue('SPARKY', 'Head outside to Skypath Fork to grab Ceramic Storage, Plasma, and the Arrow of Time Module!');
+      }
+      return;
+    }
+
+    if (this.currentSceneId === 'ARCHIVE_QUARRY' && !this.collected.has('CERAMIC_STORAGE')) {
+      this.setDialogue('SPARKY', 'Tap the Unseal Archive Vault lever on the left first, then grab the Ceramic Storage Unit!');
+      return;
+    }
+
+    if (this.currentSceneId === 'FUSION_LAUNCHPAD' && !this.collected.has('PLASMA_CELL')) {
+      this.setDialogue('CAPTAIN_ZOG', 'Grab that glowing Fresh Plasma Cell on the right, Sparky — our rocket needs your zero-point sync!');
+      return;
+    }
+
+    if (this.currentSceneId === 'CHRONO_OBSERVATORY' && !this.collected.has('ARROW_OF_TIME')) {
+      this.setDialogue('SPARKY', 'Tap the tangled Orion Wormhole Knot twice to smooth it out, then pick up the Arrow of Time Module!');
+      return;
+    }
+
     this.setDialogue('SPARKY', 'Beep-beep! Tap any glowing hotspot or directional arrow to explore.');
   }
 
@@ -661,15 +869,52 @@ export class GameEngine {
     this.emitSnapshot(true);
   }
 
+  public dismissVictoryDim2() {
+    this.victoryDim2Shown = false;
+    this.emitSnapshot(true);
+  }
+
+  public startTeleportSequence() {
+    if (this.teleportStage !== 'none') return;
+    this.isTransitioning = false;
+    this.victoryShown = false;
+    this.teleportStage = 'interior_spin';
+    this.teleportTimer = 0;
+    this.teleportProgress = 0;
+    this.lastArcSound = 0;
+    sfx.teslaArc(0.8);
+    this.setDialogue(
+      'DR_PETROV',
+      'Hold onto your purple tailgate, Sparky! The Regressive Reasoner is spinning faster — Lichtenberg coils climbing toward jump threshold!',
+    );
+    this.emitSnapshot(true);
+  }
+
+  public skipTeleport() {
+    if (this.teleportStage === 'none') return;
+    this.finishTeleportToDim2();
+  }
+
+  private finishTeleportToDim2() {
+    this.teleportStage = 'none';
+    this.teleportTimer = 0;
+    this.teleportProgress = 0;
+    this.snapFlash = 0;
+    this.puzzle.reactorIgnited = true;
+    this.puzzle.dimension2Reached = true;
+    this.loadScene('DIM2_INTERIOR', true);
+    this.emitSnapshot(true);
+  }
+
   public navigateViaArrow(arrowId: string) {
-    if (!this.activeScene || this.isTransitioning || this.showTitle) return;
+    if (!this.activeScene || this.isTransitioning || this.showTitle || this.teleportStage !== 'none') return;
     const arrow = this.activeScene.arrows.find((a) => a.id === arrowId);
     if (!arrow) return;
-    this.triggerDriveToScene(arrow.targetScene, arrow.drivePath, arrow.targetScene === 'ZPE_INTERIOR');
+    this.triggerDriveToScene(arrow.targetScene, arrow.drivePath, arrow.targetScene === 'ZPE_INTERIOR' || arrow.targetScene === 'DIM2_INTERIOR');
   }
 
   public fastTravel(sceneId: SceneId) {
-    if (this.isTransitioning) return;
+    if (this.isTransitioning || this.teleportStage !== 'none') return;
     sfx.drive();
     this.showTitle = false;
     this.loadScene(sceneId, true);
@@ -719,11 +964,11 @@ export class GameEngine {
           this.setDialogueSequence([
             {
               speaker: 'DR_PETROV',
-              text: 'See that jagged amber crack across the Regressive Reasoner? That is why our Zero-Point Reactor shut down.',
+              text: 'See that jagged amber crack across the Regressive Reasoner? It runs a 1-to-1 swap with the next dimension over: they send energy, we send insane amounts of information to parse.',
             },
             {
               speaker: 'DR_PETROV',
-              text: 'Find a new Ceramic Plate at Sunbeam Foundry and Electroflux at the Plasma Dome, then bring both right back here!',
+              text: 'Net energy generated is zero because the dimension 2 levels up foots the whole bill! Find a Ceramic Plate and Electroflux in town to get ready to teleport.',
             },
           ]);
         }
@@ -765,7 +1010,7 @@ export class GameEngine {
               },
               {
                 speaker: 'DR_PETROV',
-                text: 'Brilliant work! Now tap the glowing Reactor Ignition Lever on the left to power everything up!',
+                text: 'We are officially ready to teleport! The 1-to-1 swap with the next dimension is balanced — pull the Reactor Lever on the left when you are ready to jump!',
               },
             ]);
           } else if (p.ceramicInstalled) {
@@ -798,25 +1043,10 @@ export class GameEngine {
           this.setDialogue('DR_PETROV', 'Hold on! We still need both the Ceramic Plate and Electroflux installed first.');
           break;
         }
-        if (!p.reactorIgnited) {
-          p.reactorIgnited = true;
-          this.victoryShown = true;
-          this.victoryConfettiTimer = 5;
-          sfx.celebrate();
-          this.honkBounce = 1.0;
-          this.headlightFlash = 1.0;
-          this.setDialogueSequence([
-            {
-              speaker: 'NARRATOR',
-              text: 'The Zero-Point Vacuum Magnetron roars softly to life! Cool cyan-mint light floods the ribbed tardigrade chamber.',
-            },
-            {
-              speaker: 'DR_PETROV',
-              text: 'You did it, Sparky! The Regressive Reasoner is locked at 100% harmonic stability!',
-            },
-          ]);
-        }
-        break;
+        this.honkBounce = 1.0;
+        this.headlightFlash = 1.0;
+        this.startTeleportSequence();
+        return;
       }
 
       case 'fork_sign': {
@@ -1012,6 +1242,199 @@ export class GameEngine {
         }
         break;
       }
+
+      // ---- Dimension 2: New Bedrock (Jetsons × Flintstones) ----
+      case 'dim2_tardigrade': {
+        const enterArrow = this.activeScene.arrows.find((a) => a.id === 'enter_dim2_lab');
+        if (enterArrow) {
+          this.triggerDriveToScene('DIM2_INTERIOR', enterArrow.drivePath, true);
+        }
+        break;
+      }
+
+      case 'dim2_petrov': {
+        sfx.tap();
+        p.metPetrovDim2 = true;
+        if (p.orionSynced) {
+          this.setDialogue(
+            'DR_PETROV',
+            'Every system is locked at zero-point perfection! Orion’s wormhole knots are untangled and the Launchpad rocket is cleared for lift-off.',
+          );
+        } else {
+          this.setDialogueSequence([
+            {
+              speaker: 'DR_PETROV',
+              text: 'We need three things for this dimension: replace the archived Ceramic Storage Unit, refill our drained Plasma Cell, and bolt on the Arrow of Time Module.',
+            },
+            {
+              speaker: 'DR_PETROV',
+              text: 'Once mounted, our reactor will straighten the wormhole knots holding New Bedrock’s previous ship marooned on the way to Orion!',
+            },
+          ]);
+        }
+        break;
+      }
+
+      case 'dim2_reactor': {
+        if (p.orionSynced) {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'The Arrow of Time trefoil glides overhead in radiant harmony with the Zero-Point core.');
+          break;
+        }
+        let installedNow = false;
+        if (this.collected.has('CERAMIC_STORAGE') && !p.storageInstalledDim2) {
+          p.storageInstalledDim2 = true;
+          installedNow = true;
+          sfx.install();
+        }
+        if (this.collected.has('PLASMA_CELL') && !p.plasmaInstalledDim2) {
+          p.plasmaInstalledDim2 = true;
+          installedNow = true;
+          sfx.install();
+        }
+        if (this.collected.has('ARROW_OF_TIME') && !p.arrowOfTimeInstalled) {
+          p.arrowOfTimeInstalled = true;
+          installedNow = true;
+          sfx.install();
+        }
+
+        if (p.storageInstalledDim2 && p.plasmaInstalledDim2 && p.arrowOfTimeInstalled) {
+          p.orionSynced = true;
+          this.victoryDim2Shown = true;
+          this.victoryConfettiTimer = 6;
+          this.honkBounce = 1.0;
+          this.headlightFlash = 1.0;
+          sfx.rocketLaunch();
+          sfx.celebrate();
+          this.setDialogueSequence([
+            {
+              speaker: 'NARRATOR',
+              text: 'A calm chord ripples across spacetime! The Arrow of Time Module straightens the wormhole knots, releasing the marooned Orion ship while New Bedrock’s fusion rocket ignites!',
+            },
+            {
+              speaker: 'DR_PETROV',
+              text: 'Incredible work, Sparky! Two dimensions synced — zero net energy wasted!',
+            },
+          ]);
+        } else if (installedNow) {
+          const remaining: string[] = [];
+          if (!p.storageInstalledDim2) remaining.push('Ceramic Storage Unit');
+          if (!p.plasmaInstalledDim2) remaining.push('Fresh Plasma Cell');
+          if (!p.arrowOfTimeInstalled) remaining.push('Arrow of Time Module');
+          this.setDialogue('DR_PETROV', `Installed! Still need: ${remaining.join(', ')}.`);
+        } else {
+          sfx.steam();
+          this.setDialogue(
+            'NARRATOR',
+            'The reactor’s plasma tank is bone dry, its ceramic storage bay is empty, and the top socket awaits an Arrow of Time Module.',
+          );
+        }
+        break;
+      }
+
+      case 'archive_lever': {
+        sfx.spring();
+        p.archiveUnlocked = true;
+        this.setDialogue(
+          'NARRATOR',
+          'Stone gears rumble open! The archived Ceramic Storage Unit slides forward from the sandstone vault.',
+        );
+        break;
+      }
+
+      case 'ceramic_storage_pickup': {
+        if (!p.archiveUnlocked) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Better pull the Unseal Archive Vault lever on the left first!');
+          break;
+        }
+        if (!this.collected.has('CERAMIC_STORAGE')) {
+          this.collected.add('CERAMIC_STORAGE');
+          sfx.pickup();
+          this.honkBounce = 0.85;
+          this.setDialogue(
+            'SPARKY',
+            'Loaded the Ceramic Storage Unit right into my purple truck bed! That replaces the dismantled bay back at the lab.',
+          );
+        }
+        break;
+      }
+
+      case 'foreman_rubble': {
+        sfx.tap();
+        if (p.orionSynced) {
+          this.setDialogue(
+            'CAPTAIN_ZOG',
+            'Yabba-dabba-liftoff! The Orion ship just checked in free of wormhole knots — our fusion space program is soaring again!',
+          );
+        } else {
+          this.setDialogueSequence([
+            {
+              speaker: 'CAPTAIN_ZOG',
+              text: 'Welcome to New Bedrock, little purple truck! Our last ship got energetically marooned mid-transit to Orion in a nasty wormhole knot.',
+            },
+            {
+              speaker: 'CAPTAIN_ZOG',
+              text: 'Take our spare Fresh Plasma Cell on the right! If your tardigrade lab gets an Arrow of Time Module running, our whole fusion rocket fires back up!',
+            },
+          ]);
+        }
+        break;
+      }
+
+      case 'plasma_cell_pickup': {
+        if (!this.collected.has('PLASMA_CELL')) {
+          this.collected.add('PLASMA_CELL');
+          p.plasmaHarvested = true;
+          sfx.pickup();
+          this.honkBounce = 0.85;
+          this.setDialogue(
+            'SPARKY',
+            'Got the Fresh Plasma Cell! That will top off the drained tardigrade lab.',
+          );
+        }
+        break;
+      }
+
+      case 'wormhole_knot': {
+        if (p.knotUntangleSteps >= 2) {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'The Orion wormhole knot glides smoothly in emerald resonance.');
+          break;
+        }
+        sfx.laser();
+        p.knotUntangleSteps++;
+        if (p.knotUntangleSteps >= 2) {
+          this.setDialogue(
+            'SPARKY',
+            'Whoa, straight as a sunbeam! The wormhole knot is untangled — now grab the glowing Arrow of Time Module!',
+          );
+        } else {
+          this.setDialogue(
+            'NARRATOR',
+            'One loop eases open! Tap the wormhole knot once more to unbraid the remaining Orion snag.',
+          );
+        }
+        break;
+      }
+
+      case 'arrow_of_time_pickup': {
+        if (p.knotUntangleSteps < 2) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Let us untangle the floating Orion wormhole knot first (tap it twice)!');
+          break;
+        }
+        if (!this.collected.has('ARROW_OF_TIME')) {
+          this.collected.add('ARROW_OF_TIME');
+          sfx.pickup();
+          this.honkBounce = 0.85;
+          this.setDialogue(
+            'SPARKY',
+            'Got the Arrow of Time Module! Let us drive all our parts back to the tardigrade lab and sync Orion!',
+          );
+        }
+        break;
+      }
     }
 
     this.emitSnapshot(true);
@@ -1032,7 +1455,7 @@ export class GameEngine {
   }
 
   private handlePointerMove = (e: PointerEvent) => {
-    if (!this.renderer || this.showTitle || this.isTransitioning) return;
+    if (!this.renderer || this.showTitle || this.isTransitioning || this.teleportStage !== 'none') return;
     const now = performance.now();
     if (now - this.lastHoverRaycast < 65) return;
     this.lastHoverRaycast = now;
@@ -1041,7 +1464,7 @@ export class GameEngine {
   };
 
   private handleClick = (e: MouseEvent) => {
-    if (!this.activeScene || this.showTitle || this.isTransitioning) return;
+    if (!this.activeScene || this.showTitle || this.isTransitioning || this.teleportStage !== 'none') return;
     const hits = this.getPointerIntersections(e.clientX, e.clientY);
     if (hits.length > 0) {
       const hitObj = hits[0].object;
@@ -1071,7 +1494,7 @@ export class GameEngine {
     const projectedArrows: ProjectedArrow[] = [];
     const projectedHotspots: ProjectedHotspot[] = [];
 
-    if (this.activeScene && !this.showTitle) {
+    if (this.activeScene && !this.showTitle && this.teleportStage === 'none') {
       this.activeScene.arrows.forEach((a) => {
         const pt = this.projectToScreen(a.anchor, 64, 86, 178);
         projectedArrows.push({
@@ -1101,9 +1524,11 @@ export class GameEngine {
       });
     }
 
+    const sceneMeta = SCENE_MAP[this.currentSceneId];
     this.onSnapshot({
       showTitle: this.showTitle,
       currentScene: this.currentSceneId,
+      dimension: sceneMeta ? sceneMeta.dimension : 1,
       visitedScenes: Array.from(this.visited),
       collectedItems: Array.from(this.collected),
       installedBonusItems: Array.from(this.installedBonus),
@@ -1116,6 +1541,9 @@ export class GameEngine {
       isTouchHint: this.isTouchHint,
       webglError: this.webglError,
       victoryShown: this.victoryShown,
+      victoryDim2Shown: this.victoryDim2Shown,
+      teleportStage: this.teleportStage,
+      snapFlash: this.snapFlash,
       projectedArrows,
       projectedHotspots,
     });

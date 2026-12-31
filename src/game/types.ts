@@ -1,21 +1,31 @@
 export type SceneId =
   | 'ZPE_EXTERIOR'
   | 'ZPE_INTERIOR'
+  | 'ZPE_TELEPORT_OUT'
   | 'TOWN_FORK'
   | 'CERAMIC_FOUNDRY'
   | 'GARAGE'
   | 'PLASMA_DOME'
   | 'CRYO_DOCK'
-  | 'WAVE_TRACK';
+  | 'WAVE_TRACK'
+  | 'DIM2_INTERIOR'
+  | 'DIM2_EXTERIOR'
+  | 'DIM2_FORK'
+  | 'ARCHIVE_QUARRY'
+  | 'FUSION_LAUNCHPAD'
+  | 'CHRONO_OBSERVATORY';
 
 export type ItemId =
   | 'CERAMIC_PLATE'
   | 'ELECTROFLUX'
   | 'IMPULSE_COIL'
   | 'WAVE_STATOR'
-  | 'CRYO_STABILIZER';
+  | 'CRYO_STABILIZER'
+  | 'CERAMIC_STORAGE'
+  | 'PLASMA_CELL'
+  | 'ARROW_OF_TIME';
 
-export type SpeakerId = 'NARRATOR' | 'SPARKY' | 'DR_PETROV' | 'SIGNPOST';
+export type SpeakerId = 'NARRATOR' | 'SPARKY' | 'DR_PETROV' | 'SIGNPOST' | 'CAPTAIN_ZOG';
 
 export type ArrowDirection = 'left' | 'right' | 'up' | 'down' | 'up-left' | 'up-right' | 'enter';
 
@@ -28,6 +38,7 @@ export interface ItemDef {
   id: ItemId;
   name: string;
   shortName: string;
+  dimension: 1 | 2;
   requiredForCore: boolean;
   foundAtScene: SceneId;
   patentNumber: string;
@@ -51,9 +62,11 @@ export interface SceneDef {
   shortLabel: string;
   sectorLabel: string;
   patentLabel: string;
+  dimension: 1 | 2;
   isInterior: boolean;
-  mapX: number; // 0..100 percent for town map modal
-  mapY: number; // 0..100 percent for town map modal
+  hiddenFromMap?: boolean;
+  mapX: number;
+  mapY: number;
   neighbors: SceneId[];
   summary: string;
 }
@@ -97,11 +110,24 @@ export interface PuzzleFlags {
   cryoFilled: boolean;
   cryoPerpendicular: boolean;
   wavePulses: number;
+  // Act II: Next Dimension (Jetsons × Flintstones)
+  dimension2Reached: boolean;
+  metPetrovDim2: boolean;
+  archiveUnlocked: boolean;
+  plasmaHarvested: boolean;
+  knotUntangleSteps: number;
+  storageInstalledDim2: boolean;
+  plasmaInstalledDim2: boolean;
+  arrowOfTimeInstalled: boolean;
+  orionSynced: boolean;
 }
+
+export type TeleportStage = 'none' | 'interior_spin' | 'exterior_arc' | 'snapped' | 'arrived';
 
 export interface GameSnapshot {
   showTitle: boolean;
   currentScene: SceneId;
+  dimension: 1 | 2;
   visitedScenes: SceneId[];
   collectedItems: ItemId[];
   installedBonusItems: ItemId[];
@@ -114,6 +140,9 @@ export interface GameSnapshot {
   isTouchHint: boolean;
   webglError: string | null;
   victoryShown: boolean;
+  victoryDim2Shown: boolean;
+  teleportStage: TeleportStage;
+  snapFlash: number; // 0..1 white flash right as the building pops out!
   projectedArrows: ProjectedArrow[];
   projectedHotspots: ProjectedHotspot[];
 }

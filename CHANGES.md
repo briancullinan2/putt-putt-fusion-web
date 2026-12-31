@@ -72,6 +72,8 @@ In GitHub, open **Settings → Pages**, choose **Deploy from a branch**, and sel
 | Town Navigation | Left/Right carousel stepping | **Scene-embedded world-projected arrows**, including a **Y-split fork in the road** (`TOWN_FORK`) plus fast-travel Town Map |
 | Narration UI | Fixed dialogue strip | Centered **Narration & Car Dialogue box** above the bottom HUD dock with multi-line conversation queue (`Next` button) |
 | HUD Framing | Fixed top/bottom bars over 2D canvas | Full-viewport 3D canvas with road extending beneath HUD + **collapsible bottom inventory dock** (`H` shortcut / chevron toggle) |
+| Zero-Point Lore & Jump | Single-dimension reactor repair | 1-to-1 swap with the next dimension over (they send energy, we send massive info to parse; net zero because the dimension 2 levels up foots the bill). Pulling the lever triggers a multi-stage Lichtenberg/Tesla teleport cinematic (`ZPE_TELEPORT_OUT`) ending in a SNAP flash leaving a depressed couch-like footprint and spidery scar in faded grass. |
+| Act II (Dimension 2) | Not present | `src/game/scenes_dim2.ts` adds **New Bedrock** (`DIM2_INTERIOR`, `DIM2_EXTERIOR`, `DIM2_FORK`, `ARCHIVE_QUARRY`, `FUSION_LAUNCHPAD`, `CHRONO_OBSERVATORY`) — Jetsons × Flintstones retro-stone town. Collect **Ceramic Storage Unit**, **Fresh Plasma Cell**, and **Arrow of Time Module** to untangle the Orion wormhole knots and reignite the rocket. |
 
 ## 4. Verification Checklist for Android Update
 
@@ -80,4 +82,6 @@ In GitHub, open **Settings → Pages**, choose **Deploy from a branch**, and sel
 - [ ] Verify WebGL2 renders the concrete tardigrade steam puffs at 60fps on device.
 - [ ] Verify touch taps on the tardigrade trigger the 2.5D drive-in and enter `ZPE_INTERIOR`.
 - [ ] Verify directional arrow popups remain visible on mobile without hover.
-- [ ] Verify hardware Back button closes Map/Guide modals via `window.__sparkyHandleBack()`.
+- [ ] Verify hardware Back button closes Map/Guide modals and both Victory banners via `window.__sparkyHandleBack()`.
+- [ ] Verify the multi-stage teleportation sequence (`Skip Sequence` + white flash) transitions cleanly into `DIM2_INTERIOR`.
+

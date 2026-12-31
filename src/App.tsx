@@ -7,10 +7,12 @@ import {
   NarrationAndDock,
   PatentGuideModal,
   SceneMarkersLayer,
+  TeleportOverlay,
   TitleOverlay,
   TopHudBar,
   TownMapModal,
   VictoryBanner,
+  VictoryDim2Banner,
 } from './components/HudOverlays';
 import { GameEngine } from './game/engine';
 import type { GameSnapshot } from './game/types';
@@ -18,6 +20,7 @@ import type { GameSnapshot } from './game/types';
 const INITIAL_SNAPSHOT: GameSnapshot = {
   showTitle: true,
   currentScene: 'ZPE_EXTERIOR',
+  dimension: 1,
   visitedScenes: ['ZPE_EXTERIOR'],
   collectedItems: [],
   installedBonusItems: [],
@@ -40,6 +43,15 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
     cryoFilled: false,
     cryoPerpendicular: false,
     wavePulses: 0,
+    dimension2Reached: false,
+    metPetrovDim2: false,
+    archiveUnlocked: false,
+    plasmaHarvested: false,
+    knotUntangleSteps: 0,
+    storageInstalledDim2: false,
+    plasmaInstalledDim2: false,
+    arrowOfTimeInstalled: false,
+    orionSynced: false,
   },
   dialogue: {
     speaker: 'NARRATOR',
@@ -51,6 +63,9 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
   isTouchHint: false,
   webglError: null,
   victoryShown: false,
+  victoryDim2Shown: false,
+  teleportStage: 'none',
+  snapFlash: 0,
   projectedArrows: [],
   projectedHotspots: [],
 };
@@ -106,12 +121,16 @@ export default function App() {
         engineRef.current?.dismissVictory();
         return true;
       }
+      if (snap.victoryDim2Shown) {
+        engineRef.current?.dismissVictoryDim2();
+        return true;
+      }
       return false;
     };
     return () => {
       delete win.__sparkyHandleBack;
     };
-  }, [mapOpen, guideOpen, snap.victoryShown]);
+  }, [mapOpen, guideOpen, snap.victoryShown, snap.victoryDim2Shown]);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#0e223d]">
@@ -182,9 +201,22 @@ export default function App() {
         <PatentGuideModal snap={snap} onClose={() => setGuideOpen(false)} />
       )}
 
+      {/* Teleportation Snap Flash & Skip Sequence Button */}
+      <TeleportOverlay
+        snap={snap}
+        onSkip={() => engineRef.current?.skipTeleport()}
+      />
+
       {snap.victoryShown && (
         <VictoryBanner
           onContinue={() => engineRef.current?.dismissVictory()}
+          onReplay={() => engineRef.current?.resetGame()}
+        />
+      )}
+
+      {snap.victoryDim2Shown && (
+        <VictoryDim2Banner
+          onContinue={() => engineRef.current?.dismissVictoryDim2()}
           onReplay={() => engineRef.current?.resetGame()}
         />
       )}

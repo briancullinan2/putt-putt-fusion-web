@@ -140,7 +140,7 @@ export function SceneMarkersLayer({
   onNavigateArrow: (arrowId: string) => void;
   onTapHotspot: (hotspotId: string) => void;
 }) {
-  if (snap.showTitle || snap.isTransitioning) return null;
+  if (snap.showTitle || snap.isTransitioning || snap.teleportStage !== 'none') return null;
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden z-10">
@@ -222,12 +222,18 @@ export function NarrationAndDock({
 
   const speaker = SPEAKER_META[snap.dialogue.speaker];
   const hasMore = snap.dialogueQueueLength > 0;
+  const visibleItems = ITEMS.filter((it) => it.dimension === snap.dimension);
   const coreCount =
     (snap.collectedItems.includes('CERAMIC_PLATE') ? 1 : 0) +
     (snap.collectedItems.includes('ELECTROFLUX') ? 1 : 0);
   const bonusCount = snap.collectedItems.filter(
-    (id) => id !== 'CERAMIC_PLATE' && id !== 'ELECTROFLUX',
+    (id) =>
+      id === 'IMPULSE_COIL' || id === 'CRYO_STABILIZER' || id === 'WAVE_STATOR',
   ).length;
+  const dim2Count =
+    (snap.collectedItems.includes('CERAMIC_STORAGE') ? 1 : 0) +
+    (snap.collectedItems.includes('PLASMA_CELL') ? 1 : 0) +
+    (snap.collectedItems.includes('ARROW_OF_TIME') ? 1 : 0);
 
   return (
     <div className="pointer-events-none fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(94vw,760px)] flex flex-col items-center gap-2">
@@ -281,15 +287,18 @@ export function NarrationAndDock({
           <span>{dockCollapsed ? 'Show Inventory' : 'Hide HUD'}</span>
         </button>
 
-        {!dockCollapsed && (
+        {!dockCollapsed && snap.teleportStage === 'none' && (
           <div className="w-full px-3 py-2 rounded-xl bg-[#0e223d]/94 border border-[#8d6e32]/65 shadow-[0_8px_28px_rgba(0,0,0,0.48)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
-              {ITEMS.map((item) => {
+              {visibleItems.map((item) => {
                 const owned = snap.collectedItems.includes(item.id);
                 const selected = snap.selectedItem === item.id;
                 const installed =
                   (item.id === 'CERAMIC_PLATE' && snap.puzzle.ceramicInstalled) ||
                   (item.id === 'ELECTROFLUX' && snap.puzzle.electrofluxInstalled) ||
+                  (item.id === 'CERAMIC_STORAGE' && snap.puzzle.storageInstalledDim2) ||
+                  (item.id === 'PLASMA_CELL' && snap.puzzle.plasmaInstalledDim2) ||
+                  (item.id === 'ARROW_OF_TIME' && snap.puzzle.arrowOfTimeInstalled) ||
                   snap.installedBonusItems.includes(item.id);
 
                 return (
@@ -325,9 +334,19 @@ export function NarrationAndDock({
             </div>
 
             <div className="flex items-center gap-2 text-[11px] font-mono-tech text-[#cfe1f2] shrink-0 justify-end">
-              <span>{snap.puzzle.reactorIgnited ? 'Online' : `${coreCount}/2 core`}</span>
-              <span aria-hidden="true">·</span>
-              <span>{bonusCount}/3 bonus</span>
+              {snap.dimension === 1 ? (
+                <>
+                  <span>{snap.puzzle.reactorIgnited ? 'Online' : `${coreCount}/2 core`}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{bonusCount}/3 bonus</span>
+                </>
+              ) : (
+                <>
+                  <span>{snap.puzzle.orionSynced ? 'Orion Synced' : `${dim2Count}/3 parts`}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Dim 2</span>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -372,6 +391,60 @@ export function TownMapModal({
   onClose: () => void;
   onTravel: (sceneId: SceneId) => void;
 }) {
+  const dim1Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 1);
+  const dim2Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 2);
+
+  const renderGroup = (title: string, accent: string, scenes: typeof SCENES) => (
+    <div key={title} className="space-y-2">
+      <h3 className="font-mono-tech text-[11px] uppercase tracking-wider px-1" style={{ color: accent }}>
+        {title}
+      </h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {scenes.map((s) => {
+          const active = snap.currentScene === s.id;
+          const visited = snap.visitedScenes.includes(s.id);
+          const itemsHere = ITEMS.filter((i) => i.foundAtScene === s.id);
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => {
+                onTravel(s.id);
+                onClose();
+              }}
+              className={`text-left p-3 rounded-xl border transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#214672] border-[#ffd54f]'
+                  : 'bg-[#152d4e] hover:bg-[#1e3d68] border-[#8d6e32]/40'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-display text-sm font-semibold text-[#fff8eb]">
+                  {s.title}
+                </span>
+                {active && (
+                  <span className="font-mono-tech text-[10px] text-[#ffd54f]">Here</span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-[#b9d4ee] leading-snug">{s.summary}</p>
+              <div className="mt-1.5 flex items-center gap-2 text-[11px] font-mono-tech text-[#8db2d6]">
+                <span>{visited ? 'Visited' : 'Unvisited'}</span>
+                {itemsHere.map((it) => {
+                  const got = snap.collectedItems.includes(it.id);
+                  return (
+                    <span key={it.id} style={{ color: got ? '#69f0ae' : it.color }}>
+                      · {it.shortName}{got ? ' (found)' : ''}
+                    </span>
+                  );
+                })}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-4"
@@ -383,7 +456,7 @@ export function TownMapModal({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#8d6e32]/50">
           <div>
             <h2 className="font-display text-lg font-semibold text-[#ffd54f]">
-              Research Town Map
+              Interdimensional Town Map
             </h2>
             <p className="text-xs text-[#b9d4ee]">
               Tap any building or junction to drive straight there.
@@ -399,48 +472,10 @@ export function TownMapModal({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-4 max-h-[68vh] overflow-y-auto">
-          {SCENES.map((s) => {
-            const active = snap.currentScene === s.id;
-            const visited = snap.visitedScenes.includes(s.id);
-            const itemsHere = ITEMS.filter((i) => i.foundAtScene === s.id);
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => {
-                  onTravel(s.id);
-                  onClose();
-                }}
-                className={`text-left p-3 rounded-xl border transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#214672] border-[#ffd54f]'
-                    : 'bg-[#152d4e] hover:bg-[#1e3d68] border-[#8d6e32]/40'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-sm font-semibold text-[#fff8eb]">
-                    {s.title}
-                  </span>
-                  {active && (
-                    <span className="font-mono-tech text-[10px] text-[#ffd54f]">Here</span>
-                  )}
-                </div>
-                <p className="mt-0.5 text-xs text-[#b9d4ee] leading-snug">{s.summary}</p>
-                <div className="mt-1.5 flex items-center gap-2 text-[11px] font-mono-tech text-[#8db2d6]">
-                  <span>{visited ? 'Visited' : 'Unvisited'}</span>
-                  {itemsHere.map((it) => {
-                    const got = snap.collectedItems.includes(it.id);
-                    return (
-                      <span key={it.id} style={{ color: got ? '#69f0ae' : it.color }}>
-                        · {it.shortName}{got ? ' (found)' : ''}
-                      </span>
-                    );
-                  })}
-                </div>
-              </button>
-            );
-          })}
+        <div className="space-y-4 p-4 max-h-[68vh] overflow-y-auto">
+          {renderGroup('Dimension 1 · Earth Campus', '#69F0AE', dim1Scenes)}
+          {snap.puzzle.dimension2Reached &&
+            renderGroup('Dimension 2 · New Bedrock (Jetsons × Flintstones)', '#FFAB91', dim2Scenes)}
         </div>
       </div>
     </div>
@@ -533,6 +568,77 @@ export function VictoryBanner({
         <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
           You repaired the cracked Regressive Reasoner with a new Ceramic Plate and Electroflux Vial.
           The concrete tardigrade facility is humming peacefully again!
+        </p>
+        <div className="mt-5 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onContinue}
+            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] text-sm font-semibold border border-[#8d6e32]/60 cursor-pointer"
+          >
+            Keep Exploring
+          </button>
+          <button
+            type="button"
+            onClick={onReplay}
+            className="px-5 py-2.5 rounded-lg bg-[#ff6e40] hover:bg-[#ff855c] text-[#141c24] text-sm font-bold cursor-pointer"
+          >
+            Play Again
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function TeleportOverlay({
+  snap,
+  onSkip,
+}: {
+  snap: GameSnapshot;
+  onSkip: () => void;
+}) {
+  return (
+    <>
+      {snap.snapFlash > 0.01 && (
+        <div
+          className="pointer-events-none fixed inset-0 z-30 bg-white"
+          style={{ opacity: Math.min(1, snap.snapFlash) }}
+        />
+      )}
+      {snap.teleportStage !== 'none' && (
+        <div className="pointer-events-none fixed top-16 right-4 z-30">
+          <button
+            type="button"
+            onClick={onSkip}
+            className="pointer-events-auto px-3 py-1.5 rounded-lg bg-[#0e223d]/88 hover:bg-[#1a3559] text-[#d7e6f5] border border-[#8d6e32]/60 text-xs font-semibold cursor-pointer transition-colors"
+          >
+            Skip Sequence
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function VictoryDim2Banner({
+  onContinue,
+  onReplay,
+}: {
+  onContinue: () => void;
+  onReplay: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
+      <div className="w-full max-w-md rounded-2xl bg-[#0e223d] border-2 border-[#ce93d8] p-6 text-center shadow-2xl">
+        <div className="mx-auto w-12 h-12 rounded-full bg-[#ce93d8]/20 flex items-center justify-center mb-3">
+          <Sparkles className="w-6 h-6 text-[#ce93d8]" />
+        </div>
+        <h2 className="font-display text-2xl font-bold text-[#ffd54f]">
+          Orion Wormhole Untangled!
+        </h2>
+        <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
+          With the Arrow of Time Module locked, Ceramic Storage restored, and Fresh Plasma refilled,
+          the marooned Orion vessel breaks free and New Bedrock’s fusion space program ignites!
         </p>
         <div className="mt-5 flex items-center justify-center gap-3">
           <button

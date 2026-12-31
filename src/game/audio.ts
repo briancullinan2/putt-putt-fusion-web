@@ -130,6 +130,25 @@ class SoundEngine {
     });
     this.noiseBurst(0.7, 0.025, 850);
   }
+
+  teslaArc(intensity = 1) {
+    const base = 180 + Math.random() * 260;
+    this.tone(base, 0.09, 0, 'sawtooth', 0.032 * intensity, base * 2.4);
+    this.noiseBurst(0.08, 0.03 * intensity, 2200 + Math.random() * 1400);
+  }
+
+  teleportSnap() {
+    // Rising charge then punchy sub-bass vacuum SNAP!
+    this.tone(240, 0.18, 0, 'sawtooth', 0.07, 1480);
+    this.noiseBurst(0.32, 0.095, 2400);
+    this.tone(160, 0.45, 0.05, 'sine', 0.14, 38);
+  }
+
+  rocketLaunch() {
+    this.noiseBurst(1.1, 0.06, 420);
+    this.tone(85, 0.9, 0, 'sawtooth', 0.045, 190);
+    this.tone(440, 0.3, 0.55, 'triangle', 0.08, 880);
+  }
 }
 
 export const sfx = new SoundEngine();

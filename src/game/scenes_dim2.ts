@@ -1,0 +1,1118 @@
+import * as THREE from 'three';
+import { createScientistModel } from './characters';
+import {
+  addGroundLawn,
+  buildConcreteTardigrade,
+  createLightningRig,
+  createSteamSystem,
+  disposeGroup,
+  makeHitProxy,
+  type BuiltScene,
+} from './scenes';
+import type { TextureBundle } from './textures';
+
+// Shared Jetsons × Flintstones environment helpers!
+function addSandstoneMesa(parent: THREE.Group, textures: TextureBundle, x: number, z: number, r: number, h: number) {
+  const mat = new THREE.MeshStandardMaterial({
+    map: textures.sandstoneMap,
+    roughness: 0.92,
+    metalness: 0.04,
+  });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.72, r, h, 10), mat);
+  base.position.set(x, h / 2 - 0.2, z);
+  base.castShadow = true;
+  base.receiveShadow = true;
+  parent.add(base);
+}
+
+function addGoogieStonePod(
+  parent: THREE.Group,
+  textures: TextureBundle,
+  x: number,
+  z: number,
+  scale = 1,
+  roofHex = 0x52c7c0,
+) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.scale.setScalar(scale);
+
+  const stoneMat = new THREE.MeshStandardMaterial({
+    map: textures.sandstoneMap,
+    roughness: 0.88,
+    metalness: 0.04,
+  });
+  const chromeMat = new THREE.MeshStandardMaterial({
+    color: 0xe6eff5,
+    roughness: 0.16,
+    metalness: 0.9,
+  });
+  const roofMat = new THREE.MeshStandardMaterial({
+    color: roofHex,
+    roughness: 0.34,
+    metalness: 0.24,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xffe0b2,
+    emissive: 0xffab66,
+    emissiveIntensity: 0.32,
+    roughness: 0.15,
+    metalness: 0.2,
+  });
+
+  // Prehistoric carved stone stilt column!
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.05, 5.2, 8), stoneMat);
+  pillar.position.y = 2.6;
+  pillar.castShadow = true;
+  g.add(pillar);
+
+  // Sweeping retro-chrome collar ring
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.14, 10, 24), chromeMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 4.9;
+  g.add(collar);
+
+  // Googie flying-saucer pod body perched on top!
+  const saucerBottom = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 1.6, 0.95, 20), roofMat);
+  saucerBottom.position.y = 5.45;
+  saucerBottom.castShadow = true;
+  g.add(saucerBottom);
+
+  const windowBand = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.25, 1.35, 20), glassMat);
+  windowBand.position.y = 6.55;
+  g.add(windowBand);
+
+  // Carved stone brow dome on top (Flintstones meets Jetsons!)
+  const topDome = new THREE.Mesh(
+    new THREE.SphereGeometry(3.15, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    roofMat,
+  );
+  topDome.scale.set(1, 0.55, 1);
+  topDome.position.y = 7.2;
+  g.add(topDome);
+
+  // Chrome spire antenna with glowing orb
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 2.2, 8), chromeMat);
+  spire.position.y = 9.4;
+  g.add(spire);
+  const orb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 10, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffd54f, emissive: 0xffa726, emissiveIntensity: 0.7 }),
+  );
+  orb.position.y = 10.6;
+  g.add(orb);
+
+  parent.add(g);
+}
+
+function addAlienPalm(parent: THREE.Group, x: number, z: number, scale = 1) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.scale.setScalar(scale);
+
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8b6246, roughness: 0.9 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.42, 4.4, 8), trunkMat);
+  trunk.position.y = 2.2;
+  trunk.rotation.z = 0.08;
+  trunk.castShadow = true;
+  g.add(trunk);
+
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x4db6a8, roughness: 0.72 });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.6, 5), leafMat);
+    leaf.position.set(Math.cos(a) * 1.1 - 0.15, 4.5, Math.sin(a) * 1.1);
+    leaf.rotation.z = -Math.PI / 2.2 * Math.cos(a);
+    leaf.rotation.x = Math.PI / 2.2 * Math.sin(a);
+    g.add(leaf);
+  }
+  parent.add(g);
+}
+
+function addRingedPlanetSky(parent: THREE.Group) {
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(12, 24, 18),
+    new THREE.MeshStandardMaterial({ color: 0xf4a882, emissive: 0x6b2f24, emissiveIntensity: 0.25, roughness: 0.8 }),
+  );
+  planet.position.set(-22, 26, -68);
+  parent.add(planet);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(15.5, 22.5, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffe4c4, side: THREE.DoubleSide, transparent: true, opacity: 0.55 }),
+  );
+  ring.position.copy(planet.position);
+  ring.rotation.set(1.22, 0.35, 0.2);
+  parent.add(ring);
+
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(3.2, 14, 12),
+    new THREE.MeshStandardMaterial({ color: 0x9de6de, emissive: 0x1c5c63, emissiveIntensity: 0.3 }),
+  );
+  moon.position.set(24, 21, -60);
+  parent.add(moon);
+}
+
+// ===========================================================================
+// Cinematic Scene: ZPE_TELEPORT_OUT — Elevated Concrete Tardigrade Jump!
+// ===========================================================================
+function buildZpeTeleportOut(textures: TextureBundle): BuiltScene {
+  const root = new THREE.Group();
+  // Slightly faded afternoon lawn so the depressed footprint pops!
+  addGroundLawn(root, textures, 0x93a884);
+
+  // Subtle perimeter distant hills
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0x7b9396, roughness: 0.96 });
+  [
+    [-36, -42, 24, 8],
+    [0, -52, 34, 11],
+    [34, -44, 26, 9],
+  ].forEach(([hx, hz, hr, hh]) => {
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(hr, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), hillMat);
+    hill.scale.set(1.2, hh / hr, 0.72);
+    hill.position.set(hx, -0.4, hz);
+    root.add(hill);
+  });
+
+  // Approach road right up to the concrete tardigrade pad
+  const road = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6, 40),
+    new THREE.MeshStandardMaterial({ map: textures.asphaltMap, roughness: 0.9 }),
+  );
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(0, 0.02, 16);
+  road.receiveShadow = true;
+  root.add(road);
+
+  // Depressed couch-like footprint in faded grass + narrow spidery Lichtenberg scar!
+  const footprintPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(17.5, 19.5),
+    new THREE.MeshBasicMaterial({
+      map: textures.footprintScarTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0,
+    }),
+  );
+  footprintPlane.rotation.x = -Math.PI / 2;
+  footprintPlane.position.set(0, 0.06, -1.6);
+  root.add(footprintPlane);
+
+  // The concrete tardigrade perched on the pad — pops out cleanly on SNAP!
+  const tardigrade = buildConcreteTardigrade(textures, { withSteam: true });
+  tardigrade.group.position.set(0, 0, -1.2);
+  root.add(tardigrade.group);
+
+  // Ground-hugging dense mist & steam billowing around ALL 8 tardigrade legs!
+  const legEmitters: Array<{ origin: THREE.Vector3; dir: THREE.Vector3; spread: number }> = [];
+  [-1, 1].forEach((side) => {
+    [2.6, 0.2, -2.5, -5.2].forEach((lz) => {
+      legEmitters.push({
+        origin: new THREE.Vector3(side * 5.2, 0.55, lz - 1.2),
+        dir: new THREE.Vector3(side * 1.45, 0.45, (Math.random() - 0.5) * 0.4),
+        spread: 0.85,
+      });
+    });
+  });
+  const legMist = createSteamSystem(root, textures.steamTex, legEmitters, 8, 0xe8f6ff);
+
+  // Expanding Lichtenberg / Tesla coil lightning arcs + electric bubble engulfing building!
+  const arcGroup = new THREE.Group();
+  arcGroup.position.set(0, 3.8, -1.8);
+  root.add(arcGroup);
+  const arcs = createLightningRig(arcGroup, 20, 0x8ae8ff);
+
+  const auraMat = new THREE.MeshBasicMaterial({
+    color: 0x9ceaff,
+    transparent: true,
+    opacity: 0,
+    wireframe: true,
+  });
+  const auraSphere = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), auraMat);
+  auraSphere.position.set(0, 4.0, -1.8);
+  root.add(auraSphere);
+
+  const auraGlowMat = new THREE.MeshBasicMaterial({
+    color: 0x67e0ff,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const auraShell = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), auraGlowMat);
+  auraShell.position.set(0, 4.0, -1.8);
+  root.add(auraShell);
+
+  const flashLight = new THREE.PointLight(0x88f0ff, 0, 52, 1.2);
+  flashLight.position.set(0, 7.5, 4);
+  root.add(flashLight);
+
+  return {
+    id: 'ZPE_TELEPORT_OUT',
+    root,
+    skyColor: 0x7eaac8,
+    fogColor: 0xbfd4e2,
+    fogNear: 30,
+    fogFar: 96,
+    hemiSky: 0xb7dcf7,
+    hemiGround: 0x5c6252,
+    hemiIntensity: 0.9,
+    keyColor: 0xfff0d4,
+    keyIntensity: 2.0,
+    keyPos: new THREE.Vector3(20, 30, 22),
+    cameraPos: new THREE.Vector3(14.5, 13.8, 22.5),
+    cameraLookAt: new THREE.Vector3(0, 3.2, -2.0),
+    carSpawn: new THREE.Vector3(0, -10, 0), // tucked inside tardigrade during jump!
+    carSpawnYaw: Math.PI,
+    carBaseScale: 0.01,
+    arrows: [],
+    hotspots: [],
+    update: (dt, elapsed, state) => {
+      if (state.teleportStage === 'exterior_arc') {
+        const t = state.teleportProgress;
+        tardigrade.group.visible = true;
+        tardigrade.steam?.update(dt, 1.3 + t * 1.1);
+        legMist.update(dt, 0.7 + t * 1.35);
+
+        // Expand Lichtenberg sparkle until LARGER than the whole tardigrade building!
+        const r = 3.2 + t * 10.6;
+        arcs.update(r, 4.2 + t * 5.8, 0.5 + t * 0.5, elapsed);
+        auraSphere.scale.setScalar(r * 0.96);
+        auraSphere.rotation.y = elapsed * (1.5 + t * 4);
+        auraSphere.rotation.x = elapsed * 0.8;
+        auraMat.opacity = Math.min(0.6, t * 0.65);
+
+        auraShell.scale.setScalar(r * 0.88);
+        auraGlowMat.opacity = Math.pow(t, 1.6) * 0.34;
+
+        flashLight.intensity = 2.0 + t * 14.0;
+        (footprintPlane.material as THREE.MeshBasicMaterial).opacity = 0;
+      } else if (state.teleportStage === 'snapped') {
+        // SNAP!! Concrete tardigrade instantly vanishes! Only the couch-footprint & Lichtenberg scar remain!
+        tardigrade.group.visible = false;
+        const t = state.teleportProgress;
+        arcs.update(14.0, 8.0, Math.max(0, (1 - t * 2.5) * 0.7), elapsed);
+        auraMat.opacity = Math.max(0, (1 - t * 3.0) * 0.5);
+        auraGlowMat.opacity = Math.max(0, (1 - t * 3.2) * 0.3);
+        legMist.update(dt, Math.max(0.18, 1.2 - t * 0.95));
+        flashLight.intensity = Math.max(0, (1 - t * 2.5) * 18);
+        (footprintPlane.material as THREE.MeshBasicMaterial).opacity = Math.min(1, 0.4 + t * 1.4);
+      } else {
+        tardigrade.group.visible = true;
+        tardigrade.steam?.update(dt, 0.6);
+        legMist.update(dt, 0.25);
+        arcs.update(0, 0, 0, elapsed);
+      }
+    },
+    dispose: () => {
+      tardigrade.dispose();
+      legMist.dispose();
+      arcs.dispose();
+      disposeGroup(root);
+    },
+  };
+}
+
+// ===========================================================================
+// Dimension 2 Interior: DIM2_INTERIOR — Out of Plasma + Archived Ceramic Storage
+// ===========================================================================
+function buildDim2Interior(textures: TextureBundle): BuiltScene {
+  const root = new THREE.Group();
+
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(36, 36),
+    new THREE.MeshStandardMaterial({ map: textures.labFloorMap, color: 0x8e9da8, roughness: 0.72, metalness: 0.25 }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  root.add(floor);
+
+  const concreteRibMat = new THREE.MeshStandardMaterial({
+    map: textures.concreteMap,
+    color: 0x6c6b78,
+    roughness: 0.85,
+  });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x3b4856, roughness: 0.35, metalness: 0.8 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9a85d, roughness: 0.28, metalness: 0.86 });
+
+  for (let i = 0; i < 6; i++) {
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(11.5, 0.9, 10, 28, Math.PI), concreteRibMat);
+    arch.position.set(0, 0, -12 + i * 5);
+    root.add(arch);
+  }
+  const backWall = new THREE.Mesh(new THREE.CircleGeometry(12.2, 24), concreteRibMat);
+  backWall.position.set(0, 0, -13);
+  root.add(backWall);
+
+  // Zero-Point Reactor now fitted with Arrow of Time Module slot!
+  const reactor = new THREE.Group();
+  reactor.position.set(0, 0, -4.5);
+  root.add(reactor);
+
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.9, 0.85, 16), steelMat);
+  plinth.position.y = 0.425;
+  reactor.add(plinth);
+
+  const coreColMat = new THREE.MeshStandardMaterial({
+    color: 0x5f6b78,
+    emissive: 0xff7043,
+    emissiveIntensity: 0.35,
+    roughness: 0.25,
+  });
+  const coreCol = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 4.8, 18), coreColMat);
+  coreCol.position.y = 3.6;
+  reactor.add(coreCol);
+
+  // Orbiting rings
+  const ringGroup = new THREE.Group();
+  ringGroup.position.y = 3.8;
+  const r1 = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.16, 10, 28), brassMat);
+  r1.rotation.x = Math.PI / 3;
+  ringGroup.add(r1);
+  reactor.add(ringGroup);
+
+  // Arrow of Time Module socket perched on top of the reactor!
+  const aotMat = new THREE.MeshStandardMaterial({
+    color: 0x4b425c,
+    emissive: 0x9c4dcc,
+    emissiveIntensity: 0.1,
+    roughness: 0.3,
+  });
+  const aotRing = new THREE.Mesh(new THREE.TorusKnotGeometry(0.75, 0.16, 48, 8, 2, 3), aotMat);
+  aotRing.position.set(0, 6.45, 0);
+  reactor.add(aotRing);
+
+  // Empty Dismantled Ceramic Storage bay (left side)
+  const storageBay = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.2, 1.5), steelMat);
+  storageBay.position.set(-4.6, 1.1, -3.4);
+  root.add(storageBay);
+  const storageCrateMat = new THREE.MeshStandardMaterial({
+    color: 0xffab91,
+    emissive: 0xd84315,
+    emissiveIntensity: 0.15,
+    roughness: 0.5,
+  });
+  const storageCrate = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.35, 1.1), storageCrateMat);
+  storageCrate.position.set(-4.6, 2.85, -3.4);
+  storageCrate.visible = false;
+  root.add(storageCrate);
+
+  // Empty Plasma Tank gauge (right-center)
+  const plasmaTankMat = new THREE.MeshStandardMaterial({
+    color: 0x3b4856,
+    emissive: 0x00b0ff,
+    emissiveIntensity: 0.0,
+    roughness: 0.25,
+  });
+  const plasmaTank = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 3.0, 16), plasmaTankMat);
+  plasmaTank.position.set(3.2, 2.1, -3.4);
+  root.add(plasmaTank);
+
+  // Dr. Petrov
+  const petrov = createScientistModel(textures);
+  petrov.group.position.set(5.4, 0, -2.0);
+  petrov.group.rotation.y = -0.6;
+  root.add(petrov.group);
+
+  const coreLight = new THREE.PointLight(0xff8a65, 3.0, 24, 1.4);
+  coreLight.position.set(0, 4.5, -2.0);
+  root.add(coreLight);
+
+  const reactorHit = makeHitProxy(5.0, 6.2, 4.0, 0, 3.4, -4.2, root);
+  const petrovHit = makeHitProxy(2.2, 3.4, 2.2, 5.4, 1.7, -2.0, root);
+
+  return {
+    id: 'DIM2_INTERIOR',
+    root,
+    skyColor: 0x221b2c,
+    fogColor: 0x241d2e,
+    fogNear: 18,
+    fogFar: 46,
+    hemiSky: 0xd1b3ff,
+    hemiGround: 0x3b2d26,
+    hemiIntensity: 1.0,
+    keyColor: 0xffe0c4,
+    keyIntensity: 1.65,
+    keyPos: new THREE.Vector3(6, 12, 10),
+    cameraPos: new THREE.Vector3(0, 6.2, 19.6),
+    cameraLookAt: new THREE.Vector3(0.4, 1.4, -3.8),
+    carSpawn: new THREE.Vector3(-2.6, 0, 2.2),
+    carSpawnYaw: 2.35,
+    carBaseScale: 0.9,
+    arrows: [
+      {
+        id: 'dim2_go_outside',
+        label: 'Go Outside',
+        sublabel: 'See the next dimension!',
+        direction: 'down',
+        targetScene: 'DIM2_EXTERIOR',
+        anchor: new THREE.Vector3(-4.2, 1.4, 5.4),
+        drivePath: [new THREE.Vector3(-1.5, 0, 7.2)],
+      },
+    ],
+    hotspots: [
+      {
+        id: 'dim2_petrov',
+        label: 'Dr. Marina Petrov',
+        anchor: new THREE.Vector3(5.4, 3.6, -2.0),
+        hitObject: petrovHit,
+        accent: '#69F0AE',
+        isCompleted: (p) => p.metPetrovDim2,
+      },
+      {
+        id: 'dim2_reactor',
+        label: 'Reactor & Time Module Slot',
+        anchor: new THREE.Vector3(0, 7.3, -4.2),
+        hitObject: reactorHit,
+        accent: '#CE93D8',
+        isCompleted: (p) => p.orionSynced,
+      },
+    ],
+    update: (dt, elapsed, state) => {
+      const p = state.puzzle;
+      petrov.waveArm.rotation.z = -2.35 + Math.sin(elapsed * 3.4) * 0.25;
+      storageCrate.visible = p.storageInstalledDim2;
+      if (p.plasmaInstalledDim2) {
+        plasmaTankMat.color.setHex(0x4fc3f7);
+        plasmaTankMat.emissiveIntensity = 1.0 + Math.sin(elapsed * 4) * 0.25;
+      }
+      if (p.arrowOfTimeInstalled) {
+        aotMat.color.setHex(0xce93d8);
+        aotMat.emissiveIntensity = 1.15 + Math.sin(elapsed * 5) * 0.35;
+        aotRing.rotation.y += dt * 1.4;
+      }
+      if (p.orionSynced) {
+        ringGroup.rotation.y += dt * 2.8;
+        coreColMat.color.setHex(0x80f0ff);
+        coreColMat.emissive.setHex(0x4fc3f7);
+        coreColMat.emissiveIntensity = 1.8;
+        coreLight.color.setHex(0x80f0ff);
+        coreLight.intensity = 5.2;
+      } else {
+        ringGroup.rotation.y += dt * 0.25;
+      }
+    },
+    dispose: () => disposeGroup(root),
+  };
+}
+
+// ===========================================================================
+// Dimension 2 Exterior: DIM2_EXTERIOR — New Bedrock Spaceport (Jetsons × Flintstones!)
+// ===========================================================================
+function buildDim2Exterior(textures: TextureBundle): BuiltScene {
+  const root = new THREE.Group();
+  // Warm desert sandstone basin floor
+  addGroundLawn(root, textures, 0xd4a472);
+  addRingedPlanetSky(root);
+
+  // Sandstone mesas framing the horizon
+  addSandstoneMesa(root, textures, -28, -32, 12, 12);
+  addSandstoneMesa(root, textures, 26, -34, 14, 15);
+  addSandstoneMesa(root, textures, 0, -44, 18, 10);
+
+  // Approach road
+  const road = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6, 42),
+    new THREE.MeshStandardMaterial({ color: 0x5c4c48, roughness: 0.9 }),
+  );
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(0, 0.03, 12);
+  root.add(road);
+
+  const sideRoad = new THREE.Mesh(
+    new THREE.PlaneGeometry(28, 5.0),
+    new THREE.MeshStandardMaterial({ color: 0x5c4c48, roughness: 0.9 }),
+  );
+  sideRoad.rotation.x = -Math.PI / 2;
+  sideRoad.position.set(14, 0.025, 6.2);
+  root.add(sideRoad);
+
+  // Our concrete tardigrade landed in the new dimension!
+  const tardigrade = buildConcreteTardigrade(textures, { withSteam: true });
+  tardigrade.group.position.set(0, 0, -10.5);
+  root.add(tardigrade.group);
+
+  // Retro-stone Googie saucer pod houses around the town!
+  addGoogieStonePod(root, textures, -14.5, -8.5, 1.05, 0x4ecdc4);
+  addGoogieStonePod(root, textures, 15.0, -10.0, 1.12, 0xff8a65);
+  addAlienPalm(root, -11.5, 4.5, 1.1);
+  addAlienPalm(root, 12.2, 1.5, 1.2);
+  addAlienPalm(root, -18.5, -16, 1.35);
+
+  // Welcome Arch sign
+  const signTex = textures.makeSignTexture(
+    'NEW BEDROCK',
+    'RETRO-STONE SPACEPORT',
+    '#3d2924',
+    '#ffe4b5',
+    '#4ecdc4',
+  );
+  const archSign = new THREE.Mesh(
+    new THREE.BoxGeometry(8.8, 2.0, 0.3),
+    new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45 }),
+  );
+  archSign.position.set(0, 8.2, -3.1);
+  root.add(archSign);
+
+  const buildingHit = makeHitProxy(13.5, 9.2, 13.5, 0, 4.6, -9.5, root);
+
+  return {
+    id: 'DIM2_EXTERIOR',
+    root,
+    skyColor: 0xe69f84,
+    fogColor: 0xe5b296,
+    fogNear: 28,
+    fogFar: 94,
+    hemiSky: 0xffd0b0,
+    hemiGround: 0x7c5440,
+    hemiIntensity: 1.0,
+    keyColor: 0xffe4bc,
+    keyIntensity: 2.25,
+    keyPos: new THREE.Vector3(16, 26, 20),
+    cameraPos: new THREE.Vector3(0, 7.2, 26.8),
+    cameraLookAt: new THREE.Vector3(0, 1.1, -7.5),
+    carSpawn: new THREE.Vector3(-0.3, 0, 6.4),
+    carSpawnYaw: Math.PI,
+    carBaseScale: 1.02,
+    arrows: [
+      {
+        id: 'enter_dim2_lab',
+        label: 'Enter Lab',
+        sublabel: 'Back inside tardigrade',
+        direction: 'enter',
+        targetScene: 'DIM2_INTERIOR',
+        anchor: new THREE.Vector3(0, 3.6, -2.6),
+        drivePath: [new THREE.Vector3(0, 0, 4.2), new THREE.Vector3(0, 0, -4.4)],
+      },
+      {
+        id: 'dim2_to_fork',
+        label: 'Skypath & Quarry Fork',
+        sublabel: 'Explore New Bedrock',
+        direction: 'right',
+        targetScene: 'DIM2_FORK',
+        anchor: new THREE.Vector3(9.6, 2.2, 6.2),
+        drivePath: [new THREE.Vector3(4.0, 0, 6.2), new THREE.Vector3(10.8, 0, 6.2)],
+      },
+    ],
+    hotspots: [
+      {
+        id: 'dim2_tardigrade',
+        label: 'Arrived Tardigrade Lab',
+        anchor: new THREE.Vector3(0, 7.1, -5.0),
+        hitObject: buildingHit,
+        accent: '#4ECDC4',
+      },
+    ],
+    update: (dt, _elapsed, state) => {
+      tardigrade.steam?.update(dt, state.puzzle.orionSynced ? 0.35 : 0.85);
+      tardigrade.beaconMat.color.setHex(state.puzzle.orionSynced ? 0x69f0ae : 0xce93d8);
+      tardigrade.beaconMat.emissive.setHex(state.puzzle.orionSynced ? 0x00e676 : 0x9c4dcc);
+    },
+    dispose: () => {
+      tardigrade.dispose();
+      disposeGroup(root);
+    },
+  };
+}
+
+// ===========================================================================
+// Dimension 2 Fork: DIM2_FORK — Skypath & Quarry Fork
+// ===========================================================================
+function buildDim2Fork(textures: TextureBundle): BuiltScene {
+  const root = new THREE.Group();
+  addGroundLawn(root, textures, 0xcfa070);
+  addRingedPlanetSky(root);
+
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x5c4b47, roughness: 0.9 });
+  const stem = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 18), roadMat);
+  stem.rotation.x = -Math.PI / 2;
+  stem.position.set(0, 0.03, 9.5);
+  root.add(stem);
+
+  const hub = new THREE.Mesh(new THREE.CircleGeometry(5.2, 24), roadMat);
+  hub.rotation.x = -Math.PI / 2;
+  hub.position.set(0, 0.032, 0.5);
+  root.add(hub);
+
+  const leftB = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 28), roadMat);
+  leftB.rotation.x = -Math.PI / 2;
+  leftB.rotation.z = 0.72;
+  leftB.position.set(-10.2, 0.028, -9.2);
+  root.add(leftB);
+
+  const rightB = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 28), roadMat);
+  rightB.rotation.x = -Math.PI / 2;
+  rightB.rotation.z = -0.72;
+  rightB.position.set(10.2, 0.028, -9.2);
+  root.add(rightB);
+
+  const centerB = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 24), roadMat);
+  centerB.rotation.x = -Math.PI / 2;
+  centerB.position.set(0, 0.026, -12);
+  root.add(centerB);
+
+  // Retro-stone signpost
+  const post = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.42, 5.2, 8),
+    new THREE.MeshStandardMaterial({ map: textures.sandstoneMap, roughness: 0.9 }),
+  );
+  post.position.set(0, 2.6, -4.4);
+  root.add(post);
+
+  const signL = new THREE.Mesh(
+    new THREE.BoxGeometry(5.6, 1.35, 0.22),
+    new THREE.MeshStandardMaterial({
+      map: textures.makeSignTexture('◀ ARCHIVE QUARRY', 'CERAMIC STORAGE', '#3e2723', '#ffe4b5', '#ffab91'),
+    }),
+  );
+  signL.position.set(-2.2, 4.4, -4.2);
+  signL.rotation.y = 0.24;
+  root.add(signL);
+
+  const signR = new THREE.Mesh(
+    new THREE.BoxGeometry(5.6, 1.35, 0.22),
+    new THREE.MeshStandardMaterial({
+      map: textures.makeSignTexture('LAUNCHPAD ▶', 'FRESH PLASMA', '#1b353c', '#fff8eb', '#4fc3f7'),
+    }),
+  );
+  signR.position.set(2.2, 3.2, -4.1);
+  signR.rotation.y = -0.24;
+  root.add(signR);
+
+  addSandstoneMesa(root, textures, -20, -24, 10, 10);
+  addGoogieStonePod(root, textures, 19, -22, 0.9, 0xff8a65);
+  addGoogieStonePod(root, textures, 0, -26, 0.95, 0x9c4dcc);
+  addAlienPalm(root, -9.5, 4.0, 1.1);
+  addAlienPalm(root, 9.5, 4.5, 1.2);
+
+  return {
+    id: 'DIM2_FORK',
+    root,
+    skyColor: 0xe6a184,
+    fogColor: 0xe5b296,
+    fogNear: 26,
+    fogFar: 88,
+    hemiSky: 0xffd0b0,
+    hemiGround: 0x7a523f,
+    hemiIntensity: 1.0,
+    keyColor: 0xffe4bc,
+    keyIntensity: 2.2,
+    keyPos: new THREE.Vector3(14, 26, 18),
+    cameraPos: new THREE.Vector3(0, 7.6, 22.8),
+    cameraLookAt: new THREE.Vector3(0, 0.5, -5.5),
+    carSpawn: new THREE.Vector3(0, 0, 3.8),
+    carSpawnYaw: Math.PI,
+    carBaseScale: 0.96,
+    arrows: [
+      {
+        id: 'd2fork_west',
+        label: 'Archive Quarry',
+        sublabel: 'Ceramic Storage Unit',
+        direction: 'up-left',
+        targetScene: 'ARCHIVE_QUARRY',
+        anchor: new THREE.Vector3(-8.2, 2.2, -5.8),
+        drivePath: [new THREE.Vector3(-3.5, 0, -1.8), new THREE.Vector3(-10.5, 0, -9.2)],
+      },
+      {
+        id: 'd2fork_east',
+        label: 'Fusion Launchpad',
+        sublabel: 'Fresh Plasma & Rocket',
+        direction: 'up-right',
+        targetScene: 'FUSION_LAUNCHPAD',
+        anchor: new THREE.Vector3(8.2, 2.2, -5.8),
+        drivePath: [new THREE.Vector3(3.5, 0, -1.8), new THREE.Vector3(10.5, 0, -9.2)],
+      },
+      {
+        id: 'd2fork_north',
+        label: 'Chrono Observatory',
+        sublabel: 'Arrow of Time Module',
+        direction: 'up',
+        targetScene: 'CHRONO_OBSERVATORY',
+        anchor: new THREE.Vector3(0, 2.4, -10.5),
+        drivePath: [new THREE.Vector3(0, 0, -6), new THREE.Vector3(0, 0, -13.5)],
+      },
+      {
+        id: 'd2fork_back',
+        label: 'Spaceport Lab',
+        sublabel: 'Back to tardigrade',
+        direction: 'down',
+        targetScene: 'DIM2_EXTERIOR',
+        anchor: new THREE.Vector3(0, 1.4, 9.6),
+        drivePath: [new THREE.Vector3(0, 0, 11.8)],
+      },
+    ],
+    hotspots: [],
+    update: () => {},
+    dispose: () => disposeGroup(root),
+  };
+}
+
+// ===========================================================================
+// Dimension 2 West: ARCHIVE_QUARRY — Dismantled Ceramic Archive
+// ===========================================================================
+function buildArchiveQuarry(textures: TextureBundle): BuiltScene {
+  const root = new THREE.Group();
+  addGroundLawn(root, textures, 0xc7956a);
+  addRingedPlanetSky(root);
+
+  const stoneMat = new THREE.MeshStandardMaterial({ map: textures.sandstoneMap, roughness: 0.92 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe1eaf2, roughness: 0.18, metalness: 0.88 });
+
+  // Carved sandstone archive vault back cliff
+  const vault = new THREE.Mesh(new THREE.BoxGeometry(16, 8.5, 6), stoneMat);
+  vault.position.set(0, 4.25, -7.2);
+  vault.castShadow = true;
+  root.add(vault);
+
+  const door = new THREE.Mesh(
+    new THREE.BoxGeometry(5.6, 4.8, 0.4),
+    new THREE.MeshStandardMaterial({ color: 0x4ecdc4, roughness: 0.25, metalness: 0.45 }),
+  );
+  door.position.set(0, 2.4, -4.1);
+  root.add(door);
+
+  // Archive release lever
+  const leverStand = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.0, 0.9), chromeMat);
+  leverStand.position.set(-5.2, 1.0, -2.5);
+  root.add(leverStand);
+  const leverKnob = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, 10, 10),
+    new THREE.MeshStandardMaterial({ color: 0xffab91, emissive: 0xff7043, emissiveIntensity: 0.6 }),
+  );
+  leverKnob.position.set(-5.2, 2.4, -2.5);
+  root.add(leverKnob);
+
+  // Collectible Ceramic Storage Unit
+  const crate = new THREE.Mesh(
+    new THREE.BoxGeometry(1.8, 1.5, 1.4),
+    new THREE.MeshStandardMaterial({ color: 0xffab91, emissive: 0xd84315, emissiveIntensity: 0.28, roughness: 0.45 }),
+  );
+  crate.position.set(0, 2.0, -3.5);
+  root.add(crate);
+
+  addAlienPalm(root, -10.5, 1.0, 1.15);
+  addAlienPalm(root, 10.5, -1.0, 1.25);
+
+  const leverHit = makeHitProxy(2.2, 3.0, 2.2, -5.2, 1.6, -2.5, root);
+  const crateHit = makeHitProxy(2.8, 2.8, 2.6, 0, 2.0, -2.2, root);
+
+  return {
+    id: 'ARCHIVE_QUARRY',
+    root,
+    skyColor: 0xe69f84,
+    fogColor: 0xe5b296,
+    fogNear: 24,
+    fogFar: 82,
+    hemiSky: 0xffd0b0,
+    hemiGround: 0x7c5440,
+    hemiIntensity: 1.0,
+    keyColor: 0xffe4bc,
+    keyIntensity: 2.2,
+    keyPos: new THREE.Vector3(-12, 22, 18),
+    cameraPos: new THREE.Vector3(0, 6.4, 20.6),
+    cameraLookAt: new THREE.Vector3(0, 1.2, -3.5),
+    carSpawn: new THREE.Vector3(-0.6, 0, 2.4),
+    carSpawnYaw: 2.95,
+    carBaseScale: 0.94,
+    arrows: [
+      {
+        id: 'archive_to_fork',
+        label: 'Skypath Fork',
+        sublabel: 'Back to junction',
+        direction: 'right',
+        targetScene: 'DIM2_FORK',
+        anchor: new THREE.Vector3(8.8, 1.9, 4.6),
+        drivePath: [new THREE.Vector3(8.0, 0, 5.0)],
+      },
+    ],
+    hotspots: [
+      {
+        id: 'archive_lever',
+        label: 'Unseal Archive Vault',
+        anchor: new THREE.Vector3(-5.2, 3.4, -2.5),
+        hitObject: leverHit,
+        accent: '#FFAB91',
+        isCompleted: (p) => p.archiveUnlocked,
+      },
+      {
+        id: 'ceramic_storage_pickup',
+        label: 'Ceramic Storage Unit',
+        anchor: new THREE.Vector3(0, 3.5, -2.0),
+        hitObject: crateHit,
+        accent: '#FFAB91',
+        isVisible: (_p, c) => !c.has('CERAMIC_STORAGE'),
+      },
+    ],
+    update: (dt, elapsed, state) => {
+      const targetDoorX = state.puzzle.archiveUnlocked ? 4.4 : 0;
+      door.position.x = THREE.MathUtils.damp(door.position.x, targetDoorX, 4, dt);
+      const has = state.collected.has('CERAMIC_STORAGE');
+      crate.visible = !has;
+      if (!has) {
+        crate.position.z = THREE.MathUtils.damp(crate.position.z, state.puzzle.archiveUnlocked ? -1.8 : -4.4, 4, dt);
+        crate.rotation.y = elapsed * (state.puzzle.archiveUnlocked ? 0.9 : 0);
+      }
+    },
+    dispose: () => disposeGroup(root),
+  };
+}
+
+// ===========================================================================
+// Dimension 2 East: FUSION_LAUNCHPAD — Space Program Rocket & Fresh Plasma!
+// ===========================================================================
+function buildFusionLaunchpad(textures: TextureBundle): BuiltScene {
+  const root = new THREE.Group();
+  addGroundLawn(root, textures, 0xd4a376);
+  addRingedPlanetSky(root);
+
+  const stoneMat = new THREE.MeshStandardMaterial({ map: textures.sandstoneMap, roughness: 0.9 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6eff6, roughness: 0.16, metalness: 0.92 });
+  const coralMat = new THREE.MeshStandardMaterial({ color: 0xff7043, roughness: 0.32, metalness: 0.25 });
+
+  // Carved stone launch ring
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.6, 0.5, 16), stoneMat);
+  pad.position.set(0, 0.25, -4.5);
+  root.add(pad);
+
+  // Retro Jetsons-Flintstones Chrome Rocket!
+  const rocket = new THREE.Group();
+  rocket.position.set(0, 0.5, -4.5);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.85, 6.4, 20), chromeMat);
+  body.position.y = 4.2;
+  body.castShadow = true;
+  rocket.add(body);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.45, 3.0, 20), coralMat);
+  nose.position.y = 8.9;
+  rocket.add(nose);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.2, 2.0), coralMat);
+    fin.position.set(Math.cos(a) * 1.9, 1.8, Math.sin(a) * 1.9);
+    fin.rotation.y = -a + Math.PI / 2;
+    rocket.add(fin);
+  }
+  const exhaustGlow = new THREE.Mesh(
+    new THREE.ConeGeometry(1.4, 3.6, 14),
+    new THREE.MeshBasicMaterial({ color: 0x80f0ff, transparent: true, opacity: 0.0 }),
+  );
+  exhaustGlow.rotation.x = Math.PI;
+  exhaustGlow.position.y = -0.8;
+  rocket.add(exhaustGlow);
+  root.add(rocket);
+
+  // Plasma Harvester Coil & Collectible Plasma Cell
+  const coil = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.8, 0.95, 2.8, 16),
+    new THREE.MeshStandardMaterial({ color: 0x4fc3f7, emissive: 0x00b0ff, emissiveIntensity: 0.85 }),
+  );
+  coil.position.set(5.4, 1.4, -1.5);
+  root.add(coil);
+
+  // Foreman Rubble (friendly local engineer)
+  const foreman = createScientistModel(textures);
+  foreman.group.position.set(-5.2, 0, -1.8);
+  foreman.group.rotation.y = 0.55;
+  root.add(foreman.group);
+
+  const coilHit = makeHitProxy(2.6, 3.8, 2.6, 5.4, 1.6, -1.5, root);
+  const foremanHit = makeHitProxy(2.2, 3.4, 2.2, -5.2, 1.7, -1.8, root);
+
+  return {
+    id: 'FUSION_LAUNCHPAD',
+    root,
+    skyColor: 0xe69f84,
+    fogColor: 0xe5b296,
+    fogNear: 26,
+    fogFar: 90,
+    hemiSky: 0xffd0b0,
+    hemiGround: 0x7c5440,
+    hemiIntensity: 1.0,
+    keyColor: 0xffe4bc,
+    keyIntensity: 2.25,
+    keyPos: new THREE.Vector3(16, 26, 20),
+    cameraPos: new THREE.Vector3(0, 6.8, 21.8),
+    cameraLookAt: new THREE.Vector3(0, 2.4, -4.2),
+    carSpawn: new THREE.Vector3(-0.6, 0, 2.8),
+    carSpawnYaw: 2.9,
+    carBaseScale: 0.92,
+    arrows: [
+      {
+        id: 'pad_to_fork',
+        label: 'Skypath Fork',
+        sublabel: 'Back to junction',
+        direction: 'left',
+        targetScene: 'DIM2_FORK',
+        anchor: new THREE.Vector3(-9.0, 1.9, 4.8),
+        drivePath: [new THREE.Vector3(-8.2, 0, 5.0)],
+      },
+    ],
+    hotspots: [
+      {
+        id: 'foreman_rubble',
+        label: 'Foreman Rubble',
+        anchor: new THREE.Vector3(-5.2, 3.6, -1.8),
+        hitObject: foremanHit,
+        accent: '#FFAB91',
+      },
+      {
+        id: 'plasma_cell_pickup',
+        label: 'Fresh Plasma Cell',
+        anchor: new THREE.Vector3(5.4, 3.5, -1.5),
+        hitObject: coilHit,
+        accent: '#4FC3F7',
+        isVisible: (_p, c) => !c.has('PLASMA_CELL'),
+      },
+    ],
+    update: (dt, elapsed, state) => {
+      foreman.waveArm.rotation.z = -2.35 + Math.sin(elapsed * 3.0) * 0.25;
+      const has = state.collected.has('PLASMA_CELL');
+      coil.visible = !has;
+      if (!has) {
+        coil.position.y = 1.6 + Math.sin(elapsed * 3.1) * 0.14;
+      }
+      if (state.puzzle.orionSynced) {
+        // Space program reignited!!
+        (exhaustGlow.material as THREE.MeshBasicMaterial).opacity = 0.78 + Math.sin(elapsed * 20) * 0.15;
+        rocket.position.y = THREE.MathUtils.damp(rocket.position.y, 1.2 + Math.sin(elapsed * 2) * 0.3, 2, dt);
+      }
+    },
+    dispose: () => disposeGroup(root),
+  };
+}
+
+// ===========================================================================
+// Dimension 2 North: CHRONO_OBSERVATORY — Arrow of Time & Orion Wormhole Knot
+// ===========================================================================
+function buildChronoObservatory(textures: TextureBundle): BuiltScene {
+  const root = new THREE.Group();
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 34),
+    new THREE.MeshStandardMaterial({ map: textures.labFloorMap, color: 0x8e80a8, roughness: 0.65 }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  root.add(floor);
+
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(16, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x2b2442, side: THREE.BackSide, roughness: 0.55 }),
+  );
+  dome.position.set(0, -0.5, -2.5);
+  root.add(dome);
+
+  // Floating Orion Wormhole Knot!
+  const knotMat = new THREE.MeshStandardMaterial({
+    color: 0xffb74d,
+    emissive: 0x9c4dcc,
+    emissiveIntensity: 0.9,
+    roughness: 0.25,
+    metalness: 0.35,
+  });
+  const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(2.1, 0.42, 72, 12, 3, 5), knotMat);
+  knot.position.set(0, 4.4, -3.5);
+  root.add(knot);
+
+  // Collectible Arrow of Time Module hovering on front pedestal
+  const ped = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.95, 1.15, 1.4, 14),
+    new THREE.MeshStandardMaterial({ color: 0x455366, roughness: 0.32, metalness: 0.8 }),
+  );
+  ped.position.set(5.4, 0.7, -0.8);
+  root.add(ped);
+
+  const aot = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.72, 0),
+    new THREE.MeshStandardMaterial({ color: 0xce93d8, emissive: 0xab47bc, emissiveIntensity: 0.8 }),
+  );
+  aot.position.set(5.4, 2.35, -0.8);
+  root.add(aot);
+
+  const knotHit = makeHitProxy(5.8, 5.2, 5.0, 0, 4.2, -3.5, root);
+  const aotHit = makeHitProxy(2.4, 2.8, 2.4, 5.4, 2.0, -0.8, root);
+
+  return {
+    id: 'CHRONO_OBSERVATORY',
+    root,
+    skyColor: 0x1c1630,
+    fogColor: 0x1c1630,
+    fogNear: 18,
+    fogFar: 46,
+    hemiSky: 0xd0aaff,
+    hemiGround: 0x261d36,
+    hemiIntensity: 1.0,
+    keyColor: 0xffe4ff,
+    keyIntensity: 1.75,
+    keyPos: new THREE.Vector3(-8, 14, 10),
+    cameraPos: new THREE.Vector3(0, 6.2, 19.6),
+    cameraLookAt: new THREE.Vector3(0, 1.5, -3.2),
+    carSpawn: new THREE.Vector3(-1.2, 0, 2.2),
+    carSpawnYaw: 2.95,
+    carBaseScale: 0.9,
+    arrows: [
+      {
+        id: 'obs_to_fork',
+        label: 'Skypath Fork',
+        sublabel: 'Back to junction',
+        direction: 'down',
+        targetScene: 'DIM2_FORK',
+        anchor: new THREE.Vector3(-5.0, 1.6, 5.0),
+        drivePath: [new THREE.Vector3(-3.0, 0, 6.5)],
+      },
+    ],
+    hotspots: [
+      {
+        id: 'wormhole_knot',
+        label: 'Untangle Orion Wormhole Knot',
+        anchor: new THREE.Vector3(0, 7.2, -3.5),
+        hitObject: knotHit,
+        accent: '#CE93D8',
+        isCompleted: (p) => p.knotUntangleSteps >= 2,
+      },
+      {
+        id: 'arrow_of_time_pickup',
+        label: 'Arrow of Time Module',
+        anchor: new THREE.Vector3(5.4, 3.5, -0.8),
+        hitObject: aotHit,
+        accent: '#CE93D8',
+        isVisible: (_p, c) => !c.has('ARROW_OF_TIME'),
+      },
+    ],
+    update: (dt, elapsed, state) => {
+      const done = state.puzzle.knotUntangleSteps >= 2;
+      knot.rotation.y += dt * (done ? 0.8 : 2.2);
+      knot.rotation.x += dt * (done ? 0.25 : 1.1);
+      knotMat.color.setHex(done ? 0x69f0ae : 0xffb74d);
+      knotMat.emissive.setHex(done ? 0x00b0ff : 0x9c4dcc);
+      const scaleX = done ? 1.12 : 0.88 + state.puzzle.knotUntangleSteps * 0.1;
+      knot.scale.set(scaleX, 1, 1);
+
+      const has = state.collected.has('ARROW_OF_TIME');
+      aot.visible = !has;
+      if (!has) {
+        aot.rotation.y = elapsed * 1.8;
+        aot.position.y = (done ? 2.65 : 2.1) + Math.sin(elapsed * 3) * 0.14;
+      }
+    },
+    dispose: () => disposeGroup(root),
+  };
+}
+
+export function buildDim2Scene(id: BuiltScene['id'], textures: TextureBundle): BuiltScene | null {
+  switch (id) {
+    case 'ZPE_TELEPORT_OUT':
+      return buildZpeTeleportOut(textures);
+    case 'DIM2_INTERIOR':
+      return buildDim2Interior(textures);
+    case 'DIM2_EXTERIOR':
+      return buildDim2Exterior(textures);
+    case 'DIM2_FORK':
+      return buildDim2Fork(textures);
+    case 'ARCHIVE_QUARRY':
+      return buildArchiveQuarry(textures);
+    case 'FUSION_LAUNCHPAD':
+      return buildFusionLaunchpad(textures);
+    case 'CHRONO_OBSERVATORY':
+      return buildChronoObservatory(textures);
+    default:
+      return null;
+  }
+}

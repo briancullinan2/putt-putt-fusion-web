@@ -51,6 +51,8 @@ export interface TextureBundle {
   woodMap: THREE.CanvasTexture;
   crackedPlateTex: THREE.CanvasTexture;
   repairedPlateTex: THREE.CanvasTexture;
+  footprintScarTex: THREE.CanvasTexture;
+  sandstoneMap: THREE.CanvasTexture;
   makeSignTexture: (title: string, subtitle: string, bg: string, fg: string, accent: string) => THREE.CanvasTexture;
   dispose: () => void;
 }
@@ -389,6 +391,111 @@ export function createTextureBundle(maxAniso: number): TextureBundle {
     return tex;
   };
 
+  // 12. Faded grass depressed couch-like footprint + narrow spidery Lichtenberg scar in the middle!
+  const [fpCanvas, fpCtx] = makeCanvas(512, 512);
+  fpCtx.clearRect(0, 0, 512, 512);
+  // Outer soft faded yellowed-grass halo
+  const halo = fpCtx.createRadialGradient(256, 256, 60, 256, 256, 240);
+  halo.addColorStop(0, 'rgba(138, 128, 76, 0.92)');
+  halo.addColorStop(0.55, 'rgba(146, 134, 82, 0.72)');
+  halo.addColorStop(0.82, 'rgba(128, 130, 82, 0.34)');
+  halo.addColorStop(1, 'rgba(128, 130, 82, 0)');
+  fpCtx.fillStyle = halo;
+  fpCtx.beginPath();
+  fpCtx.ellipse(256, 256, 198, 224, 0, 0, Math.PI * 2);
+  fpCtx.fill();
+
+  // Depressed oval body imprint (like moving a giant couch off the lawn)
+  fpCtx.fillStyle = 'rgba(72, 66, 42, 0.42)';
+  fpCtx.beginPath();
+  fpCtx.ellipse(256, 256, 122, 162, 0, 0, Math.PI * 2);
+  fpCtx.fill();
+  fpCtx.strokeStyle = 'rgba(182, 168, 108, 0.45)';
+  fpCtx.lineWidth = 6;
+  fpCtx.stroke();
+
+  // 8 stubby depressed tardigrade leg footprints (4 per side!)
+  [158, 224, 290, 356].forEach((ly) => {
+    [-1, 1].forEach((side) => {
+      const lx = 256 + side * (ly === 158 || ly === 356 ? 128 : 148);
+      fpCtx.fillStyle = 'rgba(54, 48, 30, 0.72)';
+      fpCtx.beginPath();
+      fpCtx.ellipse(lx, ly, 30, 24, side * 0.2, 0, Math.PI * 2);
+      fpCtx.fill();
+      fpCtx.strokeStyle = 'rgba(188, 174, 114, 0.52)';
+      fpCtx.lineWidth = 3;
+      fpCtx.stroke();
+    });
+  });
+
+  // Narrow spidery Lichtenberg lightning scar right in the middle!
+  const drawBranch = (x: number, y: number, angle: number, len: number, width: number, depth: number) => {
+    if (depth <= 0 || len < 6) return;
+    const steps = 4;
+    let cx = x;
+    let cy = y;
+    let ca = angle;
+    for (let s = 0; s < steps; s++) {
+      ca += (Math.random() - 0.5) * 0.7;
+      const nx = cx + Math.cos(ca) * (len / steps);
+      const ny = cy + Math.sin(ca) * (len / steps);
+      // Charred soot edge
+      fpCtx.strokeStyle = 'rgba(22, 18, 16, 0.85)';
+      fpCtx.lineWidth = width + 2.5;
+      fpCtx.lineCap = 'round';
+      fpCtx.beginPath();
+      fpCtx.moveTo(cx, cy);
+      fpCtx.lineTo(nx, ny);
+      fpCtx.stroke();
+      // Faint electric mineral inner line
+      fpCtx.strokeStyle = 'rgba(130, 210, 240, 0.52)';
+      fpCtx.lineWidth = Math.max(0.8, width * 0.45);
+      fpCtx.beginPath();
+      fpCtx.moveTo(cx, cy);
+      fpCtx.lineTo(nx, ny);
+      fpCtx.stroke();
+      cx = nx;
+      cy = ny;
+      if (s === 1 || s === 2) {
+        drawBranch(cx, cy, ca + (Math.random() > 0.5 ? 0.65 : -0.65), len * 0.56, width * 0.62, depth - 1);
+      }
+    }
+  };
+  for (let i = 0; i < 6; i++) {
+    drawBranch(256, 256, (i / 6) * Math.PI * 2 + 0.18, 92 + Math.random() * 28, 3.6, 3);
+  }
+  const fpGlow = fpCtx.createRadialGradient(256, 256, 2, 256, 256, 28);
+  fpGlow.addColorStop(0, 'rgba(20, 18, 16, 0.95)');
+  fpGlow.addColorStop(0.5, 'rgba(120, 215, 255, 0.48)');
+  fpGlow.addColorStop(1, 'rgba(120, 215, 255, 0)');
+  fpCtx.fillStyle = fpGlow;
+  fpCtx.beginPath();
+  fpCtx.arc(256, 256, 28, 0, Math.PI * 2);
+  fpCtx.fill();
+
+  const footprintScarTex = track(finalizeColorTex(fpCanvas, 1, 1, maxAniso));
+  footprintScarTex.wrapS = THREE.ClampToEdgeWrapping;
+  footprintScarTex.wrapT = THREE.ClampToEdgeWrapping;
+
+  // 13. Warm layered sandstone for Flintstones × Jetsons mesas & quarry vaults
+  const [ssCanvas, ssCtx] = makeCanvas(512, 512);
+  ssCtx.fillStyle = '#c88b63';
+  ssCtx.fillRect(0, 0, 512, 512);
+  const bands = ['#d99f73', '#be7d55', '#cf9369', '#a96c4a', '#dda980'];
+  for (let y = 0; y < 512; y += 36) {
+    ssCtx.fillStyle = bands[(y / 36) % bands.length];
+    ssCtx.fillRect(0, y, 512, 36);
+    ssCtx.fillStyle = 'rgba(72, 38, 22, 0.18)';
+    ssCtx.fillRect(0, y, 512, 4);
+  }
+  for (let i = 0; i < 3200; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    ssCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,232,205,0.12)' : 'rgba(65,32,18,0.14)';
+    ssCtx.fillRect(x, y, 3, 2);
+  }
+  const sandstoneMap = track(finalizeColorTex(ssCanvas, 3, 2, maxAniso));
+
   return {
     concreteMap,
     concreteBump,
@@ -402,6 +509,8 @@ export function createTextureBundle(maxAniso: number): TextureBundle {
     woodMap,
     crackedPlateTex,
     repairedPlateTex,
+    footprintScarTex,
+    sandstoneMap,
     makeSignTexture,
     dispose: () => {
       created.forEach((t) => t.dispose());

@@ -27,6 +27,8 @@ export interface SceneRuntimeState {
   puzzle: PuzzleFlags;
   collected: Set<ItemId>;
   driveDoorOpen: number; // 0..1 when driving into tardigrade
+  teleportStage: 'none' | 'interior_spin' | 'exterior_arc' | 'snapped' | 'arrived';
+  teleportProgress: number; // 0..1 within current stage
 }
 
 export interface BuiltScene {
@@ -64,7 +66,7 @@ interface SteamParticle {
   endScale: number;
 }
 
-function createSteamSystem(
+export function createSteamSystem(
   parent: THREE.Group,
   tex: THREE.CanvasTexture,
   emitters: Array<{ origin: THREE.Vector3; dir: THREE.Vector3; spread: number }>,
@@ -201,7 +203,7 @@ function addDistantHills(parent: THREE.Group, colorHex = 0x7e9b8f) {
   });
 }
 
-function makeHitProxy(w: number, h: number, d: number, x: number, y: number, z: number, parent: THREE.Group) {
+export function makeHitProxy(w: number, h: number, d: number, x: number, y: number, z: number, parent: THREE.Group) {
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(w, h, d),
     new THREE.MeshBasicMaterial({ visible: false }),
@@ -212,7 +214,7 @@ function makeHitProxy(w: number, h: number, d: number, x: number, y: number, z: 
   return mesh;
 }
 
-function addGroundLawn(parent: THREE.Group, textures: TextureBundle, tint = 0xffffff) {
+export function addGroundLawn(parent: THREE.Group, textures: TextureBundle, tint = 0xffffff) {
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(95, 48),
     new THREE.MeshStandardMaterial({
@@ -229,7 +231,7 @@ function addGroundLawn(parent: THREE.Group, textures: TextureBundle, tint = 0xff
   return ground;
 }
 
-function disposeGroup(root: THREE.Group) {
+export function disposeGroup(root: THREE.Group) {
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
       obj.geometry.dispose();
@@ -242,10 +244,74 @@ function disposeGroup(root: THREE.Group) {
 }
 
 /**
+ * Animated branching Lichtenberg / Tesla-coil arc bundle using pre-allocated line buffers.
+ */
+export function createLightningRig(parent: THREE.Group, arcCount: number, colorHex = 0x7de8ff) {
+  const segsPerArc = 14;
+  const lines: THREE.Line[] = [];
+  const mats: THREE.LineBasicMaterial[] = [];
+  const geos: THREE.BufferGeometry[] = [];
+  const angles: number[] = [];
+
+  for (let i = 0; i < arcCount; i++) {
+    const positions = new Float32Array((segsPerArc + 1) * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: i % 3 === 0 ? 0xffffff : colorHex,
+      transparent: true,
+      opacity: 0,
+    });
+    const line = new THREE.Line(geo, mat);
+    line.frustumCulled = false;
+    parent.add(line);
+    lines.push(line);
+    mats.push(mat);
+    geos.push(geo);
+    angles.push((i / arcCount) * Math.PI * 2);
+  }
+
+  const update = (radius: number, height: number, intensity: number, elapsed: number) => {
+    const show = intensity > 0.02;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      line.visible = show;
+      if (!show) continue;
+      mats[i].opacity = Math.min(1, intensity * (0.65 + 0.35 * Math.sin(elapsed * 29 + i * 2.1)));
+      const attr = geos[i].getAttribute('position') as THREE.BufferAttribute;
+      const arr = attr.array as Float32Array;
+      const baseAngle = angles[i] + Math.sin(elapsed * 5 + i) * 0.4;
+      const elev = (Math.sin(i * 1.9 + elapsed * 3.5) * 0.5 + 0.5) * height;
+      const jitterScale = Math.max(0.18, radius * 0.28);
+
+      for (let s = 0; s <= segsPerArc; s++) {
+        const t = s / segsPerArc;
+        const r = t * radius;
+        const jx = s === 0 ? 0 : (Math.sin(elapsed * 42 + i * 11 + s * 7.3) * 0.5 + Math.cos(elapsed * 31 + s * 13)) * jitterScale;
+        const jy = s === 0 ? 0 : (Math.cos(elapsed * 37 + i * 5 + s * 9.1) * 0.5) * jitterScale;
+        const jz = s === 0 ? 0 : (Math.sin(elapsed * 47 + i * 17 + s * 5.7) * 0.5) * jitterScale;
+        arr[s * 3] = Math.cos(baseAngle) * r + jx;
+        arr[s * 3 + 1] = elev * t + jy + 0.15;
+        arr[s * 3 + 2] = Math.sin(baseAngle) * r + jz;
+      }
+      attr.needsUpdate = true;
+    }
+  };
+
+  return {
+    update,
+    dispose: () => {
+      geos.forEach((g) => g.dispose());
+      mats.forEach((m) => m.dispose());
+    },
+  };
+}
+
+/**
  * Shared Concrete Tardigrade Building builder — used as hero in ZPE_EXTERIOR
  * and optional distant landmark behind TOWN_FORK!
  */
-function buildConcreteTardigrade(
+export function buildConcreteTardigrade(
   textures: TextureBundle,
   options: { withSteam?: boolean; scale?: number } = {},
 ) {
@@ -824,6 +890,12 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
     0xc8d2da,
   );
 
+  // Branching Lichtenberg / Tesla-coil arcs around the reactor core for teleport spin-up!
+  const teslaGroup = new THREE.Group();
+  teslaGroup.position.set(0, 3.6, -4.5);
+  root.add(teslaGroup);
+  const teslaArcs = createLightningRig(teslaGroup, 12, 0x80f0ff);
+
   // Big glowing Ignition Lever on the left pedestal
   const leverStand = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.85, 0.85), steelMat);
   leverStand.position.set(-4.6, 0.925, -2.6);
@@ -929,15 +1001,20 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
         fluxMat.emissiveIntensity = 0.9 + Math.sin(elapsed * 4) * 0.25;
       }
 
-      if (p.reactorIgnited) {
-        ringGroup.rotation.y += dt * 1.9;
-        ring1.rotation.z += dt * 2.4;
-        ring2.rotation.x += dt * 1.5;
+      if (p.reactorIgnited || state.teleportStage === 'interior_spin') {
+        const spinBoost = state.teleportStage === 'interior_spin' ? 1 + state.teleportProgress * 6.5 : 1;
+        ringGroup.rotation.y += dt * 1.9 * spinBoost;
+        ring1.rotation.z += dt * 2.4 * spinBoost;
+        ring2.rotation.x += dt * 1.5 * spinBoost;
         cathodeMat.color.setHex(0x80f0ff);
-        cathodeMat.emissive.setHex(0x00e5ff);
-        cathodeMat.emissiveIntensity = 1.6 + Math.sin(elapsed * 6) * 0.25;
-        coreLight.color.setHex(0x4fc3f7);
-        coreLight.intensity = 4.6;
+        cathodeMat.emissive.setHex(state.teleportStage === 'interior_spin' ? 0xc084fc : 0x00e5ff);
+        cathodeMat.emissiveIntensity =
+          state.teleportStage === 'interior_spin'
+            ? 1.8 + state.teleportProgress * 3.0 + Math.sin(elapsed * 24) * 0.5
+            : 1.6 + Math.sin(elapsed * 6) * 0.25;
+        coreLight.color.setHex(state.teleportStage === 'interior_spin' ? 0xc2f0ff : 0x4fc3f7);
+        coreLight.intensity =
+          state.teleportStage === 'interior_spin' ? 5.2 + state.teleportProgress * 6.0 : 4.6;
         leverPivot.rotation.x = THREE.MathUtils.damp(leverPivot.rotation.x, 0.72, 6, dt);
         leverKnobMat.color.setHex(0x69f0ae);
         leverKnobMat.emissive.setHex(0x00e676);
@@ -945,8 +1022,19 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
           screenMat.map = screenFixedTex;
           screenMat.needsUpdate = true;
         }
-        leakSteam.update(dt, 0.08);
+        leakSteam.update(dt, state.teleportStage === 'interior_spin' ? 0.65 : 0.08);
+        if (state.teleportStage === 'interior_spin') {
+          teslaArcs.update(
+            2.4 + state.teleportProgress * 3.6,
+            2.8 + state.teleportProgress * 2.2,
+            0.45 + state.teleportProgress * 0.55,
+            elapsed,
+          );
+        } else {
+          teslaArcs.update(0, 0, 0, elapsed);
+        }
       } else {
+        teslaArcs.update(0, 0, 0, elapsed);
         ringGroup.rotation.y += dt * 0.12;
         const flicker = Math.sin(elapsed * 11) > 0.65 ? 1.15 : 0.45;
         cathodeMat.emissiveIntensity = p.ceramicInstalled && p.electrofluxInstalled ? 0.95 : flicker;
@@ -960,6 +1048,7 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
       }
     },
     dispose: () => {
+      teslaArcs.dispose();
       leakSteam.dispose();
       disposeGroup(root);
     },
@@ -2093,5 +2182,7 @@ export function buildScene(id: SceneId, textures: TextureBundle): BuiltScene {
       return buildCryoDock(textures);
     case 'WAVE_TRACK':
       return buildWaveTrack(textures);
+    default:
+      return buildZpeExterior(textures);
   }
 }
