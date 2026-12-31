@@ -14,8 +14,13 @@ import {
   VictoryBanner,
   VictoryDim2Banner,
 } from './components/HudOverlays';
+import {
+  ItemWikiModal,
+  MoonFlightOverlay,
+  WitchPopupModal,
+} from './components/ScienceModals';
 import { GameEngine } from './game/engine';
-import type { GameSnapshot } from './game/types';
+import type { GameSnapshot, ItemId } from './game/types';
 
 const INITIAL_SNAPSHOT: GameSnapshot = {
   showTitle: true,
@@ -52,6 +57,9 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
     plasmaInstalledDim2: false,
     arrowOfTimeInstalled: false,
     orionSynced: false,
+    witchVisited: false,
+    spectrometerDelivered: false,
+    helium3Returned: false,
   },
   dialogue: {
     speaker: 'NARRATOR',
@@ -64,8 +72,13 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
   webglError: null,
   victoryShown: false,
   victoryDim2Shown: false,
+  witchPopupOpen: false,
+  moonFlightActive: false,
   teleportStage: 'none',
   snapFlash: 0,
+  hasSave: false,
+  lastSavedAt: null,
+  saveNotice: null,
   projectedArrows: [],
   projectedHotspots: [],
 };
@@ -77,6 +90,7 @@ export default function App() {
   const [snap, setSnap] = useState<GameSnapshot>(INITIAL_SNAPSHOT);
   const [mapOpen, setMapOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [wikiItem, setWikiItem] = useState<ItemId | null>(null);
   const [dockCollapsed, setDockCollapsed] = useState(false);
 
   useEffect(() => {
@@ -94,6 +108,7 @@ export default function App() {
       } else if (e.key === 'Escape') {
         setMapOpen(false);
         setGuideOpen(false);
+        setWikiItem(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -109,6 +124,14 @@ export default function App() {
   useEffect(() => {
     const win = window as unknown as { __sparkyHandleBack?: () => boolean };
     win.__sparkyHandleBack = () => {
+      if (wikiItem) {
+        setWikiItem(null);
+        return true;
+      }
+      if (snap.witchPopupOpen) {
+        engineRef.current?.dismissWitchPopup();
+        return true;
+      }
       if (mapOpen) {
         setMapOpen(false);
         return true;
@@ -130,7 +153,7 @@ export default function App() {
     return () => {
       delete win.__sparkyHandleBack;
     };
-  }, [mapOpen, guideOpen, snap.victoryShown, snap.victoryDim2Shown]);
+  }, [mapOpen, guideOpen, wikiItem, snap.witchPopupOpen, snap.victoryShown, snap.victoryDim2Shown]);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#0e223d]">
@@ -164,6 +187,7 @@ export default function App() {
             }}
             onToggleSound={() => engineRef.current?.toggleSound()}
             onHonk={() => engineRef.current?.honkAndHint()}
+            onSave={() => void engineRef.current?.saveNow()}
             onReset={() => engineRef.current?.resetGame()}
           />
         </div>
@@ -182,11 +206,22 @@ export default function App() {
         dockCollapsed={dockCollapsed}
         onToggleDock={() => setDockCollapsed((c) => !c)}
         onAdvanceDialogue={() => engineRef.current?.advanceDialogue()}
-        onSelectItem={(itemId) => engineRef.current?.selectItem(itemId)}
+        onSelectItem={(itemId) => {
+          setWikiItem(itemId);
+          if (snap.collectedItems.includes(itemId)) {
+            engineRef.current?.selectItem(itemId);
+          }
+        }}
       />
 
       {/* Live Title Overlay */}
-      {snap.showTitle && <TitleOverlay onStart={() => engineRef.current?.startGame()} />}
+      {snap.showTitle && (
+        <TitleOverlay
+          hasSave={snap.hasSave}
+          onStart={() => engineRef.current?.startGame()}
+          onContinue={() => void engineRef.current?.continueSavedGame()}
+        />
+      )}
 
       {/* Modals */}
       {mapOpen && (
@@ -218,6 +253,26 @@ export default function App() {
         <VictoryDim2Banner
           onContinue={() => engineRef.current?.dismissVictoryDim2()}
           onReplay={() => engineRef.current?.resetGame()}
+        />
+      )}
+
+      {snap.witchPopupOpen && (
+        <WitchPopupModal
+          onAccept={() => engineRef.current?.dismissWitchPopup()}
+        />
+      )}
+
+      {snap.moonFlightActive && (
+        <MoonFlightOverlay
+          onSkip={() => engineRef.current?.skipMoonFlight()}
+        />
+      )}
+
+      {wikiItem && (
+        <ItemWikiModal
+          itemId={wikiItem}
+          owned={snap.collectedItems.includes(wikiItem)}
+          onClose={() => setWikiItem(null)}
         />
       )}
     </div>

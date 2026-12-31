@@ -1,5 +1,14 @@
 import * as THREE from 'three';
 import { createScientistModel, type ScientistRig } from './characters';
+import {
+  addAmbientDust,
+  addFloorConduit,
+  addSciFiConsolePillar,
+  addShrubCluster,
+  addSoftCloud,
+  addStreetLamp,
+  addWardenclyffeTower,
+} from './scenery';
 import type { TextureBundle } from './textures';
 import type { ArrowDirection, ItemId, PuzzleFlags, SceneId } from './types';
 
@@ -677,6 +686,17 @@ function buildZpeExterior(textures: TextureBundle): BuiltScene {
     },
   ];
 
+  // Surrounding Wardenclyffe-style lattice Tesla campus skyline & details!
+  addWardenclyffeTower(root, textures, -21, -24, 0.92, true);
+  addStreetLamp(root, -4.6, 5.2, 0xffe0a0);
+  addStreetLamp(root, 4.6, 5.2, 0xffe0a0);
+  addStreetLamp(root, -4.6, 13.5, 0xffe0a0);
+  addShrubCluster(root, -8.5, 2.2, 0x4f7e50, 1.15);
+  addShrubCluster(root, 8.8, 1.8, 0x568452, 1.05);
+  addSoftCloud(root, -16, 18, -38, 1.6);
+  addSoftCloud(root, 18, 21, -42, 1.9);
+  addSoftCloud(root, 0, 23, -52, 2.2);
+
   return {
     id: 'ZPE_EXTERIOR',
     root,
@@ -962,6 +982,28 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
     },
   ];
 
+  // Surrounding Hyperverse / Wardenclyffe wall display, sci-fi console pillars, conduits & dust
+  const hyperTex = textures.loadArtTexture('./assets/aistudio/1797382109426_713c4663.jpg');
+  const hyperFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(7.2, 9.6, 0.25),
+    new THREE.MeshStandardMaterial({ map: textures.circuitMetalMap, roughness: 0.35, metalness: 0.8 }),
+  );
+  hyperFrame.position.set(8.2, 5.2, -9.2);
+  hyperFrame.rotation.y = -0.35;
+  root.add(hyperFrame);
+  const hyperFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.6, 9.0),
+    new THREE.MeshBasicMaterial({ map: hyperTex }),
+  );
+  hyperFace.position.set(8.08, 5.2, -9.05);
+  hyperFace.rotation.y = -0.35;
+  root.add(hyperFace);
+  addSciFiConsolePillar(root, textures, -7.8, -4.6, 0.45, 0x64ffda);
+  addSciFiConsolePillar(root, textures, 7.6, -4.0, -0.45, 0xffd54f);
+  addFloorConduit(root, -7.6, -4.2, -2.2, -4.2, 0x4fc3f7);
+  addFloorConduit(root, 7.4, -3.8, 2.2, -4.2, 0x69f0ae);
+  addAmbientDust(root, 48, 0x80f0ff, 22, 8);
+
   return {
     id: 'ZPE_INTERIOR',
     root,
@@ -1215,6 +1257,14 @@ function buildTownFork(textures: TextureBundle): BuiltScene {
 
   const signHit = makeHitProxy(7.8, 3.8, 1.8, 0, 3.6, -4.2, root);
 
+  // Campus junction streetlamps, shrubs, and soft horizon clouds
+  addStreetLamp(root, -5.2, 3.8, 0xffe0a0);
+  addStreetLamp(root, 5.2, 3.8, 0xffe0a0);
+  addShrubCluster(root, -7.4, 2.2, 0x52804e, 1.1);
+  addShrubCluster(root, 7.6, 2.4, 0x4b7748, 1.05);
+  addSoftCloud(root, -14, 17, -34, 1.7);
+  addSoftCloud(root, 15, 20, -38, 1.9);
+
   return {
     id: 'TOWN_FORK',
     root,
@@ -1398,6 +1448,25 @@ function buildCeramicFoundry(textures: TextureBundle): BuiltScene {
 
   let spinSpeed = 0.25;
 
+  // Historic brick kiln chimneys & terracotta work pad flanking Sunbeam Foundry
+  const kilnMat = new THREE.MeshStandardMaterial({ map: textures.brickMap, roughness: 0.9 });
+  [-11.5, 11.2].forEach((kx, i) => {
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.65, 9.5 + i * 1.4, 10), kilnMat);
+    stack.position.set(kx, (9.5 + i * 1.4) / 2, -9.8);
+    stack.castShadow = true;
+    root.add(stack);
+  });
+  const tilePad = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 10),
+    new THREE.MeshStandardMaterial({ map: textures.terracottaTileMap, roughness: 0.85 }),
+  );
+  tilePad.rotation.x = -Math.PI / 2;
+  tilePad.position.set(0, 0.025, -2.5);
+  root.add(tilePad);
+  addShrubCluster(root, -10.5, 3.2, 0x5f8f54, 1.0);
+  addSoftCloud(root, -12, 16, -32, 1.5);
+  addSoftCloud(root, 14, 18, -36, 1.7);
+
   return {
     id: 'CERAMIC_FOUNDRY',
     root,
@@ -1578,6 +1647,36 @@ function buildGarage(textures: TextureBundle): BuiltScene {
   const coilHit = makeHitProxy(2.2, 2.6, 2.2, 6.2, 2.0, -2.2, root);
 
   let bounceOffset = 0;
+
+  // Garage pegboards, spare tires, and warm glowing pendant lamps
+  [-5.5, 5.5].forEach((lx) => {
+    const cord = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.03, 3.0, 6),
+      new THREE.MeshBasicMaterial({ color: 0x222222 }),
+    );
+    cord.position.set(lx, 8.2, -2.2);
+    root.add(cord);
+    const shade = new THREE.Mesh(
+      new THREE.ConeGeometry(0.95, 0.65, 10),
+      new THREE.MeshStandardMaterial({ color: 0x3b4856, roughness: 0.45, metalness: 0.7 }),
+    );
+    shade.position.set(lx, 6.7, -2.2);
+    root.add(shade);
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffe0a0 }),
+    );
+    bulb.position.set(lx, 6.35, -2.2);
+    root.add(bulb);
+  });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.92 });
+  [0.35, 0.98].forEach((ty) => {
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.24, 8, 16), tireMat);
+    tire.rotation.x = Math.PI / 2;
+    tire.position.set(-8.6, ty, -3.5);
+    root.add(tire);
+  });
+  addSciFiConsolePillar(root, textures, 8.2, -4.0, -0.5, 0xffab91);
 
   return {
     id: 'GARAGE',
@@ -1766,6 +1865,30 @@ function buildPlasmaDome(textures: TextureBundle): BuiltScene {
   const vdgHit = makeHitProxy(3.4, 5.0, 3.4, 5.4, 2.8, -3.2, root);
   const vialHit = makeHitProxy(2.2, 2.6, 2.2, 5.4, 1.8, 0.5, root);
 
+  // Alien Lab Spectrometer optical bench mural + prismatic spectrum plate + foam star ceiling!
+  const specArtTex = textures.loadArtTexture('./assets/aistudio/watermarked_img_57085487759997141-12f856e9dd237e4d_c3c9661b.jpg');
+  const specPanel = new THREE.Mesh(
+    new THREE.PlaneGeometry(14.5, 8.2),
+    new THREE.MeshBasicMaterial({ map: specArtTex }),
+  );
+  specPanel.position.set(0, 5.4, -10.4);
+  root.add(specPanel);
+
+  // Prismatic 4-quadrant calibration crystal inspired by uploaded spectrometer art!
+  const prismCube = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 1.5, 0.14),
+    new THREE.MeshBasicMaterial({ map: textures.spectrumTex }),
+  );
+  prismCube.position.set(0, 4.9, -3.2);
+  root.add(prismCube);
+
+  // Floor conduits & glowing starfield dome ambient dust
+  addFloorConduit(root, -5.6, -3.2, 0, -3.2, 0xff7043);
+  addFloorConduit(root, 0, -3.2, 5.4, -3.2, 0xb388ff);
+  addSciFiConsolePillar(root, textures, -8.2, -2.5, 0.55, 0x64ffda);
+  addSciFiConsolePillar(root, textures, 8.2, -2.5, -0.55, 0xb388ff);
+  addAmbientDust(root, 54, 0xb388ff, 22, 8);
+
   return {
     id: 'PLASMA_DOME',
     root,
@@ -1936,6 +2059,13 @@ function buildCryoDock(textures: TextureBundle): BuiltScene {
   const loopHit = makeHitProxy(5.0, 5.0, 4.0, 2.4, 4.2, -4.2, root);
   const pickupHit = makeHitProxy(2.2, 2.6, 2.2, 6.8, 1.9, -0.8, root);
 
+  // Frosty industrial side gantry, beacons, and drifting cold mist particles
+  addSciFiConsolePillar(root, textures, -8.4, -2.8, 0.45, 0x81d4fa);
+  addStreetLamp(root, -9.8, 2.2, 0x80f0ff, 5.2);
+  addStreetLamp(root, 9.8, 2.2, 0x80f0ff, 5.2);
+  addFloorConduit(root, -4.9, -4.5, 2.4, -4.2, 0x80f0ff);
+  addAmbientDust(root, 40, 0xdff8ff, 20, 6);
+
   return {
     id: 'CRYO_DOCK',
     root,
@@ -2085,6 +2215,14 @@ function buildWaveTrack(textures: TextureBundle): BuiltScene {
 
   const statorHit = makeHitProxy(9.2, 4.4, 9.2, 0, 2.4, -3.5, root);
   const pickupHit = makeHitProxy(2.2, 2.6, 2.2, 6.2, 1.9, 0.2, root);
+
+  // Surrounding spectator lighting towers, shrubs, and soft drifting clouds
+  addStreetLamp(root, -9.6, 2.8, 0xffd54f, 5.4);
+  addStreetLamp(root, 9.6, 2.8, 0xffd54f, 5.4);
+  addShrubCluster(root, -8.4, -2.2, 0x568452, 0.95);
+  addShrubCluster(root, 8.6, -2.2, 0x4b7748, 0.95);
+  addSoftCloud(root, -14, 17, -34, 1.8);
+  addSoftCloud(root, 16, 19, -38, 1.7);
 
   return {
     id: 'WAVE_TRACK',

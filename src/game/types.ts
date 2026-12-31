@@ -23,9 +23,11 @@ export type ItemId =
   | 'CRYO_STABILIZER'
   | 'CERAMIC_STORAGE'
   | 'PLASMA_CELL'
-  | 'ARROW_OF_TIME';
+  | 'ARROW_OF_TIME'
+  | 'SPECTROMETER'
+  | 'HELIUM_3';
 
-export type SpeakerId = 'NARRATOR' | 'SPARKY' | 'DR_PETROV' | 'SIGNPOST' | 'CAPTAIN_ZOG';
+export type SpeakerId = 'NARRATOR' | 'SPARKY' | 'DR_PETROV' | 'SIGNPOST' | 'CAPTAIN_ZOG' | 'WITCH';
 
 export type ArrowDirection = 'left' | 'right' | 'up' | 'down' | 'up-left' | 'up-right' | 'enter';
 
@@ -120,6 +122,9 @@ export interface PuzzleFlags {
   plasmaInstalledDim2: boolean;
   arrowOfTimeInstalled: boolean;
   orionSynced: boolean;
+  witchVisited: boolean;
+  spectrometerDelivered: boolean;
+  helium3Returned: boolean;
 }
 
 export type TeleportStage = 'none' | 'interior_spin' | 'exterior_arc' | 'snapped' | 'arrived';
@@ -141,8 +146,13 @@ export interface GameSnapshot {
   webglError: string | null;
   victoryShown: boolean;
   victoryDim2Shown: boolean;
+  witchPopupOpen: boolean;
+  moonFlightActive: boolean;
   teleportStage: TeleportStage;
   snapFlash: number; // 0..1 white flash right as the building pops out!
+  hasSave: boolean;
+  lastSavedAt: number | null;
+  saveNotice: string | null;
   projectedArrows: ProjectedArrow[];
   projectedHotspots: ProjectedHotspot[];
 }

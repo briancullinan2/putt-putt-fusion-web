@@ -66,3 +66,74 @@
     animation: none;
   }
 }
+
+/* Helium-3 Moon Shuttle Easter Egg Animations */
+@keyframes moonRocketFly {
+  0% {
+    transform: translate(0px, 0px) rotate(-32deg) scale(1);
+    opacity: 1;
+  }
+  42% {
+    transform: translate(450px, -172px) rotate(-6deg) scale(0.92);
+    opacity: 1;
+  }
+  58% {
+    transform: translate(470px, -178px) rotate(12deg) scale(0.88);
+    opacity: 1;
+  }
+  72% {
+    transform: translate(470px, -178px) rotate(12deg) scale(0.88);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(470px, -178px) rotate(12deg) scale(0.88);
+    opacity: 0;
+  }
+}
+
+@keyframes moonScanFlash {
+  0%, 38% {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+  48% {
+    opacity: 0.95;
+    transform: scaleX(1.25);
+  }
+  62% {
+    opacity: 0.7;
+    transform: scaleX(1.0);
+  }
+  72%, 100% {
+    opacity: 0;
+    transform: scaleX(0.6);
+  }
+}
+
+@keyframes moonBarrelReturn {
+  0%, 58% {
+    opacity: 0;
+    transform: translate(0px, 0px) rotate(0deg) scale(0.5);
+  }
+  64% {
+    opacity: 1;
+    transform: translate(-18px, 12px) rotate(90deg) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-340px, 195px) rotate(720deg) scale(1.12);
+  }
+}
+
+.moon-rocket-fly {
+  animation: moonRocketFly 5.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.moon-scan-beam {
+  animation: moonScanFlash 5.2s ease-in-out forwards;
+}
+
+.moon-barrel-return {
+  animation: moonBarrelReturn 5.2s cubic-bezier(0.32, 0, 0.4, 1) forwards;
+}
+

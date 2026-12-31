@@ -6,6 +6,7 @@ export const SPEAKER_META: Record<SpeakerId, { label: string; color: string; bg:
   DR_PETROV: { label: 'Dr. Petrov', color: '#69F0AE', bg: 'rgba(105, 240, 174, 0.16)' },
   SIGNPOST: { label: 'Town Sign', color: '#81D4FA', bg: 'rgba(79, 195, 247, 0.16)' },
   CAPTAIN_ZOG: { label: 'Foreman Rubble', color: '#FFAB91', bg: 'rgba(255, 138, 101, 0.2)' },
+  WITCH: { label: 'Astrid (Lunar Witch)', color: '#B388FF', bg: 'rgba(179, 136, 255, 0.22)' },
 };
 
 export const SCENES: SceneDef[] = [
@@ -301,6 +302,28 @@ export const ITEMS: ItemDef[] = [
     patentNumber: 'ORION SYNC',
     color: '#CE93D8',
     description: 'Untangles wormhole knots so the marooned Orion ship can finish transit.',
+  },
+  {
+    id: 'SPECTROMETER',
+    name: 'Telescoping Spectrometer',
+    shortName: 'Spectrometer',
+    dimension: 2,
+    requiredForCore: false,
+    foundAtScene: 'DIM2_INTERIOR',
+    patentNumber: 'LUNAR OPTICS',
+    color: '#64FFDA',
+    description: 'Given by Astrid the Lunar Witch — deliver to the Launchpad rocket to assay Moon Helium-3!',
+  },
+  {
+    id: 'HELIUM_3',
+    name: 'Helium-3 Barrel',
+    shortName: 'Helium-3',
+    dimension: 2,
+    requiredForCore: false,
+    foundAtScene: 'FUSION_LAUNCHPAD',
+    patentNumber: 'D-³He FUSION',
+    color: '#FFE082',
+    description: 'Aneutronic lunar isotope returned by the Launchpad shuttle so the Witch can green-light the next jump!',
   },
 ];
 

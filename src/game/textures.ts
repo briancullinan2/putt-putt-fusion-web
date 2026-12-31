@@ -53,13 +53,20 @@ export interface TextureBundle {
   repairedPlateTex: THREE.CanvasTexture;
   footprintScarTex: THREE.CanvasTexture;
   sandstoneMap: THREE.CanvasTexture;
+  brickMap: THREE.CanvasTexture;
+  foamStarMap: THREE.CanvasTexture;
+  circuitMetalMap: THREE.CanvasTexture;
+  terracottaTileMap: THREE.CanvasTexture;
+  spectrumTex: THREE.CanvasTexture;
   makeSignTexture: (title: string, subtitle: string, bg: string, fg: string, accent: string) => THREE.CanvasTexture;
+  loadArtTexture: (relativePath: string, offsetX?: number, repeatX?: number) => THREE.Texture;
   dispose: () => void;
 }
 
 export function createTextureBundle(maxAniso: number): TextureBundle {
-  const created: THREE.CanvasTexture[] = [];
-  const track = (t: THREE.CanvasTexture) => {
+  const created: THREE.Texture[] = [];
+  const artLoader = new THREE.TextureLoader();
+  const track = <T extends THREE.Texture>(t: T): T => {
     created.push(t);
     return t;
   };
@@ -496,6 +503,153 @@ export function createTextureBundle(maxAniso: number): TextureBundle {
   }
   const sandstoneMap = track(finalizeColorTex(ssCanvas, 3, 2, maxAniso));
 
+  // 14. Weathered Wardenclyffe masonry brick
+  const [brCanvas, brCtx] = makeCanvas(512, 512);
+  brCtx.fillStyle = '#3b332f';
+  brCtx.fillRect(0, 0, 512, 512);
+  const brickColors = ['#7c4a3c', '#895342', '#6e4338', '#915b49', '#643d34'];
+  for (let row = 0; row < 16; row++) {
+    const y = row * 32;
+    const offset = (row % 2) * 32;
+    for (let col = -1; col < 9; col++) {
+      const x = col * 64 + offset;
+      brCtx.fillStyle = brickColors[(row * 7 + col * 3 + 10) % brickColors.length];
+      brCtx.fillRect(x + 2, y + 2, 60, 28);
+      brCtx.fillStyle = 'rgba(255,220,190,0.08)';
+      brCtx.fillRect(x + 2, y + 2, 60, 4);
+    }
+  }
+  const brickMap = track(finalizeColorTex(brCanvas, 3, 2, maxAniso));
+
+  // 15. Cosmic nebula & luminous quantum foam bubbles
+  const [fmCanvas, fmCtx] = makeCanvas(512, 512);
+  const fmBg = fmCtx.createLinearGradient(0, 0, 512, 512);
+  fmBg.addColorStop(0, '#0c1026');
+  fmBg.addColorStop(0.5, '#192147');
+  fmBg.addColorStop(1, '#261438');
+  fmCtx.fillStyle = fmBg;
+  fmCtx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 160; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const r = 1 + Math.random() * 2.2;
+    fmCtx.fillStyle = i % 3 === 0 ? 'rgba(130,220,255,0.8)' : 'rgba(255,244,218,0.82)';
+    fmCtx.beginPath();
+    fmCtx.arc(x, y, r, 0, Math.PI * 2);
+    fmCtx.fill();
+  }
+  for (let i = 0; i < 65; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const r = 6 + Math.random() * 22;
+    const g = fmCtx.createRadialGradient(x, y, 1, x, y, r);
+    g.addColorStop(0, i % 2 === 0 ? 'rgba(100,220,255,0.25)' : 'rgba(206,147,216,0.22)');
+    g.addColorStop(0.85, 'rgba(140,210,255,0.08)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    fmCtx.fillStyle = g;
+    fmCtx.beginPath();
+    fmCtx.arc(x, y, r, 0, Math.PI * 2);
+    fmCtx.fill();
+  }
+  const foamStarMap = track(finalizeColorTex(fmCanvas, 2, 1, maxAniso));
+
+  // 16. Dark brushed alloy panels with cyan/gold circuit seams
+  const [cmCanvas, cmCtx] = makeCanvas(512, 512);
+  cmCtx.fillStyle = '#1b2433';
+  cmCtx.fillRect(0, 0, 512, 512);
+  for (let py = 0; py < 4; py++) {
+    for (let px = 0; px < 4; px++) {
+      const x = px * 128;
+      const y = py * 128;
+      cmCtx.fillStyle = (px + py) % 2 === 0 ? '#212d3f' : '#1d2738';
+      cmCtx.fillRect(x + 4, y + 4, 120, 120);
+      cmCtx.strokeStyle = 'rgba(128, 240, 255, 0.34)';
+      cmCtx.lineWidth = 2;
+      cmCtx.strokeRect(x + 6, y + 6, 116, 116);
+      cmCtx.strokeStyle = 'rgba(255, 213, 79, 0.28)';
+      cmCtx.beginPath();
+      cmCtx.moveTo(x + 22, y + 64);
+      cmCtx.lineTo(x + 106, y + 64);
+      cmCtx.stroke();
+      cmCtx.fillStyle = '#607d8b';
+      [
+        [x + 14, y + 14],
+        [x + 114, y + 14],
+        [x + 14, y + 114],
+        [x + 114, y + 114],
+      ].forEach(([rx, ry]) => {
+        cmCtx.beginPath();
+        cmCtx.arc(rx, ry, 3, 0, Math.PI * 2);
+        cmCtx.fill();
+      });
+    }
+  }
+  const circuitMetalMap = track(finalizeColorTex(cmCanvas, 2, 2, maxAniso));
+
+  // 17. Sun-baked terracotta promenade tiles for New Bedrock
+  const [ttCanvas, ttCtx] = makeCanvas(512, 512);
+  ttCtx.fillStyle = '#8b5742';
+  ttCtx.fillRect(0, 0, 512, 512);
+  const tPalette = ['#d89770', '#c8835e', '#e1a980', '#cf8d68'];
+  for (let ty = 0; ty < 8; ty++) {
+    for (let tx = 0; tx < 8; tx++) {
+      ttCtx.fillStyle = tPalette[(tx * 3 + ty * 5) % tPalette.length];
+      ttCtx.fillRect(tx * 64 + 3, ty * 64 + 3, 58, 58);
+      ttCtx.strokeStyle = 'rgba(72, 36, 22, 0.26)';
+      ttCtx.lineWidth = 2;
+      ttCtx.strokeRect(tx * 64 + 5, ty * 64 + 5, 54, 54);
+    }
+  }
+  const terracottaTileMap = track(finalizeColorTex(ttCanvas, 4, 4, maxAniso));
+
+  // 18. Prismatic 4-quadrant spectrometer calibration plate (matches alien lab graphic!)
+  const [spCanvas, spCtx] = makeCanvas(256, 256);
+  const gTL = spCtx.createLinearGradient(0, 0, 128, 128);
+  gTL.addColorStop(0, '#ff1744');
+  gTL.addColorStop(1, '#ffea00');
+  spCtx.fillStyle = gTL;
+  spCtx.fillRect(0, 0, 128, 128);
+  const gTR = spCtx.createLinearGradient(128, 0, 256, 128);
+  gTR.addColorStop(0, '#d500f9');
+  gTR.addColorStop(1, '#ff9100');
+  spCtx.fillStyle = gTR;
+  spCtx.fillRect(128, 0, 128, 128);
+  const gBL = spCtx.createLinearGradient(0, 128, 128, 256);
+  gBL.addColorStop(0, '#00e5ff');
+  gBL.addColorStop(1, '#00e676');
+  spCtx.fillStyle = gBL;
+  spCtx.fillRect(0, 128, 128, 128);
+  const gBR = spCtx.createLinearGradient(128, 128, 256, 256);
+  gBR.addColorStop(0, '#2979ff');
+  gBR.addColorStop(1, '#64ffda');
+  spCtx.fillStyle = gBR;
+  spCtx.fillRect(128, 128, 128, 128);
+  spCtx.strokeStyle = '#ffffff';
+  spCtx.lineWidth = 6;
+  spCtx.strokeRect(3, 3, 250, 250);
+  spCtx.beginPath();
+  spCtx.moveTo(128, 0);
+  spCtx.lineTo(128, 256);
+  spCtx.moveTo(0, 128);
+  spCtx.lineTo(256, 128);
+  spCtx.stroke();
+  const spectrumTex = track(finalizeColorTex(spCanvas, 1, 1, maxAniso));
+  spectrumTex.wrapS = THREE.ClampToEdgeWrapping;
+  spectrumTex.wrapT = THREE.ClampToEdgeWrapping;
+
+  const loadArtTexture = (relativePath: string, offsetX = 0, repeatX = 1): THREE.Texture => {
+    const tex = artLoader.load(relativePath, (loaded) => {
+      loaded.needsUpdate = true;
+    });
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.offset.set(offsetX, 0);
+    tex.repeat.set(repeatX, 1);
+    tex.anisotropy = maxAniso;
+    return track(tex);
+  };
+
   return {
     concreteMap,
     concreteBump,
@@ -511,7 +665,13 @@ export function createTextureBundle(maxAniso: number): TextureBundle {
     repairedPlateTex,
     footprintScarTex,
     sandstoneMap,
+    brickMap,
+    foamStarMap,
+    circuitMetalMap,
+    terracottaTileMap,
+    spectrumTex,
     makeSignTexture,
+    loadArtTexture,
     dispose: () => {
       created.forEach((t) => t.dispose());
     },

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
@@ -14,6 +15,7 @@ import {
   Map as MapIcon,
   Megaphone,
   RotateCcw,
+  Save,
   Sparkles,
   Volume2,
   VolumeX,
@@ -21,6 +23,44 @@ import {
 } from 'lucide-react';
 import { ITEMS, PATENTS, SCENES, SCENE_MAP, SPEAKER_META } from '../game/data';
 import type { ArrowDirection, GameSnapshot, ItemId, SceneId } from '../game/types';
+
+const CONCEPT_PLATES = [
+  {
+    src: './assets/aistudio/1796492711598_050b1fd8.jpg',
+    title: 'Retrocausal Gate, Wormhole Ribbons & Pyramid Launch',
+    caption: 'Heavy-lift Delta rocket rising past the singularity ring and mechanical pyramid.',
+  },
+  {
+    src: './assets/aistudio/1797203143533_fc59340c.jpg',
+    title: 'Geodesic Galaxy Observatory',
+    caption: 'Spiral galaxy dome, holographic sphere, and fractured dimensional shards.',
+  },
+  {
+    src: './assets/aistudio/1797307725337_e49dc171.jpg',
+    title: 'Neural Eye Chamber & Ice Memory Cubes',
+    caption: 'Central optical orb linked to cryogenic vaults and glowing glyph cubes.',
+  },
+  {
+    src: './assets/aistudio/1797392308384_ef8cda42.jpg',
+    title: 'Cosmological Anomaly: Nested Universe Model',
+    caption: 'Parent universe data entering the concentric purple-gold boundary ring.',
+  },
+  {
+    src: './assets/aistudio/1797382109426_713c4663.jpg',
+    title: 'Hyperverse Wardenclyffe Tesla Tower',
+    caption: 'Lattice coil dome crackling against swirling quantum foam and lightning.',
+  },
+  {
+    src: './assets/aistudio/1797435672050_7c371a56.jpg',
+    title: 'Crystalline Wormhole Star Tunnel',
+    caption: 'Folded spacetime filament core radiating purple and cyan causal beams.',
+  },
+  {
+    src: './assets/aistudio/watermarked_img_57085487759997141-12f856e9dd237e4d_c3c9661b.jpg',
+    title: 'Optical Spectrometer Lab Bench',
+    caption: 'Multi-laser prismatic calibration crystal splitting light into spectral fingerprints.',
+  },
+];
 
 function ArrowIcon({ direction }: { direction: ArrowDirection }) {
   const cls = 'w-5 h-5 stroke-[2.6]';
@@ -48,6 +88,7 @@ export function TopHudBar({
   onOpenGuide,
   onToggleSound,
   onHonk,
+  onSave,
   onReset,
 }: {
   snap: GameSnapshot;
@@ -55,10 +96,12 @@ export function TopHudBar({
   onOpenGuide: () => void;
   onToggleSound: () => void;
   onHonk: () => void;
+  onSave: () => void;
   onReset: () => void;
 }) {
   const meta = SCENE_MAP[snap.currentScene];
   return (
+    <div className="relative">
     <header className="pointer-events-auto flex items-center justify-between gap-3 px-4 py-2.5 bg-[#0e223d]/90 border-b border-[#8d6e32]/55">
       <div className="min-w-0">
         <h1 className="font-display text-base sm:text-lg font-semibold leading-tight text-[#ffd54f] truncate">
@@ -119,6 +162,16 @@ export function TopHudBar({
 
         <button
           type="button"
+          onClick={onSave}
+          title="Save progress"
+          aria-label="Save progress"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] border border-[#8d6e32]/50 transition-colors shrink-0 cursor-pointer"
+        >
+          <Save className="w-4 h-4 text-[#80f0ff]" />
+        </button>
+
+        <button
+          type="button"
           onClick={onReset}
           title="Restart adventure"
           aria-label="Restart adventure"
@@ -128,6 +181,12 @@ export function TopHudBar({
         </button>
       </div>
     </header>
+    {snap.saveNotice && (
+      <div className="pointer-events-none absolute top-full right-4 mt-2 px-3 py-1 rounded-md bg-[#0e223d]/95 border border-[#69f0ae]/70 text-[11px] font-mono-tech text-[#69f0ae] shadow-lg">
+        {snap.saveNotice}
+      </div>
+    )}
+    </div>
   );
 }
 
@@ -299,21 +358,22 @@ export function NarrationAndDock({
                   (item.id === 'CERAMIC_STORAGE' && snap.puzzle.storageInstalledDim2) ||
                   (item.id === 'PLASMA_CELL' && snap.puzzle.plasmaInstalledDim2) ||
                   (item.id === 'ARROW_OF_TIME' && snap.puzzle.arrowOfTimeInstalled) ||
+                  (item.id === 'SPECTROMETER' && snap.puzzle.spectrometerDelivered) ||
+                  (item.id === 'HELIUM_3' && snap.puzzle.helium3Returned) ||
                   snap.installedBonusItems.includes(item.id);
 
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    disabled={!owned}
                     onClick={() => onSelectItem(item.id)}
-                    title={owned ? `${item.name} — ${item.description}` : `${item.name} (${item.patentNumber})`}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    title={`Open science encyclopedia: ${item.name}`}
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       owned
                         ? selected
-                          ? 'bg-[#2a4d78] text-[#fff8eb] border border-[#ffd54f] cursor-pointer'
-                          : 'bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] border border-[#8d6e32]/55 cursor-pointer'
-                        : 'bg-[#10243d]/70 text-[#728aa3] border border-[#2a415c]/60 cursor-default'
+                          ? 'bg-[#2a4d78] text-[#fff8eb] border border-[#ffd54f]'
+                          : 'bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] border border-[#8d6e32]/55'
+                        : 'bg-[#10243d]/80 hover:bg-[#1a3559] text-[#9eb6ce] border border-[#2a415c]/80'
                     }`}
                   >
                     <span
@@ -326,7 +386,7 @@ export function NarrationAndDock({
                     {installed ? (
                       <Check className="w-3 h-3 text-[#69f0ae]" />
                     ) : !item.requiredForCore ? (
-                      <span className="text-[10px] text-[#9eb6ce]">opt</span>
+                      <span className="text-[10px] text-[#9eb6ce]">info</span>
                     ) : null}
                   </button>
                 );
@@ -342,9 +402,15 @@ export function NarrationAndDock({
                 </>
               ) : (
                 <>
-                  <span>{snap.puzzle.orionSynced ? 'Orion Synced' : `${dim2Count}/3 parts`}</span>
+                  <span>
+                    {snap.puzzle.helium3Returned
+                      ? '³He Ready'
+                      : snap.puzzle.orionSynced
+                        ? 'Orion Synced'
+                        : `${dim2Count}/3 parts`}
+                  </span>
                   <span aria-hidden="true">·</span>
-                  <span>Dim 2</span>
+                  <span>Tap item = Wiki</span>
                 </>
               )}
             </div>
@@ -356,9 +422,13 @@ export function NarrationAndDock({
 }
 
 export function TitleOverlay({
+  hasSave,
   onStart,
+  onContinue,
 }: {
+  hasSave: boolean;
   onStart: () => void;
+  onContinue: () => void;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-between py-10 px-6 bg-gradient-to-b from-[#0e223d]/45 via-transparent to-[#0e223d]/75">
@@ -371,13 +441,24 @@ export function TitleOverlay({
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={onStart}
-        className="pointer-events-auto px-9 py-3.5 rounded-xl bg-[#ff6e40] hover:bg-[#ff855c] active:scale-95 text-[#141c24] font-display text-xl font-bold shadow-[0_10px_28px_rgba(0,0,0,0.45)] border-2 border-[#fff3dc] transition-transform cursor-pointer"
-      >
-        Start Adventure
-      </button>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {hasSave && (
+          <button
+            type="button"
+            onClick={onContinue}
+            className="pointer-events-auto px-8 py-3.5 rounded-xl bg-[#ffd54f] hover:bg-[#ffe17a] active:scale-95 text-[#141c24] font-display text-lg font-bold shadow-[0_10px_28px_rgba(0,0,0,0.45)] border-2 border-[#0e223d] transition-transform cursor-pointer"
+          >
+            Continue Adventure
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onStart}
+          className="pointer-events-auto px-9 py-3.5 rounded-xl bg-[#ff6e40] hover:bg-[#ff855c] active:scale-95 text-[#141c24] font-display text-xl font-bold shadow-[0_10px_28px_rgba(0,0,0,0.45)] border-2 border-[#fff3dc] transition-transform cursor-pointer"
+        >
+          {hasSave ? 'New Game' : 'Start Adventure'}
+        </button>
+      </div>
     </div>
   );
 }
@@ -489,6 +570,8 @@ export function PatentGuideModal({
   snap: GameSnapshot;
   onClose: () => void;
 }) {
+  const [activeArt, setActiveArt] = useState<(typeof CONCEPT_PLATES)[number] | null>(null);
+
   return (
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-4"
@@ -500,10 +583,10 @@ export function PatentGuideModal({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#8d6e32]/50">
           <div>
             <h2 className="font-display text-lg font-semibold text-[#ffd54f]">
-              Patent Field Guide
+              Patent Field Guide & Visual Plates
             </h2>
             <p className="text-xs text-[#b9d4ee]">
-              Six retro engineering concepts powering Sparky's town of research facilities.
+              Engineering concepts and reference visuals powering both dimensions.
             </p>
           </div>
           <button
@@ -516,35 +599,99 @@ export function PatentGuideModal({
           </button>
         </div>
 
-        <div className="space-y-2.5 p-4 max-h-[68vh] overflow-y-auto">
-          {PATENTS.map((pt) => {
-            const visited = snap.visitedScenes.includes(pt.sceneId);
-            return (
-              <div
-                key={pt.patentNumber}
-                className="p-3.5 rounded-xl bg-[#152d4e] border border-[#8d6e32]/35"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-sm font-semibold text-[#fff8eb]">
-                    {pt.title}
-                  </span>
-                  <span className="font-mono-tech text-[11px]" style={{ color: pt.accent }}>
-                    {pt.patentNumber} · {pt.year}
-                  </span>
+        <div className="space-y-4 p-4 max-h-[70vh] overflow-y-auto">
+          {/* Reference Art Plates */}
+          <div>
+            <h3 className="font-mono-tech text-[11px] uppercase tracking-wider text-[#ce93d8] mb-2">
+              Visual Reference Plates (Tap to Expand)
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              {CONCEPT_PLATES.map((plate) => (
+                <button
+                  key={plate.src}
+                  type="button"
+                  onClick={() => setActiveArt(plate)}
+                  className="text-left rounded-xl overflow-hidden bg-[#152d4e] border border-[#8d6e32]/40 hover:border-[#ffd54f] transition-colors cursor-pointer"
+                >
+                  <img
+                    src={plate.src}
+                    alt={plate.title}
+                    className="w-full h-24 object-cover"
+                    loading="lazy"
+                  />
+                  <div className="px-2.5 py-1.5">
+                    <div className="text-[11px] font-semibold text-[#fff8eb] truncate">
+                      {plate.title}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {PATENTS.map((pt) => {
+              const visited = snap.visitedScenes.includes(pt.sceneId);
+              return (
+                <div
+                  key={pt.patentNumber}
+                  className="p-3.5 rounded-xl bg-[#152d4e] border border-[#8d6e32]/35"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-sm font-semibold text-[#fff8eb]">
+                      {pt.title}
+                    </span>
+                    <span className="font-mono-tech text-[11px]" style={{ color: pt.accent }}>
+                      {pt.patentNumber} · {pt.year}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[#d6e6f5] leading-relaxed">{pt.howItWorks}</p>
+                  <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-[#9eb9d4]">
+                    <span>{SCENE_MAP[pt.sceneId].shortLabel}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{visited ? 'Discovered' : 'Explore town'}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{pt.keyParts.join(', ')}</span>
+                  </div>
                 </div>
-                <p className="mt-1 text-xs text-[#d6e6f5] leading-relaxed">{pt.howItWorks}</p>
-                <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-[#9eb9d4]">
-                  <span>{SCENE_MAP[pt.sceneId].shortLabel}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{visited ? 'Discovered' : 'Explore town'}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{pt.keyParts.join(', ')}</span>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
+
+      {activeArt && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          onClick={() => setActiveArt(null)}
+        >
+          <div
+            className="max-w-4xl w-full rounded-2xl bg-[#0e223d] border border-[#ffd54f]/70 overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={activeArt.src}
+              alt={activeArt.title}
+              className="w-full max-h-[70vh] object-contain bg-black"
+            />
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <div>
+                <h4 className="font-display text-sm font-semibold text-[#ffd54f]">
+                  {activeArt.title}
+                </h4>
+                <p className="text-xs text-[#d6e6f5]">{activeArt.caption}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveArt(null)}
+                className="px-3 py-1.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-xs font-semibold text-[#fff8eb] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

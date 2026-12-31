@@ -5,6 +5,13 @@ import { createSparkyModel, type SparkyRig } from './characters';
 import { ITEM_MAP, SCENE_MAP } from './data';
 import { buildScene, type BuiltScene } from './scenes';
 import { buildDim2Scene } from './scenes_dim2';
+import {
+  clearSave,
+  getSaveSummarySync,
+  hasSavedGameSync,
+  loadGame,
+  saveGame,
+} from './storage';
 import { createTextureBundle, type TextureBundle } from './textures';
 import type {
   DialogueEntry,
@@ -50,6 +57,9 @@ function freshPuzzleFlags(): PuzzleFlags {
     plasmaInstalledDim2: false,
     arrowOfTimeInstalled: false,
     orionSynced: false,
+    witchVisited: false,
+    spectrometerDelivered: false,
+    helium3Returned: false,
   };
 }
 
@@ -118,8 +128,15 @@ export class GameEngine {
   ];
   private victoryShown = false;
   private victoryDim2Shown = false;
+  private witchPopupOpen = false;
+  private moonFlightActive = false;
+  private moonFlightTimer = 0;
   private webglError: string | null = null;
   private isTouchHint = false;
+  private hasSave = hasSavedGameSync();
+  private lastSavedAt: number | null = getSaveSummarySync()?.savedAt ?? null;
+  private saveNotice: string | null = null;
+  private saveNoticeTimer = 0;
 
   // Teleportation cinematic state
   private teleportStage: TeleportStage = 'none';
@@ -291,6 +308,24 @@ export class GameEngine {
     if (this.disposed || !this.renderer) return;
     const dt = Math.min(0.05, Math.max(0.001, this.clock.getDelta()));
     this.elapsed += dt;
+
+    // Auto-clear transient save toast
+    if (this.saveNoticeTimer > 0) {
+      this.saveNoticeTimer -= dt;
+      if (this.saveNoticeTimer <= 0) {
+        this.saveNoticeTimer = 0;
+        this.saveNotice = null;
+        this.emitSnapshot(true);
+      }
+    }
+
+    // Advance Moon Helium-3 shuttle Easter egg animation when active
+    if (this.moonFlightActive) {
+      this.moonFlightTimer += dt;
+      if (this.moonFlightTimer >= 5.2) {
+        this.completeMoonFlight();
+      }
+    }
 
     // Advance multi-stage teleportation cinematic when active
     let shakeAmt = 0;
@@ -491,6 +526,9 @@ export class GameEngine {
 
     if (announce) {
       this.announceSceneEntry(id);
+      if (id !== 'ZPE_TELEPORT_OUT' && !this.showTitle) {
+        void this.persistSave(false);
+      }
     }
     this.emitSnapshot(true);
   }
@@ -755,10 +793,16 @@ export class GameEngine {
     this.visited = new Set<SceneId>(['ZPE_EXTERIOR']);
     this.victoryShown = false;
     this.victoryDim2Shown = false;
+    this.witchPopupOpen = false;
+    this.moonFlightActive = false;
+    this.moonFlightTimer = 0;
     this.teleportStage = 'none';
     this.teleportTimer = 0;
     this.teleportProgress = 0;
     this.snapFlash = 0;
+    void clearSave();
+    this.hasSave = false;
+    this.lastSavedAt = null;
     this.showTitle = false;
     this.loadScene('ZPE_EXTERIOR', false);
     this.setDialogueSequence([
@@ -774,9 +818,79 @@ export class GameEngine {
     this.emitSnapshot(true);
   }
 
+  private async persistSave(showNotice: boolean) {
+    if (this.currentSceneId === 'ZPE_TELEPORT_OUT') return;
+    const where = await saveGame({
+      currentScene: this.currentSceneId,
+      visitedScenes: Array.from(this.visited),
+      collectedItems: Array.from(this.collected),
+      installedBonusItems: Array.from(this.installedBonus),
+      selectedItem: this.selectedItem,
+      puzzle: { ...this.puzzle },
+      soundEnabled: sfx.enabled,
+      dialogue: this.dialogue,
+    });
+    if (where !== 'none') {
+      this.hasSave = true;
+      this.lastSavedAt = Date.now();
+      if (showNotice) {
+        this.saveNotice = where === 'idb' ? 'Progress saved' : 'Saved locally';
+        this.saveNoticeTimer = 2.0;
+      }
+      this.emitSnapshot(true);
+    }
+  }
+
+  public async saveNow() {
+    sfx.tap();
+    await this.persistSave(true);
+  }
+
+  public async continueSavedGame() {
+    const data = await loadGame();
+    if (!data) {
+      this.hasSave = false;
+      this.startGame();
+      return;
+    }
+    sfx.honk();
+    this.honkBounce = 0.85;
+    this.headlightFlash = 1.0;
+    this.driveJob = null;
+    this.isTransitioning = false;
+    this.teleportStage = 'none';
+    this.teleportTimer = 0;
+    this.teleportProgress = 0;
+    this.snapFlash = 0;
+    this.victoryShown = false;
+    this.victoryDim2Shown = false;
+    this.visited = new Set<SceneId>(data.visitedScenes);
+    this.collected = new Set<ItemId>(data.collectedItems);
+    this.installedBonus = new Set<ItemId>(data.installedBonusItems || []);
+    this.selectedItem = data.selectedItem ?? null;
+    this.puzzle = { ...freshPuzzleFlags(), ...data.puzzle };
+    sfx.enabled = data.soundEnabled ?? true;
+    this.showTitle = false;
+    const targetScene: SceneId =
+      data.currentScene === 'ZPE_TELEPORT_OUT' ? 'DIM2_INTERIOR' : data.currentScene;
+    this.loadScene(targetScene, false);
+    this.setDialogue(
+      data.dialogue?.speaker || 'SPARKY',
+      data.dialogue?.text || 'Welcome back! Right where we left off.',
+    );
+    this.hasSave = true;
+    this.lastSavedAt = data.savedAt;
+    this.saveNotice = 'Loaded save';
+    this.saveNoticeTimer = 2.0;
+    this.emitSnapshot(true);
+  }
+
   public toggleSound() {
     sfx.enabled = !sfx.enabled;
     if (sfx.enabled) sfx.tap();
+    if (!this.showTitle) {
+      void this.persistSave(false);
+    }
     this.emitSnapshot(true);
   }
 
@@ -822,8 +936,10 @@ export class GameEngine {
     }
 
     if (this.currentSceneId === 'DIM2_INTERIOR') {
-      if (this.puzzle.orionSynced) {
-        this.setDialogue('DR_PETROV', 'Everything is synced! Visit the Launchpad to watch New Bedrock’s rocket roar.');
+      if (this.puzzle.witchVisited && !this.puzzle.helium3Returned) {
+        this.setDialogue('WITCH', 'Drive to the Fusion Launchpad and deliver my Telescoping Spectrometer to the rocket!');
+      } else if (this.puzzle.orionSynced) {
+        this.setDialogue('DR_PETROV', 'Everything is synced and Helium-3 is aboard! Visit the Launchpad anytime.');
       } else if (
         this.collected.has('CERAMIC_STORAGE') ||
         this.collected.has('PLASMA_CELL') ||
@@ -871,6 +987,60 @@ export class GameEngine {
 
   public dismissVictoryDim2() {
     this.victoryDim2Shown = false;
+    this.emitSnapshot(true);
+  }
+
+  public dismissWitchPopup() {
+    this.witchPopupOpen = false;
+    sfx.tap();
+    this.setDialogue(
+      'SPARKY',
+      'Ooh, a Telescoping Spectrometer! Let us drive to the Fusion Launchpad and load it onto the rocket for a quick Helium-3 Moon run!',
+    );
+    void this.persistSave(false);
+    this.emitSnapshot(true);
+  }
+
+  public startMoonFlight() {
+    if (this.moonFlightActive || this.puzzle.helium3Returned) return;
+    this.puzzle.spectrometerDelivered = true;
+    this.moonFlightActive = true;
+    this.moonFlightTimer = 0;
+    sfx.rocketLaunch();
+    this.setDialogue(
+      'NARRATOR',
+      'The Delta rocket blasts off with the Telescoping Spectrometer, scans the lunar regolith in a prism flash, and tosses back a spinning barrel of Helium-3!',
+    );
+    this.emitSnapshot(true);
+  }
+
+  public skipMoonFlight() {
+    if (!this.moonFlightActive) return;
+    this.completeMoonFlight();
+  }
+
+  private completeMoonFlight() {
+    this.moonFlightActive = false;
+    this.moonFlightTimer = 0;
+    this.puzzle.helium3Returned = true;
+    this.collected.add('HELIUM_3');
+    this.victoryDim2Shown = true;
+    this.victoryConfettiTimer = 6;
+    this.honkBounce = 1.0;
+    this.headlightFlash = 1.0;
+    sfx.pickup();
+    sfx.celebrate();
+    this.setDialogueSequence([
+      {
+        speaker: 'WITCH',
+        text: 'Splendid catch! A gleaming Helium-3 Barrel just landed in your HUD inventory. Now Orion is free AND we are cleared for the next teleport jump!',
+      },
+      {
+        speaker: 'CAPTAIN_ZOG',
+        text: 'Nice shout-out to the Moon mission, Sparky! Tap any item in your inventory anytime to read its full science entry.',
+      },
+    ]);
+    void this.persistSave(false);
     this.emitSnapshot(true);
   }
 
@@ -1300,22 +1470,31 @@ export class GameEngine {
 
         if (p.storageInstalledDim2 && p.plasmaInstalledDim2 && p.arrowOfTimeInstalled) {
           p.orionSynced = true;
-          this.victoryDim2Shown = true;
-          this.victoryConfettiTimer = 6;
           this.honkBounce = 1.0;
           this.headlightFlash = 1.0;
           sfx.rocketLaunch();
           sfx.celebrate();
-          this.setDialogueSequence([
-            {
-              speaker: 'NARRATOR',
-              text: 'A calm chord ripples across spacetime! The Arrow of Time Module straightens the wormhole knots, releasing the marooned Orion ship while New Bedrock’s fusion rocket ignites!',
-            },
-            {
-              speaker: 'DR_PETROV',
-              text: 'Incredible work, Sparky! Two dimensions synced — zero net energy wasted!',
-            },
-          ]);
+          if (!p.witchVisited) {
+            p.witchVisited = true;
+            this.collected.add('SPECTROMETER');
+            this.witchPopupOpen = true;
+            this.setDialogue(
+              'WITCH',
+              'Wait right there before teleporting! I need Helium-3 from the Moon — take this Telescoping Spectrometer to the Launchpad rocket!',
+            );
+          } else if (!p.helium3Returned) {
+            this.witchPopupOpen = true;
+            this.setDialogue(
+              'WITCH',
+              'Bring the Telescoping Spectrometer to the Fusion Launchpad rocket so it can fetch our Helium-3 barrel!',
+            );
+          } else {
+            this.victoryDim2Shown = true;
+            this.setDialogue(
+              'DR_PETROV',
+              'Two dimensions synced and Helium-3 aboard! Zero net energy wasted.',
+            );
+          }
         } else if (installedNow) {
           const remaining: string[] = [];
           if (!p.storageInstalledDim2) remaining.push('Ceramic Storage Unit');
@@ -1360,12 +1539,36 @@ export class GameEngine {
         break;
       }
 
+      case 'rocket_deliver_spec': {
+        if (!p.witchVisited) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'The heavy-lift Delta rocket is fueled and waiting on its mechanical pyramid!');
+          break;
+        }
+        if (p.helium3Returned) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'The Helium-3 Barrel is already safe in my inventory!');
+          break;
+        }
+        this.startMoonFlight();
+        break;
+      }
+
       case 'foreman_rubble': {
         sfx.tap();
-        if (p.orionSynced) {
+        if (p.witchVisited && !p.helium3Returned) {
+          this.startMoonFlight();
+          break;
+        }
+        if (p.helium3Returned) {
           this.setDialogue(
             'CAPTAIN_ZOG',
-            'Yabba-dabba-liftoff! The Orion ship just checked in free of wormhole knots — our fusion space program is soaring again!',
+            'Yabba-dabba-liftoff! The spectrometer worked like magic and tossed that Helium-3 barrel straight into your HUD!',
+          );
+        } else if (p.orionSynced) {
+          this.setDialogue(
+            'CAPTAIN_ZOG',
+            'Orion is unlocked! Bring Astrid’s Telescoping Spectrometer right over to the rocket.',
           );
         } else {
           this.setDialogueSequence([
@@ -1437,6 +1640,9 @@ export class GameEngine {
       }
     }
 
+    if (this.currentSceneId !== 'ZPE_TELEPORT_OUT') {
+      void this.persistSave(false);
+    }
     this.emitSnapshot(true);
   }
 
@@ -1542,8 +1748,13 @@ export class GameEngine {
       webglError: this.webglError,
       victoryShown: this.victoryShown,
       victoryDim2Shown: this.victoryDim2Shown,
+      witchPopupOpen: this.witchPopupOpen,
+      moonFlightActive: this.moonFlightActive,
       teleportStage: this.teleportStage,
       snapFlash: this.snapFlash,
+      hasSave: this.hasSave,
+      lastSavedAt: this.lastSavedAt,
+      saveNotice: this.saveNotice,
       projectedArrows,
       projectedHotspots,
     });

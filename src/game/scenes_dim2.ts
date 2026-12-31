@@ -9,6 +9,13 @@ import {
   makeHitProxy,
   type BuiltScene,
 } from './scenes';
+import {
+  addAmbientDust,
+  addFloorConduit,
+  addSciFiConsolePillar,
+  addStreetLamp,
+  addWardenclyffeTower,
+} from './scenery';
 import type { TextureBundle } from './textures';
 
 // Shared Jetsons × Flintstones environment helpers!
@@ -344,7 +351,22 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
   backWall.position.set(0, 0, -13);
   root.add(backWall);
 
-  // Zero-Point Reactor now fitted with Arrow of Time Module slot!
+  // Backlit Cosmological Anomaly wall screen (uploaded reference diagram!)
+  const anomalyTex = textures.loadArtTexture('./assets/aistudio/1797392308384_ef8cda42.jpg');
+  const screenFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(11.6, 6.6, 0.3),
+    new THREE.MeshStandardMaterial({ color: 0x2a243d, roughness: 0.3, metalness: 0.85 }),
+  );
+  screenFrame.position.set(0, 6.2, -12.4);
+  root.add(screenFrame);
+  const screenFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(11.0, 6.0),
+    new THREE.MeshBasicMaterial({ map: anomalyTex }),
+  );
+  screenFace.position.set(0, 6.2, -12.2);
+  root.add(screenFace);
+
+  // Zero-Point Reactor styled as the Nested Universe "Cosmological Boundary / Laundry" ring!
   const reactor = new THREE.Group();
   reactor.position.set(0, 0, -4.5);
   root.add(reactor);
@@ -354,32 +376,52 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
   reactor.add(plinth);
 
   const coreColMat = new THREE.MeshStandardMaterial({
-    color: 0x5f6b78,
-    emissive: 0xff7043,
-    emissiveIntensity: 0.35,
-    roughness: 0.25,
+    color: 0x7e57c2,
+    emissive: 0x6a1b9a,
+    emissiveIntensity: 0.65,
+    roughness: 0.18,
+    metalness: 0.25,
   });
-  const coreCol = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 4.8, 18), coreColMat);
-  coreCol.position.y = 3.6;
+  const coreCol = new THREE.Mesh(new THREE.SphereGeometry(1.18, 22, 18), coreColMat);
+  coreCol.position.y = 3.7;
   reactor.add(coreCol);
 
-  // Orbiting rings
+  // Glowing inner galaxy swirl disk inside the Child Universe core
+  const galaxyDisk = new THREE.Mesh(
+    new THREE.RingGeometry(1.3, 1.85, 32),
+    new THREE.MeshBasicMaterial({ color: 0x80f0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.6 }),
+  );
+  galaxyDisk.position.y = 3.7;
+  galaxyDisk.rotation.x = Math.PI / 2.6;
+  reactor.add(galaxyDisk);
+
+  // Concentric Gold & Violet "The Laundry" codec rings!
   const ringGroup = new THREE.Group();
-  ringGroup.position.y = 3.8;
-  const r1 = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.16, 10, 28), brassMat);
-  r1.rotation.x = Math.PI / 3;
-  ringGroup.add(r1);
+  ringGroup.position.y = 3.7;
+  const rGold = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.18, 12, 36), brassMat);
+  rGold.rotation.x = Math.PI / 3.2;
+  ringGroup.add(rGold);
+  const rVioletMat = new THREE.MeshStandardMaterial({
+    color: 0x9c4dcc,
+    emissive: 0x7b1fa2,
+    emissiveIntensity: 0.55,
+    roughness: 0.22,
+    metalness: 0.72,
+  });
+  const rViolet = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.14, 10, 36), rVioletMat);
+  rViolet.rotation.y = Math.PI / 4;
+  ringGroup.add(rViolet);
   reactor.add(ringGroup);
 
   // Arrow of Time Module socket perched on top of the reactor!
   const aotMat = new THREE.MeshStandardMaterial({
     color: 0x4b425c,
     emissive: 0x9c4dcc,
-    emissiveIntensity: 0.1,
+    emissiveIntensity: 0.18,
     roughness: 0.3,
   });
   const aotRing = new THREE.Mesh(new THREE.TorusKnotGeometry(0.75, 0.16, 48, 8, 2, 3), aotMat);
-  aotRing.position.set(0, 6.45, 0);
+  aotRing.position.set(0, 6.55, 0);
   reactor.add(aotRing);
 
   // Empty Dismantled Ceramic Storage bay (left side)
@@ -420,6 +462,21 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
 
   const reactorHit = makeHitProxy(5.0, 6.2, 4.0, 0, 3.4, -4.2, root);
   const petrovHit = makeHitProxy(2.2, 3.4, 2.2, 5.4, 1.7, -2.0, root);
+
+  // Sci-fi telemetry pillars, braided glowing conduits, crystalline wormhole side plate & ambient dust
+  const wormholeTex = textures.loadArtTexture('./assets/aistudio/1797435672050_7c371a56.jpg');
+  const whPanel = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.2, 4.1),
+    new THREE.MeshBasicMaterial({ map: wormholeTex }),
+  );
+  whPanel.position.set(8.6, 4.4, -7.8);
+  whPanel.rotation.y = -0.5;
+  root.add(whPanel);
+  addSciFiConsolePillar(root, textures, -7.8, -3.4, 0.45, 0xce93d8);
+  addSciFiConsolePillar(root, textures, 7.6, -2.6, -0.45, 0x64ffda);
+  addFloorConduit(root, -4.6, -3.4, 0, -4.5, 0xffab91);
+  addFloorConduit(root, 3.2, -3.4, 0, -4.5, 0x4fc3f7);
+  addAmbientDust(root, 56, 0xce93d8, 22, 8);
 
   return {
     id: 'DIM2_INTERIOR',
@@ -483,13 +540,15 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
       }
       if (p.orionSynced) {
         ringGroup.rotation.y += dt * 2.8;
+        galaxyDisk.rotation.z += dt * 2.2;
         coreColMat.color.setHex(0x80f0ff);
         coreColMat.emissive.setHex(0x4fc3f7);
-        coreColMat.emissiveIntensity = 1.8;
+        coreColMat.emissiveIntensity = 1.6;
         coreLight.color.setHex(0x80f0ff);
         coreLight.intensity = 5.2;
       } else {
-        ringGroup.rotation.y += dt * 0.25;
+        ringGroup.rotation.y += dt * 0.45;
+        galaxyDisk.rotation.z += dt * 0.55;
       }
     },
     dispose: () => disposeGroup(root),
@@ -504,6 +563,15 @@ function buildDim2Exterior(textures: TextureBundle): BuiltScene {
   // Warm desert sandstone basin floor
   addGroundLawn(root, textures, 0xd4a472);
   addRingedPlanetSky(root);
+
+  // Distant luminous floating-city & pastel ringed sky mural (from right triptych panel!)
+  const citySkyTex = textures.loadArtTexture('./assets/aistudio/1796492711598_050b1fd8.jpg', 0.66, 0.34);
+  const skyBackdrop = new THREE.Mesh(
+    new THREE.PlaneGeometry(54, 34),
+    new THREE.MeshBasicMaterial({ map: citySkyTex, transparent: true, opacity: 0.72 }),
+  );
+  skyBackdrop.position.set(0, 14.5, -52);
+  root.add(skyBackdrop);
 
   // Sandstone mesas framing the horizon
   addSandstoneMesa(root, textures, -28, -32, 12, 12);
@@ -555,6 +623,19 @@ function buildDim2Exterior(textures: TextureBundle): BuiltScene {
   root.add(archSign);
 
   const buildingHit = makeHitProxy(13.5, 9.2, 13.5, 0, 4.6, -9.5, root);
+
+  // Distant Wardenclyffe Hyperverse Tesla beacon, terracotta promenade, and Googie streetlamps
+  addWardenclyffeTower(root, textures, 21.5, -26, 0.85, false);
+  const prom = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 12),
+    new THREE.MeshStandardMaterial({ map: textures.terracottaTileMap, roughness: 0.84 }),
+  );
+  prom.rotation.x = -Math.PI / 2;
+  prom.position.set(0, 0.02, -3.5);
+  root.add(prom);
+  addStreetLamp(root, -5.2, 3.2, 0x64ffda, 4.8);
+  addStreetLamp(root, 5.2, 3.2, 0xffab91, 4.8);
+  addAmbientDust(root, 32, 0xffe0b2, 28, 7);
 
   return {
     id: 'DIM2_EXTERIOR',
@@ -685,6 +766,18 @@ function buildDim2Fork(textures: TextureBundle): BuiltScene {
   addAlienPalm(root, -9.5, 4.0, 1.1);
   addAlienPalm(root, 9.5, 4.5, 1.2);
 
+  // Terracotta plaza hub & twin glowing Googie lamps
+  const hubTile = new THREE.Mesh(
+    new THREE.CircleGeometry(6.4, 24),
+    new THREE.MeshStandardMaterial({ map: textures.terracottaTileMap, roughness: 0.86 }),
+  );
+  hubTile.rotation.x = -Math.PI / 2;
+  hubTile.position.set(0, 0.029, 0.5);
+  root.add(hubTile);
+  addStreetLamp(root, -6.2, 2.8, 0x64ffda, 4.8);
+  addStreetLamp(root, 6.2, 2.8, 0xffab91, 4.8);
+  addAmbientDust(root, 26, 0xffd54f, 24, 6);
+
   return {
     id: 'DIM2_FORK',
     root,
@@ -796,6 +889,18 @@ function buildArchiveQuarry(textures: TextureBundle): BuiltScene {
   const leverHit = makeHitProxy(2.2, 3.0, 2.2, -5.2, 1.6, -2.5, root);
   const crateHit = makeHitProxy(2.8, 2.8, 2.6, 0, 2.0, -2.2, root);
 
+  // Stacked archive monoliths, terracotta apron, and warm quarry lanterns
+  const archApron = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 9),
+    new THREE.MeshStandardMaterial({ map: textures.terracottaTileMap, roughness: 0.88 }),
+  );
+  archApron.rotation.x = -Math.PI / 2;
+  archApron.position.set(0, 0.02, -0.8);
+  root.add(archApron);
+  addSciFiConsolePillar(root, textures, 6.8, -2.5, -0.4, 0xffab91);
+  addStreetLamp(root, -8.5, 2.2, 0xffd54f, 4.8);
+  addStreetLamp(root, 8.5, 2.2, 0xffd54f, 4.8);
+
   return {
     id: 'ARCHIVE_QUARRY',
     root,
@@ -869,36 +974,90 @@ function buildFusionLaunchpad(textures: TextureBundle): BuiltScene {
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6eff6, roughness: 0.16, metalness: 0.92 });
   const coralMat = new THREE.MeshStandardMaterial({ color: 0xff7043, roughness: 0.32, metalness: 0.25 });
 
-  // Carved stone launch ring
-  const pad = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.6, 0.5, 16), stoneMat);
-  pad.position.set(0, 0.25, -4.5);
+  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1d2430, roughness: 0.32, metalness: 0.85 });
+  const whiteHullMat = new THREE.MeshStandardMaterial({ color: 0xf2f5f8, roughness: 0.25, metalness: 0.32 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, emissive: 0xffa726, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.82 });
+
+  // Cosmic accretion-ring sky panel directly behind the launchpad (left panel of uploaded triptych!)
+  const spaceArtTex = textures.loadArtTexture('./assets/aistudio/1796492711598_050b1fd8.jpg', 0.0, 0.34);
+  const spaceBackdrop = new THREE.Mesh(
+    new THREE.PlaneGeometry(44, 32),
+    new THREE.MeshBasicMaterial({ map: spaceArtTex, transparent: true, opacity: 0.82 }),
+  );
+  spaceBackdrop.position.set(0, 12.2, -32);
+  root.add(spaceBackdrop);
+
+  // Glowing cyan-white black-hole accretion ring framing the rocket!
+  const accretionRing = new THREE.Mesh(
+    new THREE.TorusGeometry(6.2, 0.26, 14, 48),
+    new THREE.MeshBasicMaterial({ color: 0x80f0ff, transparent: true, opacity: 0.65 }),
+  );
+  accretionRing.position.set(0, 7.2, -10.5);
+  root.add(accretionRing);
+  const accretionRingInner = new THREE.Mesh(
+    new THREE.TorusGeometry(4.8, 0.14, 10, 42),
+    new THREE.MeshBasicMaterial({ color: 0xe1f5fe, transparent: true, opacity: 0.52 }),
+  );
+  accretionRingInner.position.set(0, 7.2, -10.2);
+  root.add(accretionRingInner);
+
+  // Dark ornate mechanical pyramid launch plinth (matches right panel of uploaded art!)
+  const pad = new THREE.Group();
+  pad.position.set(0, 0, -4.5);
+  const tier1 = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 7.0, 2.0, 4), darkMetalMat);
+  tier1.rotation.y = Math.PI / 4;
+  tier1.position.y = 1.0;
+  tier1.castShadow = true;
+  pad.add(tier1);
+  const tier2 = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 4.1, 1.5, 4), darkMetalMat);
+  tier2.rotation.y = Math.PI / 4;
+  tier2.position.y = 2.6;
+  pad.add(tier2);
+  const runeRing = new THREE.Mesh(new THREE.TorusGeometry(3.45, 0.1, 8, 28), goldMat);
+  runeRing.rotation.x = Math.PI / 2;
+  runeRing.position.y = 2.0;
+  pad.add(runeRing);
+  const stoneTrim = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.8, 0.4, 8), stoneMat);
+  stoneTrim.position.y = 0.2;
+  pad.add(stoneTrim);
   root.add(pad);
 
-  // Retro Jetsons-Flintstones Chrome Rocket!
+  // Heavy-lift white & black triple-core Delta-style Rocket perched atop the pyramid!
   const rocket = new THREE.Group();
-  rocket.position.set(0, 0.5, -4.5);
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.85, 6.4, 20), chromeMat);
-  body.position.y = 4.2;
-  body.castShadow = true;
-  rocket.add(body);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.45, 3.0, 20), coralMat);
-  nose.position.y = 8.9;
+  rocket.position.set(0, 3.1, -4.5);
+  const coreBody = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.84, 6.2, 18), whiteHullMat);
+  coreBody.position.y = 3.6;
+  coreBody.castShadow = true;
+  rocket.add(coreBody);
+  const coreNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.52, 0.85, 16), darkMetalMat);
+  coreNozzle.position.y = 0.2;
+  rocket.add(coreNozzle);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.76, 1.85, 18), whiteHullMat);
+  nose.position.y = 7.6;
   rocket.add(nose);
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2;
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.2, 2.0), coralMat);
-    fin.position.set(Math.cos(a) * 1.9, 1.8, Math.sin(a) * 1.9);
-    fin.rotation.y = -a + Math.PI / 2;
-    rocket.add(fin);
-  }
+  const coralBand = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.52, 18), coralMat);
+  coralBand.position.y = 6.2;
+  rocket.add(coralBand);
+  [-1.12, 1.12].forEach((bx) => {
+    const booster = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 4.4, 14), whiteHullMat);
+    booster.position.set(bx, 2.55, 0);
+    rocket.add(booster);
+    const bCone = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.9, 14), darkMetalMat);
+    bCone.position.set(bx, 5.2, 0);
+    rocket.add(bCone);
+    const bNoz = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.6, 12), darkMetalMat);
+    bNoz.position.set(bx, 0.15, 0);
+    rocket.add(bNoz);
+  });
   const exhaustGlow = new THREE.Mesh(
-    new THREE.ConeGeometry(1.4, 3.6, 14),
-    new THREE.MeshBasicMaterial({ color: 0x80f0ff, transparent: true, opacity: 0.0 }),
+    new THREE.ConeGeometry(1.5, 4.2, 14),
+    new THREE.MeshBasicMaterial({ color: 0xffd180, transparent: true, opacity: 0.22 }),
   );
   exhaustGlow.rotation.x = Math.PI;
-  exhaustGlow.position.y = -0.8;
+  exhaustGlow.position.y = -1.6;
   rocket.add(exhaustGlow);
   root.add(rocket);
+  void chromeMat;
 
   // Plasma Harvester Coil & Collectible Plasma Cell
   const coil = new THREE.Mesh(
@@ -914,6 +1073,30 @@ function buildFusionLaunchpad(textures: TextureBundle): BuiltScene {
   foreman.group.rotation.y = 0.55;
   root.add(foreman.group);
 
+  // Gantry umbilical tower, glowing Moon orbital disk, and flanking launch floodlights
+  const gantry = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 10.2, 1.1),
+    new THREE.MeshStandardMaterial({ map: textures.circuitMetalMap, roughness: 0.4, metalness: 0.78 }),
+  );
+  gantry.position.set(-2.9, 5.1, -5.0);
+  root.add(gantry);
+  const gantryArm = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 0.35, 0.45),
+    new THREE.MeshStandardMaterial({ color: 0xffab91, roughness: 0.35 }),
+  );
+  gantryArm.position.set(-1.7, 7.6, -4.8);
+  root.add(gantryArm);
+  const moonDisk = new THREE.Mesh(
+    new THREE.SphereGeometry(2.8, 18, 14),
+    new THREE.MeshBasicMaterial({ color: 0xfff3d4 }),
+  );
+  moonDisk.position.set(14.5, 16.5, -24);
+  root.add(moonDisk);
+  addStreetLamp(root, -7.8, 2.4, 0x64ffda, 5.0);
+  addStreetLamp(root, 7.8, 2.4, 0xffd54f, 5.0);
+  addFloorConduit(root, 5.4, -1.5, 0, -4.5, 0x4fc3f7);
+
+  const rocketHit = makeHitProxy(3.6, 8.2, 3.6, 0, 6.2, -4.5, root);
   const coilHit = makeHitProxy(2.6, 3.8, 2.6, 5.4, 1.6, -1.5, root);
   const foremanHit = makeHitProxy(2.2, 3.4, 2.2, -5.2, 1.7, -1.8, root);
 
@@ -955,6 +1138,15 @@ function buildFusionLaunchpad(textures: TextureBundle): BuiltScene {
         accent: '#FFAB91',
       },
       {
+        id: 'rocket_deliver_spec',
+        label: 'Load Spectrometer & Launch',
+        anchor: new THREE.Vector3(0, 9.6, -4.5),
+        hitObject: rocketHit,
+        accent: '#64FFDA',
+        isVisible: (p) => p.witchVisited && !p.helium3Returned,
+        isCompleted: (p) => p.helium3Returned,
+      },
+      {
         id: 'plasma_cell_pickup',
         label: 'Fresh Plasma Cell',
         anchor: new THREE.Vector3(5.4, 3.5, -1.5),
@@ -970,10 +1162,15 @@ function buildFusionLaunchpad(textures: TextureBundle): BuiltScene {
       if (!has) {
         coil.position.y = 1.6 + Math.sin(elapsed * 3.1) * 0.14;
       }
+      accretionRing.rotation.z = elapsed * 0.22;
+      accretionRingInner.rotation.z = -elapsed * 0.35;
+      runeRing.rotation.z = elapsed * 0.4;
       if (state.puzzle.orionSynced) {
         // Space program reignited!!
-        (exhaustGlow.material as THREE.MeshBasicMaterial).opacity = 0.78 + Math.sin(elapsed * 20) * 0.15;
-        rocket.position.y = THREE.MathUtils.damp(rocket.position.y, 1.2 + Math.sin(elapsed * 2) * 0.3, 2, dt);
+        (exhaustGlow.material as THREE.MeshBasicMaterial).opacity = 0.85 + Math.sin(elapsed * 20) * 0.12;
+        rocket.position.y = THREE.MathUtils.damp(rocket.position.y, 4.6 + Math.sin(elapsed * 2) * 0.35, 2, dt);
+      } else {
+        (exhaustGlow.material as THREE.MeshBasicMaterial).opacity = 0.18 + Math.sin(elapsed * 5) * 0.06;
       }
     },
     dispose: () => disposeGroup(root),
@@ -994,12 +1191,35 @@ function buildChronoObservatory(textures: TextureBundle): BuiltScene {
 
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(16, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: 0x2b2442, side: THREE.BackSide, roughness: 0.55 }),
+    new THREE.MeshStandardMaterial({ color: 0x222638, side: THREE.BackSide, roughness: 0.55, wireframe: false }),
   );
   dome.position.set(0, -0.5, -2.5);
   root.add(dome);
 
-  // Floating Orion Wormhole Knot!
+  // Geodesic glass viewport dome ribs + swirling spiral galaxy window (uploaded observatory art!)
+  const obsArtTex = textures.loadArtTexture('./assets/aistudio/1797203143533_fc59340c.jpg', 0.0, 0.38);
+  const galaxyWindow = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 13.5),
+    new THREE.MeshBasicMaterial({ map: obsArtTex }),
+  );
+  galaxyWindow.position.set(0, 6.2, -11.5);
+  root.add(galaxyWindow);
+
+  // Cathedral neural-eye chamber reference side panel
+  const chamberTex = textures.loadArtTexture('./assets/aistudio/1797307725337_e49dc171.jpg');
+  const chamberPanel = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.8, 3.8),
+    new THREE.MeshBasicMaterial({ map: chamberTex }),
+  );
+  chamberPanel.position.set(-7.6, 3.4, -6.2);
+  chamberPanel.rotation.y = 0.52;
+  root.add(chamberPanel);
+
+  // Floating Orion Wormhole Knot: Neural optical orb wrapped in geodesic lattice & ribbon rings!
+  const knotGroup = new THREE.Group();
+  knotGroup.position.set(0, 4.4, -3.5);
+  root.add(knotGroup);
+
   const knotMat = new THREE.MeshStandardMaterial({
     color: 0xffb74d,
     emissive: 0x9c4dcc,
@@ -1007,9 +1227,49 @@ function buildChronoObservatory(textures: TextureBundle): BuiltScene {
     roughness: 0.25,
     metalness: 0.35,
   });
-  const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(2.1, 0.42, 72, 12, 3, 5), knotMat);
-  knot.position.set(0, 4.4, -3.5);
-  root.add(knot);
+  const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(2.1, 0.32, 72, 12, 3, 5), knotMat);
+  knotGroup.add(knot);
+
+  // Central optical neural eye sphere (matches uploaded cathedral neural eye graphic!)
+  const eyeCore = new THREE.Mesh(
+    new THREE.SphereGeometry(0.92, 20, 16),
+    new THREE.MeshStandardMaterial({ color: 0x161a24, roughness: 0.12, metalness: 0.85, emissive: 0x19425a, emissiveIntensity: 0.55 }),
+  );
+  knotGroup.add(eyeCore);
+  const irisRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.55, 0.08, 10, 24),
+    new THREE.MeshBasicMaterial({ color: 0x80f0ff }),
+  );
+  irisRing.position.z = 0.8;
+  knotGroup.add(irisRing);
+
+  // Geodesic wireframe containment sphere
+  const geoCage = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(2.55, 1),
+    new THREE.MeshBasicMaterial({ color: 0x80d8ff, wireframe: true, transparent: true, opacity: 0.38 }),
+  );
+  knotGroup.add(geoCage);
+
+  // Foreground translucent glowing ice-blue memory cubes (matches uploaded chamber art!)
+  const iceMat = new THREE.MeshPhysicalMaterial({
+    color: 0x9be7ff,
+    emissive: 0x0288d1,
+    emissiveIntensity: 0.38,
+    roughness: 0.15,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.78,
+  });
+  const iceGlyphMat = new THREE.MeshBasicMaterial({ color: 0xe1f5fe });
+  [-6.8, -4.6, 3.6].forEach((ix, idx) => {
+    const cube = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), iceMat);
+    cube.position.set(ix, 0.62, -0.4 + idx * 0.35);
+    cube.rotation.y = 0.25 - idx * 0.2;
+    root.add(cube);
+    const glyph = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), iceGlyphMat);
+    glyph.position.copy(cube.position);
+    root.add(glyph);
+  });
 
   // Collectible Arrow of Time Module hovering on front pedestal
   const ped = new THREE.Mesh(
@@ -1028,6 +1288,25 @@ function buildChronoObservatory(textures: TextureBundle): BuiltScene {
 
   const knotHit = makeHitProxy(5.8, 5.2, 5.0, 0, 4.2, -3.5, root);
   const aotHit = makeHitProxy(2.4, 2.8, 2.4, 5.4, 2.0, -0.8, root);
+
+  // Crystalline wormhole star tunnel right panel, glowing floor ring & floating stardust
+  const obsStarTex = textures.loadArtTexture('./assets/aistudio/1797435672050_7c371a56.jpg');
+  const starPanel = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.2, 4.2),
+    new THREE.MeshBasicMaterial({ map: obsStarTex }),
+  );
+  starPanel.position.set(7.6, 3.6, -6.2);
+  starPanel.rotation.y = -0.52;
+  root.add(starPanel);
+  const floorHalo = new THREE.Mesh(
+    new THREE.RingGeometry(4.2, 4.65, 36),
+    new THREE.MeshBasicMaterial({ color: 0xce93d8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 }),
+  );
+  floorHalo.rotation.x = -Math.PI / 2;
+  floorHalo.position.set(0, 0.04, -3.5);
+  root.add(floorHalo);
+  addSciFiConsolePillar(root, textures, -8.2, -1.8, 0.55, 0x80f0ff);
+  addAmbientDust(root, 68, 0xce93d8, 22, 9);
 
   return {
     id: 'CHRONO_OBSERVATORY',
@@ -1078,11 +1357,13 @@ function buildChronoObservatory(textures: TextureBundle): BuiltScene {
     ],
     update: (dt, elapsed, state) => {
       const done = state.puzzle.knotUntangleSteps >= 2;
-      knot.rotation.y += dt * (done ? 0.8 : 2.2);
-      knot.rotation.x += dt * (done ? 0.25 : 1.1);
+      knot.rotation.y += dt * (done ? 0.65 : 2.1);
+      knot.rotation.x += dt * (done ? 0.2 : 1.0);
+      geoCage.rotation.y -= dt * (done ? 0.25 : 0.75);
+      geoCage.rotation.z += dt * 0.2;
       knotMat.color.setHex(done ? 0x69f0ae : 0xffb74d);
       knotMat.emissive.setHex(done ? 0x00b0ff : 0x9c4dcc);
-      const scaleX = done ? 1.12 : 0.88 + state.puzzle.knotUntangleSteps * 0.1;
+      const scaleX = done ? 1.14 : 0.88 + state.puzzle.knotUntangleSteps * 0.1;
       knot.scale.set(scaleX, 1, 1);
 
       const has = state.collected.has('ARROW_OF_TIME');

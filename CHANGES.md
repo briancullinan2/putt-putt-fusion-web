@@ -57,8 +57,8 @@ In GitHub, open **Settings → Pages**, choose **Deploy from a branch**, and sel
 5. **Safe-Area Insets & Touch Arrows**:
    - CSS media queries (`@media (hover: none), (pointer: coarse), (max-width: 767px)`) automatically keep directional arrow destination popups **always visible on mobile/touch** while showing them **on hover for desktop**.
    - Keep `WindowInsets.safeDrawing` padding on the Compose host `Box` so the top bar and collapsible bottom inventory dock clear notches and gesture bars.
-6. **Optional `domStorageEnabled`**:
-   - Currently `domStorageEnabled = false` in `MainActivity.kt`. Keep it `false` unless adding saved-game persistence via `localStorage` later.
+6. **Enable `domStorageEnabled` (for Saved Progress)**:
+   - This edition adds IndexedDB + `localStorage` auto-save (`src/game/storage.ts`). Enable `settings.domStorageEnabled = true` in `MainActivity.kt` so Android WebView preserves saves between launches.
 
 ## 3. Gameplay & Narrative Changes vs. Original Android Version
 
@@ -73,15 +73,18 @@ In GitHub, open **Settings → Pages**, choose **Deploy from a branch**, and sel
 | Narration UI | Fixed dialogue strip | Centered **Narration & Car Dialogue box** above the bottom HUD dock with multi-line conversation queue (`Next` button) |
 | HUD Framing | Fixed top/bottom bars over 2D canvas | Full-viewport 3D canvas with road extending beneath HUD + **collapsible bottom inventory dock** (`H` shortcut / chevron toggle) |
 | Zero-Point Lore & Jump | Single-dimension reactor repair | 1-to-1 swap with the next dimension over (they send energy, we send massive info to parse; net zero because the dimension 2 levels up foots the bill). Pulling the lever triggers a multi-stage Lichtenberg/Tesla teleport cinematic (`ZPE_TELEPORT_OUT`) ending in a SNAP flash leaving a depressed couch-like footprint and spidery scar in faded grass. |
-| Act II (Dimension 2) | Not present | `src/game/scenes_dim2.ts` adds **New Bedrock** (`DIM2_INTERIOR`, `DIM2_EXTERIOR`, `DIM2_FORK`, `ARCHIVE_QUARRY`, `FUSION_LAUNCHPAD`, `CHRONO_OBSERVATORY`) — Jetsons × Flintstones retro-stone town. Collect **Ceramic Storage Unit**, **Fresh Plasma Cell**, and **Arrow of Time Module** to untangle the Orion wormhole knots and reignite the rocket. |
+| Act II (Dimension 2) | Not present | `src/game/scenes_dim2.ts` adds **New Bedrock** (`DIM2_INTERIOR`, `DIM2_EXTERIOR`, `DIM2_FORK`, `ARCHIVE_QUARRY`, `FUSION_LAUNCHPAD`, `CHRONO_OBSERVATORY`) — Jetsons × Flintstones retro-stone town styled with uploaded concept art (Nested Universe codec rings, mechanical pyramid Delta rocket + accretion ring, geodesic galaxy dome, neural eye orb, glowing ice memory cubes). |
+| Save Persistence | None | `src/game/storage.ts` auto-saves to **IndexedDB** with automatic **`localStorage`** fallback, plus manual **Save** button and **Continue Adventure** on the title screen. |
 
 ## 4. Verification Checklist for Android Update
 
 - [ ] Add `androidx.webkit:webkit` dependency and configure `WebViewAssetLoader`.
 - [ ] Run `npx vite build --base=./` and sync `dist/` into `app/src/main/assets/web/`.
+- [ ] Enable `settings.domStorageEnabled = true` in `MainActivity.kt` for IndexedDB/`localStorage` saves.
 - [ ] Verify WebGL2 renders the concrete tardigrade steam puffs at 60fps on device.
 - [ ] Verify touch taps on the tardigrade trigger the 2.5D drive-in and enter `ZPE_INTERIOR`.
 - [ ] Verify directional arrow popups remain visible on mobile without hover.
 - [ ] Verify hardware Back button closes Map/Guide modals and both Victory banners via `window.__sparkyHandleBack()`.
 - [ ] Verify the multi-stage teleportation sequence (`Skip Sequence` + white flash) transitions cleanly into `DIM2_INTERIOR`.
+
 
