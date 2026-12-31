@@ -243,3 +243,378 @@ export function addSoftCloud(parent: THREE.Group, x: number, y: number, z: numbe
   });
   parent.add(g);
 }
+
+/**
+ * Unmistakable industrial throw-lever assembly: bolted cast-iron housing,
+ * slotted OFF/PULL/ON quadrant gauge, ribbed chrome arm, knurled T-handle grip,
+ * and live red->amber->green beacon lamp.
+ */
+export function createDetailedLever(
+  parent: THREE.Group,
+  textures: TextureBundle,
+  x: number,
+  z: number,
+  options: { accentHex?: number; rotY?: number; scale?: number } = {},
+) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = options.rotY ?? 0;
+  g.scale.setScalar(options.scale ?? 1);
+
+  const housingMat = new THREE.MeshStandardMaterial({
+    map: textures.brushedMetalTex,
+    roughness: 0.42,
+    metalness: 0.72,
+  });
+  const trimMat = new THREE.MeshStandardMaterial({
+    map: textures.hazardMap,
+    roughness: 0.6,
+    metalness: 0.15,
+  });
+  const chromeMat = new THREE.MeshStandardMaterial({
+    color: 0xe6eff6,
+    roughness: 0.18,
+    metalness: 0.92,
+  });
+  const gripHex = options.accentHex ?? 0xff5252;
+  const gripMat = new THREE.MeshStandardMaterial({
+    color: gripHex,
+    emissive: gripHex,
+    emissiveIntensity: 0.35,
+    roughness: 0.35,
+    metalness: 0.15,
+  });
+
+  // Heavy bolted floor plinth
+  const basePlate = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.24, 1.35), trimMat);
+  basePlate.position.y = 0.12;
+  basePlate.castShadow = true;
+  basePlate.receiveShadow = true;
+  g.add(basePlate);
+
+  // Main brushed steel control box
+  const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.75, 0.96), housingMat);
+  cabinet.position.y = 1.1;
+  cabinet.castShadow = true;
+  cabinet.receiveShadow = true;
+  g.add(cabinet);
+
+  // Slotted quadrant dial panel on the front face showing OFF -> PULL -> ON
+  const gauge = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.95),
+    new THREE.MeshBasicMaterial({ map: textures.leverGaugeTex }),
+  );
+  gauge.position.set(0, 1.24, 0.49);
+  g.add(gauge);
+
+  // Slotted metal arch track above cabinet
+  const archLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 0.78), housingMat);
+  archLeft.position.set(-0.22, 2.08, 0);
+  g.add(archLeft);
+  const archRight = archLeft.clone();
+  archRight.position.x = 0.22;
+  g.add(archRight);
+
+  // Status beacon bulb mounted on the side bracket
+  const lampMat = new THREE.MeshStandardMaterial({
+    color: 0xff5252,
+    emissive: 0xff1744,
+    emissiveIntensity: 0.9,
+    roughness: 0.2,
+  });
+  const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.55, 8), chromeMat);
+  lampPole.position.set(0.55, 2.18, 0);
+  g.add(lampPole);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), lampMat);
+  lamp.position.set(0.55, 2.52, 0);
+  g.add(lamp);
+
+  // Pivoting lever shaft + big knurled T-handle grip!
+  const pivot = new THREE.Group();
+  pivot.position.set(0, 1.98, 0);
+  pivot.rotation.z = 0.52; // tilted left = OFF position
+
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.55, 12), chromeMat);
+  shaft.position.y = 0.78;
+  shaft.castShadow = true;
+  pivot.add(shaft);
+
+  // Knurled grip collar
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.22, 12), housingMat);
+  collar.position.y = 0.18;
+  pivot.add(collar);
+
+  // Oversized cross T-bar grip + twin end balls for crisp silhouette
+  const tBar = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.96, 12), gripMat);
+  tBar.rotation.x = Math.PI / 2;
+  tBar.position.y = 1.56;
+  tBar.castShadow = true;
+  pivot.add(tBar);
+  [-0.48, 0.48].forEach((tz) => {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), gripMat);
+    cap.position.set(0, 1.56, tz);
+    pivot.add(cap);
+  });
+
+  g.add(pivot);
+  parent.add(g);
+
+  const update = (dt: number, pulled: boolean, ready: boolean, elapsed: number) => {
+    const targetRot = pulled ? -0.58 : 0.52;
+    pivot.rotation.z = THREE.MathUtils.damp(pivot.rotation.z, targetRot, 7, dt);
+    if (pulled) {
+      lampMat.color.setHex(0x69f0ae);
+      lampMat.emissive.setHex(0x00e676);
+      lampMat.emissiveIntensity = 1.1;
+      gripMat.color.setHex(0x69f0ae);
+      gripMat.emissive.setHex(0x00e676);
+      gripMat.emissiveIntensity = 0.45;
+    } else if (ready) {
+      lampMat.color.setHex(0xffd54f);
+      lampMat.emissive.setHex(0xffa726);
+      lampMat.emissiveIntensity = 1.1 + Math.sin(elapsed * 6) * 0.45;
+      gripMat.color.setHex(gripHex);
+      gripMat.emissive.setHex(gripHex);
+      gripMat.emissiveIntensity = 0.55 + Math.sin(elapsed * 5) * 0.25;
+    } else {
+      lampMat.color.setHex(0xff5252);
+      lampMat.emissive.setHex(0xd50000);
+      lampMat.emissiveIntensity = 0.55;
+      gripMat.color.setHex(gripHex);
+      gripMat.emissiveIntensity = 0.2;
+    }
+  };
+
+  return { group: g, pivot, update };
+}
+
+/**
+ * Unmistakable heavy sliding blast/vault door: recessed steel frame, hazard
+ * threshold, twin paneled doors with hydraulic hinges, central spin wheel, and
+ * overhead LOCKED / OPEN indicator light bar.
+ */
+export function createDetailedVaultDoor(
+  parent: THREE.Group,
+  textures: TextureBundle,
+  x: number,
+  z: number,
+  width = 5.6,
+  height = 4.8,
+  tintHex = 0x4ecdc4,
+) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+
+  const frameMat = new THREE.MeshStandardMaterial({
+    map: textures.brushedMetalTex,
+    color: 0x3b4856,
+    roughness: 0.42,
+    metalness: 0.78,
+  });
+  const leafMat = new THREE.MeshStandardMaterial({
+    map: textures.brushedMetalTex,
+    color: tintHex,
+    roughness: 0.36,
+    metalness: 0.58,
+  });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xd9a85d,
+    roughness: 0.28,
+    metalness: 0.86,
+  });
+  const hazardMat = new THREE.MeshStandardMaterial({
+    map: textures.hazardMap,
+    roughness: 0.65,
+  });
+
+  // Outer structural frame pillars + top header beam
+  const pillarW = 0.55;
+  [-1, 1].forEach((side) => {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(pillarW, height + 0.5, 0.95), frameMat);
+    p.position.set(side * (width / 2 + pillarW / 2), (height + 0.5) / 2, 0);
+    p.castShadow = true;
+    g.add(p);
+    // Hydraulic hinge cylinders
+    [1.1, height - 1.1].forEach((hy) => {
+      const h = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.65, 10), brassMat);
+      h.position.set(side * (width / 2 + 0.08), hy, 0.38);
+      g.add(h);
+    });
+  });
+
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(width + pillarW * 2 + 0.4, 0.72, 1.08), frameMat);
+  lintel.position.set(0, height + 0.36, 0.04);
+  lintel.castShadow = true;
+  g.add(lintel);
+
+  const threshold = new THREE.Mesh(new THREE.BoxGeometry(width + 1.2, 0.22, 1.35), hazardMat);
+  threshold.position.set(0, 0.11, 0.22);
+  threshold.receiveShadow = true;
+  g.add(threshold);
+
+  // Overhead status light bar (RED = locked, GREEN = open!)
+  const statusMat = new THREE.MeshStandardMaterial({
+    color: 0xff5252,
+    emissive: 0xff1744,
+    emissiveIntensity: 0.9,
+    roughness: 0.2,
+  });
+  const statusBar = new THREE.Mesh(new THREE.BoxGeometry(width * 0.62, 0.22, 0.26), statusMat);
+  statusBar.position.set(0, height + 0.42, 0.58);
+  g.add(statusBar);
+
+  // Twin beveled sliding leaves
+  const leafW = width / 2;
+  const makeLeaf = (side: -1 | 1) => {
+    const leaf = new THREE.Group();
+    leaf.position.set(side * (leafW / 2), height / 2, 0.06);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.08, height - 0.12, 0.38), leafMat);
+    slab.castShadow = true;
+    slab.receiveShadow = true;
+    leaf.add(slab);
+    // Recessed reinforcement bar across center
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.35, 0.34, 0.46), frameMat);
+    bar.position.y = 0.05;
+    leaf.add(bar);
+    // Viewport porthole glass slit
+    const slit = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.42, 0.48, 16),
+      new THREE.MeshStandardMaterial({ color: 0x0f2536, emissive: 0x4fc3f7, emissiveIntensity: 0.35, roughness: 0.12 }),
+    );
+    slit.rotation.x = Math.PI / 2;
+    slit.position.set(side * -0.18, 0.95, 0.02);
+    leaf.add(slit);
+    // Heavy brass spin-wheel bulkhead lock handle on each leaf
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.07, 8, 18), brassMat);
+    wheel.position.set(side * -0.58, 0.05, 0.28);
+    leaf.add(wheel);
+    for (let s = 0; s < 3; s++) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.07, 0.07), brassMat);
+      spoke.position.copy(wheel.position);
+      spoke.rotation.z = (s * Math.PI) / 3;
+      leaf.add(spoke);
+    }
+    return leaf;
+  };
+
+  const leftLeaf = makeLeaf(-1);
+  const rightLeaf = makeLeaf(1);
+  g.add(leftLeaf);
+  g.add(rightLeaf);
+  parent.add(g);
+
+  const update = (dt: number, open: boolean, elapsed: number) => {
+    const shift = open ? leafW * 0.88 : 0;
+    leftLeaf.position.x = THREE.MathUtils.damp(leftLeaf.position.x, -leafW / 2 - shift, 4.5, dt);
+    rightLeaf.position.x = THREE.MathUtils.damp(rightLeaf.position.x, leafW / 2 + shift, 4.5, dt);
+    if (open) {
+      statusMat.color.setHex(0x69f0ae);
+      statusMat.emissive.setHex(0x00e676);
+      statusMat.emissiveIntensity = 1.0 + Math.sin(elapsed * 3.5) * 0.2;
+    } else {
+      statusMat.color.setHex(0xff5252);
+      statusMat.emissive.setHex(0xd50000);
+      statusMat.emissiveIntensity = 0.75 + Math.sin(elapsed * 5) * 0.2;
+    }
+  };
+
+  return { group: g, leftLeaf, rightLeaf, update };
+}
+
+/**
+ * Containment pedestal with visual CHARGE / LOCK reaction:
+ * - While locked (uncharged): dim amber-red cage ring hugs closely.
+ * - Once charged / unlocked: rings expand, glow bright, spin dynamically, and shimmer!
+ */
+export function createPickupPedestal(
+  parent: THREE.Group,
+  textures: TextureBundle,
+  x: number,
+  z: number,
+  colorHex: number,
+  height = 1.25,
+) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+
+  const baseMat = new THREE.MeshStandardMaterial({
+    map: textures.circuitMetalMap,
+    roughness: 0.36,
+    metalness: 0.78,
+  });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.22, height, 16), baseMat);
+  base.position.y = height / 2;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  g.add(base);
+
+  const collarMat = new THREE.MeshStandardMaterial({
+    color: 0xff7043,
+    emissive: 0xff5252,
+    emissiveIntensity: 0.55,
+    roughness: 0.25,
+  });
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.1, 10, 24), collarMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = height + 0.02;
+  g.add(collar);
+
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xff7043,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.52,
+  });
+  const lockCage = new THREE.Mesh(new THREE.OctahedronGeometry(1.18, 0), ringMat);
+  lockCage.position.y = height + 1.05;
+  g.add(lockCage);
+
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 0.0,
+    side: THREE.DoubleSide,
+  });
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.08, 8, 28), haloMat);
+  halo.rotation.x = Math.PI / 2;
+  halo.position.y = height + 0.4;
+  g.add(halo);
+
+  parent.add(g);
+
+  const update = (ready: boolean, collected: boolean, elapsed: number) => {
+    g.visible = true;
+    lockCage.visible = !collected;
+    halo.visible = !collected;
+    if (collected) {
+      collarMat.color.setHex(0x69f0ae);
+      collarMat.emissive.setHex(0x00e676);
+      collarMat.emissiveIntensity = 0.4;
+      return;
+    }
+    if (ready) {
+      collarMat.color.setHex(colorHex);
+      collarMat.emissive.setHex(colorHex);
+      collarMat.emissiveIntensity = 1.2 + Math.sin(elapsed * 5) * 0.35;
+      ringMat.color.setHex(colorHex);
+      ringMat.opacity = 0.18;
+      lockCage.scale.setScalar(1.38 + Math.sin(elapsed * 4) * 0.08);
+      lockCage.rotation.y = elapsed * 2.2;
+      lockCage.rotation.x = elapsed * 1.1;
+      haloMat.opacity = 0.72 + Math.sin(elapsed * 5) * 0.2;
+      halo.position.y = height + 0.45 + Math.sin(elapsed * 3.5) * 0.28;
+      halo.scale.setScalar(1.05 + Math.sin(elapsed * 4) * 0.08);
+    } else {
+      collarMat.color.setHex(0xff7043);
+      collarMat.emissive.setHex(0xd84315);
+      collarMat.emissiveIntensity = 0.45;
+      ringMat.color.setHex(0xff7043);
+      ringMat.opacity = 0.62;
+      lockCage.scale.setScalar(0.96);
+      lockCage.rotation.y = elapsed * 0.35;
+      haloMat.opacity = 0;
+    }
+  };
+
+  return { group: g, update };
+}

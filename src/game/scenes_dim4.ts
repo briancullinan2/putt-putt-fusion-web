@@ -1,0 +1,680 @@
+import * as THREE from 'three';
+import {
+  disposeGroup,
+  makeHitProxy,
+  type BuiltScene,
+} from './scenes';
+import {
+  addAmbientDust,
+  createDetailedLever,
+  createPickupPedestal,
+} from './scenery';
+import type { TextureBundle } from './textures';
+
+/** Helper: floating origami diamond / kite ribbon for the Paper Fairy Dimension */
+function createOrigamiKite(parent: THREE.Group, x: number, y: number, z: number, colorHex: number, scale = 1) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.scale.setScalar(scale);
+  const mat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    emissive: colorHex,
+    emissiveIntensity: 0.25,
+    roughness: 0.42,
+    metalness: 0.18,
+    side: THREE.DoubleSide,
+  });
+  const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), mat);
+  body.scale.set(0.85, 1.35, 0.25);
+  g.add(body);
+  parent.add(g);
+  return g;
+}
+
+/**
+ * Builds Dimension 4 (Paper Fairy Dimension) & Dimension 5 (Inside-Out Wetware Aeon Conservatory):
+ * - PAPER_HUB: Origami grid plane with Fairy Queen orb & branching paths
+ * - CONTEXT_SIM_LAB: Geodesic bridge with Babylon Candle, Crystalline Eyes, Smart Dust Emitter & 2D→3D Ship
+ * - TITAN_ELECTRON_FORGE: Stone Titans + Single-Electron figure-8 wormhole + Observation/Logos/Velocity pillars
+ * - AEON_WETWARE_CORE: Inside-out conservatory with luminous biological B-Tree of Aeons!
+ */
+export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene | null {
+  if (id === 'PAPER_HUB') {
+    const root = new THREE.Group();
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(76, 76),
+      new THREE.MeshStandardMaterial({
+        map: textures.parchmentGridTex,
+        roughness: 0.85,
+        metalness: 0.05,
+      }),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    root.add(ground);
+
+    // Uploaded folded paper / vector-field backdrop mural
+    const paperBgTex = textures.loadArtTexture(
+      './assets/aistudio/watermarked_img_18233112898421303-13a9a61f3287796b_403be876.jpg',
+    );
+    const skyBackdrop = new THREE.Mesh(
+      new THREE.PlaneGeometry(46, 22),
+      new THREE.MeshBasicMaterial({ map: paperBgTex }),
+    );
+    skyBackdrop.position.set(0, 10.5, -18.5);
+    root.add(skyBackdrop);
+
+    // Folded origami paper mountain cones flanking the hub
+    const coneMat = new THREE.MeshStandardMaterial({
+      map: textures.parchmentGridTex,
+      color: 0xfff3e0,
+      roughness: 0.72,
+      flatShading: true,
+    });
+    [
+      [-14, -10, 4.2, 8.8],
+      [14, -10, 4.5, 9.2],
+      [-19, -2, 3.6, 6.4],
+      [19, -2, 3.8, 6.8],
+    ].forEach(([cx, cz, r, h]) => {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 4), coneMat);
+      m.position.set(cx, h / 2, cz);
+      m.rotation.y = Math.PI * 0.25;
+      root.add(m);
+    });
+
+    // Iridescent Fairy Queen kite spirit
+    const fairy = createOrigamiKite(root, 0, 4.6, -5.0, 0xffe082, 1.35);
+    const fairyHit = makeHitProxy(3.2, 4.0, 2.8, 0, 4.6, -5.0, root);
+
+    const kiteA = createOrigamiKite(root, -7.2, 6.2, -7.5, 0x80d8ff, 0.9);
+    const kiteB = createOrigamiKite(root, 7.2, 5.8, -7.2, 0xf48fb1, 0.95);
+
+    // Inside-out portal arch to the Wetware Aeon Conservatory (opens once paperInverted!)
+    const portalRingMat = new THREE.MeshStandardMaterial({
+      color: 0xb9f6ca,
+      emissive: 0x00e676,
+      emissiveIntensity: 0.25,
+      metalness: 0.65,
+      roughness: 0.22,
+    });
+    const portalRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.26, 12, 36), portalRingMat);
+    portalRing.position.set(0, 3.8, -11.5);
+    root.add(portalRing);
+
+    const dust = addAmbientDust(root, 44, 0xffe082, 30, 12);
+
+    return {
+      id: 'PAPER_HUB',
+      root,
+      skyColor: 0xf4efe4,
+      fogColor: 0xefe7d6,
+      fogNear: 20,
+      fogFar: 56,
+      hemiSky: 0xfff8e1,
+      hemiGround: 0xd7ccc8,
+      hemiIntensity: 1.55,
+      keyColor: 0xffffff,
+      keyIntensity: 1.85,
+      keyPos: new THREE.Vector3(10, 20, 12),
+      cameraPos: new THREE.Vector3(0, 6.4, 13.8),
+      cameraLookAt: new THREE.Vector3(0, 3.2, -5.5),
+      carSpawn: new THREE.Vector3(0, 0, 4.6),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 0.96,
+      carZBounds: [-3, 7.2],
+      arrows: [
+        {
+          id: 'paper_to_context',
+          label: '3D Context Sim Lab',
+          sublabel: 'Babylon Candles & Smart Dust',
+          direction: 'left',
+          targetScene: 'CONTEXT_SIM_LAB',
+          anchor: new THREE.Vector3(-10.2, 1.8, -3.6),
+          drivePath: [new THREE.Vector3(-4.8, 0, 0.8), new THREE.Vector3(-10.6, 0, -4.0)],
+        },
+        {
+          id: 'paper_to_forge',
+          label: 'Titan Electron Forge',
+          sublabel: 'Single-Electron Fourier Pillars',
+          direction: 'right',
+          targetScene: 'TITAN_ELECTRON_FORGE',
+          anchor: new THREE.Vector3(10.2, 1.8, -3.6),
+          drivePath: [new THREE.Vector3(4.8, 0, 0.8), new THREE.Vector3(10.6, 0, -4.0)],
+        },
+        {
+          id: 'paper_to_aeon',
+          label: 'Wetware Aeon Core',
+          sublabel: 'Inside-out B-Tree finale',
+          direction: 'up',
+          targetScene: 'AEON_WETWARE_CORE',
+          anchor: new THREE.Vector3(0, 3.8, -10.8),
+          drivePath: [new THREE.Vector3(0, 0, -2.5), new THREE.Vector3(0, 0, -10.2)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'fairy_queen',
+          label: 'Origami Fairy',
+          anchor: new THREE.Vector3(0, 6.7, -5.0),
+          hitObject: fairyHit,
+          accent: '#FFE082',
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        const inv = state.puzzle.paperInverted;
+        fairy.position.y = 4.6 + Math.sin(elapsed * 2.1) * 0.35;
+        fairy.rotation.y += dt * 0.9;
+        kiteA.position.y = 6.2 + Math.sin(elapsed * 1.8 + 1) * 0.4;
+        kiteA.rotation.z = Math.sin(elapsed * 1.4) * 0.25;
+        kiteB.position.y = 5.8 + Math.cos(elapsed * 1.6) * 0.4;
+        kiteB.rotation.z = -Math.sin(elapsed * 1.3) * 0.22;
+        portalRing.rotation.z += dt * (inv ? 2.4 : 0.3);
+        portalRingMat.emissiveIntensity = inv ? 1.55 : 0.2;
+        dust.rotation.y = elapsed * 0.04;
+      },
+      dispose: () => {
+        disposeGroup(root);
+      },
+    };
+  }
+
+  if (id === 'CONTEXT_SIM_LAB') {
+    const root = new THREE.Group();
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 28),
+      new THREE.MeshStandardMaterial({ map: textures.brushedMetalTex, color: 0x3b4858, roughness: 0.28, metalness: 0.65 }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    root.add(floor);
+
+    // Uploaded Geodesic Glass Observatory Bridge backdrop!
+    const bridgeTex = textures.loadArtTexture(
+      './assets/aistudio/Gemini_Generated_Image_le4qc5le4q-bad8e970f6f01e31_164e5fb5.jpg',
+    );
+    const backWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(34, 15.5),
+      new THREE.MeshBasicMaterial({ map: bridgeTex }),
+    );
+    backWall.position.set(0, 7.2, -9.8);
+    root.add(backWall);
+
+    // Station 1: Babylon Candle
+    const candleBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.6, 1.8, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffe0b2, roughness: 0.55 }),
+    );
+    candleBase.position.set(-6.0, 0.9, -3.4);
+    root.add(candleBase);
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xffd54f });
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.9, 10), flameMat);
+    flame.position.set(-6.0, 2.35, -3.4);
+    root.add(flame);
+    const candleHit = makeHitProxy(2.6, 3.6, 2.6, -6.0, 1.9, -3.4, root);
+
+    // Station 2: Crystalline Eye Bench
+    const eyeSphereMat = new THREE.MeshStandardMaterial({
+      color: 0x80d8ff,
+      emissive: 0x00b0ff,
+      emissiveIntensity: 0.4,
+      roughness: 0.1,
+      metalness: 0.5,
+    });
+    const eyeSphere = new THREE.Mesh(new THREE.SphereGeometry(0.92, 22, 18), eyeSphereMat);
+    eyeSphere.position.set(-2.0, 2.3, -4.4);
+    root.add(eyeSphere);
+    const eyeHit = makeHitProxy(2.6, 3.4, 2.6, -2.0, 2.2, -4.4, root);
+
+    // Station 3: Smart Dust Emitter + Reptilian ship that pops from flat 2D → full 3D!
+    const shipGroup = new THREE.Group();
+    shipGroup.position.set(1.9, 2.5, -4.8);
+    const shipBody = new THREE.Mesh(
+      new THREE.ConeGeometry(1.1, 2.9, 6),
+      new THREE.MeshStandardMaterial({ color: 0x64ffda, emissive: 0x00bfa5, emissiveIntensity: 0.45, metalness: 0.65, roughness: 0.22 }),
+    );
+    shipBody.rotation.z = -Math.PI / 2;
+    shipGroup.add(shipBody);
+    root.add(shipGroup);
+    const dustEmitHit = makeHitProxy(3.2, 3.4, 3.2, 1.9, 2.5, -4.8, root);
+
+    // Charge-locked Smart-Dust Eye Matrix pedestal
+    const eyePed = createPickupPedestal(root, textures, 6.2, -3.2, 0xffd54f, 1.25);
+    const eyeMatrixObj = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.68, 1),
+      new THREE.MeshStandardMaterial({
+        color: 0xfff8e1,
+        emissive: 0xffd54f,
+        emissiveIntensity: 1.1,
+        wireframe: false,
+        roughness: 0.16,
+      }),
+    );
+    eyeMatrixObj.position.set(6.2, 2.45, -3.2);
+    root.add(eyeMatrixObj);
+    const pickHit = makeHitProxy(2.8, 3.6, 2.8, 6.2, 2.2, -3.2, root);
+
+    const dust = addAmbientDust(root, 54, 0xffd54f, 24, 10);
+
+    return {
+      id: 'CONTEXT_SIM_LAB',
+      root,
+      skyColor: 0x101c2d,
+      fogColor: 0x142236,
+      fogNear: 20,
+      fogFar: 48,
+      hemiSky: 0x90caf9,
+      hemiGround: 0x1b2638,
+      hemiIntensity: 1.35,
+      keyColor: 0xfff3e0,
+      keyIntensity: 1.9,
+      keyPos: new THREE.Vector3(6, 14, 10),
+      cameraPos: new THREE.Vector3(0, 5.2, 11.4),
+      cameraLookAt: new THREE.Vector3(0, 2.8, -4.2),
+      carSpawn: new THREE.Vector3(-0.6, 0, 4.8),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 1.0,
+      carZBounds: [-1, 6.2],
+      arrows: [
+        {
+          id: 'context_back',
+          label: 'Paper Fairy Hub',
+          direction: 'down',
+          targetScene: 'PAPER_HUB',
+          anchor: new THREE.Vector3(0, 1.0, 7.6),
+          drivePath: [new THREE.Vector3(0, 0, 5.6), new THREE.Vector3(0, 0, 8.2)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'babylon_candle',
+          label: 'Light Babylon Candle',
+          anchor: new THREE.Vector3(-6.0, 3.6, -3.4),
+          hitObject: candleHit,
+          accent: '#FFD54F',
+          isCompleted: (p) => p.babylonCandleLit,
+        },
+        {
+          id: 'crystal_eye_bench',
+          label: 'Build Crystalline Eyes',
+          anchor: new THREE.Vector3(-2.0, 4.0, -4.4),
+          hitObject: eyeHit,
+          accent: '#80D8FF',
+          isLocked: (p) => !p.babylonCandleLit,
+          isCompleted: (p) => p.crystalEyeBuilt,
+        },
+        {
+          id: 'smart_dust_emitter',
+          label: 'Scatter Smart Dust (2D→3D)',
+          anchor: new THREE.Vector3(1.9, 4.2, -4.8),
+          hitObject: dustEmitHit,
+          accent: '#64FFDA',
+          isLocked: (p) => !p.crystalEyeBuilt,
+          isCompleted: (p) => p.smartDustScattered,
+        },
+        {
+          id: 'smart_dust_pickup',
+          label: 'Take Eye Matrix',
+          anchor: new THREE.Vector3(6.2, 3.9, -3.2),
+          hitObject: pickHit,
+          accent: '#FFD54F',
+          isVisible: (_p, c) => !c.has('SMART_DUST_EYE'),
+          isLocked: (p) => !p.smartDustScattered,
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        const p = state.puzzle;
+        const hasEye = state.collected.has('SMART_DUST_EYE');
+        flame.visible = true;
+        flame.scale.setScalar(p.babylonCandleLit ? 1.25 + Math.sin(elapsed * 11) * 0.16 : 0.45);
+        eyeSphereMat.emissiveIntensity = p.crystalEyeBuilt ? 1.5 : 0.25;
+        eyeSphere.rotation.y += dt * (p.crystalEyeBuilt ? 2.4 : 0.35);
+        // Reptilian ship visibly inflates from flat 2D cutout (scale.z ≈ 0.08) to crisp 3D!
+        const targetZ = p.smartDustScattered ? 1.0 : 0.08;
+        shipGroup.scale.z = THREE.MathUtils.damp(shipGroup.scale.z, targetZ, 4.5, dt);
+        shipGroup.position.y = 2.5 + Math.sin(elapsed * 2.2) * (p.smartDustScattered ? 0.32 : 0.04);
+        shipGroup.rotation.y = elapsed * (p.smartDustScattered ? 1.1 : 0.08);
+        eyePed.update(p.smartDustScattered, hasEye, elapsed);
+        eyeMatrixObj.visible = !hasEye;
+        eyeMatrixObj.rotation.y += dt * (p.smartDustScattered ? 3.2 : 0.5);
+        dust.rotation.y = elapsed * 0.04;
+      },
+      dispose: () => {
+        disposeGroup(root);
+      },
+    };
+  }
+
+  if (id === 'TITAN_ELECTRON_FORGE') {
+    const root = new THREE.Group();
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(42, 34),
+      new THREE.MeshStandardMaterial({ map: textures.parchmentGridTex, color: 0xd8e2ec, roughness: 0.72, metalness: 0.12 }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    root.add(floor);
+
+    // Colossal geometric stone Titans flanking the single-electron loop
+    const titanMat = new THREE.MeshStandardMaterial({
+      map: textures.concreteMap,
+      color: 0x607d8b,
+      roughness: 0.58,
+      metalness: 0.32,
+    });
+    const makeTitan = (x: number) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, -8.2);
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(3.4, 6.2, 2.2), titanMat);
+      torso.position.y = 3.1;
+      g.add(torso);
+      const head = new THREE.Mesh(new THREE.OctahedronGeometry(1.4, 0), titanMat);
+      head.position.y = 7.4;
+      g.add(head);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x80d8ff });
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.24, 0.2), eyeMat);
+      eye.position.set(0, 7.4, 1.15);
+      g.add(eye);
+      root.add(g);
+      return { g, eyeMat };
+    };
+    const titanL = makeTitan(-7.8);
+    const titanR = makeTitan(7.8);
+    const titanHit = makeHitProxy(4.6, 8.6, 3.6, -7.8, 4.4, -8.2, root);
+
+    // Spinning single-electron figure-8 / torus-knot worldline!
+    const electronLoopMat = new THREE.MeshStandardMaterial({
+      color: 0x80d8ff,
+      emissive: 0x00b0ff,
+      emissiveIntensity: 0.75,
+      metalness: 0.7,
+      roughness: 0.2,
+    });
+    const electronLoop = new THREE.Mesh(new THREE.TorusKnotGeometry(1.9, 0.14, 90, 12, 2, 3), electronLoopMat);
+    electronLoop.position.set(0, 4.6, -7.0);
+    root.add(electronLoop);
+
+    // Three harmonic Fourier Pillars: Observation, Logos, Velocity
+    const pillarConfigs = [
+      { id: 'pillar_observation', label: 'Observation', x: -4.2, color: 0xffd54f },
+      { id: 'pillar_logos', label: 'Logos', x: 0, color: 0x80d8ff },
+      { id: 'pillar_velocity', label: 'Velocity', x: 4.2, color: 0xf48fb1 },
+    ];
+    const pillarMeshes: THREE.Mesh[] = [];
+    const pillarHits: THREE.Object3D[] = [];
+    pillarConfigs.forEach((cfg) => {
+      const p = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.68, 0.85, 3.4, 8),
+        new THREE.MeshStandardMaterial({
+          color: cfg.color,
+          emissive: cfg.color,
+          emissiveIntensity: 0.22,
+          roughness: 0.28,
+          metalness: 0.65,
+        }),
+      );
+      p.position.set(cfg.x, 1.7, -3.4);
+      root.add(p);
+      pillarMeshes.push(p);
+      const hit = makeHitProxy(2.4, 4.0, 2.4, cfg.x, 2.0, -3.4, root);
+      pillarHits.push(hit);
+    });
+
+    // Charge-locked Second Electron Core pedestal
+    const corePed = createPickupPedestal(root, textures, 7.6, -2.6, 0x80d8ff, 1.25);
+    const coreOrb = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(0.45, 0.12, 48, 8, 2, 3),
+      new THREE.MeshStandardMaterial({
+        color: 0xe1f5fe,
+        emissive: 0x00e5ff,
+        emissiveIntensity: 1.25,
+        roughness: 0.15,
+      }),
+    );
+    coreOrb.position.set(7.6, 2.5, -2.6);
+    root.add(coreOrb);
+    const coreHit = makeHitProxy(2.8, 3.6, 2.8, 7.6, 2.2, -2.6, root);
+
+    const dust = addAmbientDust(root, 48, 0x80d8ff, 26, 12);
+
+    return {
+      id: 'TITAN_ELECTRON_FORGE',
+      root,
+      skyColor: 0x1e2c3e,
+      fogColor: 0x26384d,
+      fogNear: 20,
+      fogFar: 52,
+      hemiSky: 0xb3e5fc,
+      hemiGround: 0x37474f,
+      hemiIntensity: 1.35,
+      keyColor: 0xfff8e1,
+      keyIntensity: 2.0,
+      keyPos: new THREE.Vector3(6, 18, 12),
+      cameraPos: new THREE.Vector3(0, 5.8, 12.6),
+      cameraLookAt: new THREE.Vector3(0, 3.2, -5.0),
+      carSpawn: new THREE.Vector3(-1.2, 0, 4.4),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 0.96,
+      carZBounds: [-1, 6.2],
+      arrows: [
+        {
+          id: 'forge_back',
+          label: 'Paper Fairy Hub',
+          direction: 'down',
+          targetScene: 'PAPER_HUB',
+          anchor: new THREE.Vector3(0, 1.0, 7.6),
+          drivePath: [new THREE.Vector3(0, 0, 5.6), new THREE.Vector3(0, 0, 8.2)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'wake_titans',
+          label: 'Wake Forge Titans',
+          anchor: new THREE.Vector3(-7.8, 9.2, -8.2),
+          hitObject: titanHit,
+          accent: '#90CAF9',
+          isCompleted: (p) => p.titansAwakened,
+        },
+        ...pillarConfigs.map((cfg, idx) => ({
+          id: cfg.id,
+          label: `Align ${cfg.label}`,
+          anchor: new THREE.Vector3(cfg.x, 4.0, -3.4),
+          hitObject: pillarHits[idx],
+          accent: `#${cfg.color.toString(16).padStart(6, '0')}`,
+          isLocked: (p: { titansAwakened: boolean }) => !p.titansAwakened,
+          isCompleted: (p: { fourierPillarsAligned: number }) => p.fourierPillarsAligned > idx,
+        })),
+        {
+          id: 'second_electron_pickup',
+          label: 'Take 2nd Electron Core',
+          anchor: new THREE.Vector3(7.6, 4.0, -2.6),
+          hitObject: coreHit,
+          accent: '#80D8FF',
+          isVisible: (_p, c) => !c.has('SECOND_ELECTRON'),
+          isLocked: (p) => p.fourierPillarsAligned < 3,
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        const awake = state.puzzle.titansAwakened;
+        const aligned = state.puzzle.fourierPillarsAligned;
+        const hasCore = state.collected.has('SECOND_ELECTRON');
+        titanL.eyeMat.color.setHex(awake ? 0xffe082 : 0x455a64);
+        titanR.eyeMat.color.setHex(awake ? 0xffe082 : 0x455a64);
+        titanL.g.position.y = awake ? Math.sin(elapsed * 2.0) * 0.14 : 0;
+        titanR.g.position.y = awake ? Math.sin(elapsed * 2.0 + 1) * 0.14 : 0;
+        electronLoop.rotation.y += dt * (aligned >= 3 ? 2.8 : awake ? 1.4 : 0.4);
+        electronLoop.rotation.x += dt * (aligned >= 3 ? 1.5 : 0.3);
+        pillarMeshes.forEach((m, i) => {
+          const mat = m.material as THREE.MeshStandardMaterial;
+          mat.emissiveIntensity = aligned > i ? 1.4 : awake ? 0.45 : 0.14;
+          m.position.y = 1.7 + (aligned > i ? Math.sin(elapsed * 3.5 + i) * 0.2 : 0);
+        });
+        corePed.update(aligned >= 3, hasCore, elapsed);
+        coreOrb.visible = !hasCore;
+        coreOrb.rotation.y += dt * (aligned >= 3 ? 3.5 : 0.5);
+        dust.rotation.y = elapsed * 0.04;
+      },
+      dispose: () => {
+        disposeGroup(root);
+      },
+    };
+  }
+
+  if (id === 'AEON_WETWARE_CORE') {
+    const root = new THREE.Group();
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(38, 30),
+      new THREE.MeshStandardMaterial({
+        map: textures.wetwareBTreeTex,
+        roughness: 0.22,
+        metalness: 0.42,
+      }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    root.add(floor);
+
+    // Sunlit Glass Informatics Lobby + Luminous Network Tree murals!
+    const lobbyTex = textures.loadArtTexture('./assets/aistudio/informatics_glass_lobby.jpg');
+    const netTex = textures.loadArtTexture(
+      './assets/aistudio/5ORmG3f9ZidSXLi8cCPUgo9vAetBVyIVu-10957d2e1ab0d858_73a911f9.jpg',
+    );
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(36, 16.5), new THREE.MeshBasicMaterial({ map: lobbyTex }));
+    backWall.position.set(0, 7.6, -10.5);
+    root.add(backWall);
+
+    const leftPanel = new THREE.Mesh(new THREE.PlaneGeometry(14, 9), new THREE.MeshBasicMaterial({ map: netTex }));
+    leftPanel.position.set(-13.8, 5.2, -3.5);
+    leftPanel.rotation.y = Math.PI * 0.35;
+    root.add(leftPanel);
+
+    // Living central 3D Biological B-Tree of Aeons!
+    const treeGroup = new THREE.Group();
+    treeGroup.position.set(0, 0, -4.6);
+    const trunkMat = new THREE.MeshStandardMaterial({
+      color: 0xe8f5e9,
+      emissive: 0x00e676,
+      emissiveIntensity: 0.45,
+      roughness: 0.22,
+      metalness: 0.35,
+    });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.88, 3.6, 12), trunkMat);
+    trunk.position.y = 1.8;
+    treeGroup.add(trunk);
+
+    const branchOrbs: THREE.Mesh[] = [];
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      const bx = Math.cos(ang) * 2.1;
+      const bz = Math.sin(ang) * 1.4;
+      const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.28, 2.8, 8), trunkMat);
+      branch.position.set(bx * 0.5, 4.1, bz * 0.5);
+      branch.rotation.z = -bx * 0.35;
+      branch.rotation.x = bz * 0.35;
+      treeGroup.add(branch);
+      const leaf = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.55, 1),
+        new THREE.MeshStandardMaterial({
+          color: i % 2 === 0 ? 0xb9f6ca : 0xffe082,
+          emissive: i % 2 === 0 ? 0x00e676 : 0xffd54f,
+          emissiveIntensity: 0.9,
+          roughness: 0.16,
+        }),
+      );
+      leaf.position.set(bx, 5.2 + (i % 2) * 0.4, bz);
+      treeGroup.add(leaf);
+      branchOrbs.push(leaf);
+    }
+    root.add(treeGroup);
+
+    const wetLever = createDetailedLever(root, textures, -5.0, -3.0, { accentHex: 0xb9f6ca, scale: 1.08 });
+    const leverHit = makeHitProxy(2.8, 3.6, 2.8, -5.0, 1.9, -3.0, root);
+
+    const aeonPed = createPickupPedestal(root, textures, 5.0, -3.0, 0xb9f6ca, 1.25);
+    const aeonCrystal = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.74, 2),
+      new THREE.MeshStandardMaterial({
+        color: 0xe8f5e9,
+        emissive: 0x00e676,
+        emissiveIntensity: 1.25,
+        roughness: 0.12,
+        metalness: 0.4,
+      }),
+    );
+    aeonCrystal.position.set(5.0, 2.5, -3.0);
+    root.add(aeonCrystal);
+    const aeonHit = makeHitProxy(2.8, 3.6, 2.8, 5.0, 2.2, -3.0, root);
+
+    const dust = addAmbientDust(root, 60, 0xb9f6ca, 26, 11);
+
+    return {
+      id: 'AEON_WETWARE_CORE',
+      root,
+      skyColor: 0x0d2622,
+      fogColor: 0x10322c,
+      fogNear: 20,
+      fogFar: 52,
+      hemiSky: 0xb9f6ca,
+      hemiGround: 0x0b1f1a,
+      hemiIntensity: 1.45,
+      keyColor: 0xfff8e1,
+      keyIntensity: 2.0,
+      keyPos: new THREE.Vector3(6, 16, 10),
+      cameraPos: new THREE.Vector3(0, 5.4, 11.8),
+      cameraLookAt: new THREE.Vector3(0, 3.4, -4.4),
+      carSpawn: new THREE.Vector3(0, 0, 4.8),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 1.0,
+      carZBounds: [-1, 6.2],
+      arrows: [
+        {
+          id: 'aeon_back',
+          label: 'Paper Fairy Hub',
+          direction: 'down',
+          targetScene: 'PAPER_HUB',
+          anchor: new THREE.Vector3(0, 1.0, 7.6),
+          drivePath: [new THREE.Vector3(0, 0, 5.6), new THREE.Vector3(0, 0, 8.2)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'build_wetware_lever',
+          label: 'Grow Wetware B-Tree',
+          anchor: new THREE.Vector3(-5.0, 3.9, -3.0),
+          hitObject: leverHit,
+          accent: '#B9F6CA',
+          isCompleted: (p) => p.wetwareBuilt,
+        },
+        {
+          id: 'aeon_btree_pickup',
+          label: 'Claim Aeon B-Tree',
+          anchor: new THREE.Vector3(5.0, 3.9, -3.0),
+          hitObject: aeonHit,
+          accent: '#B9F6CA',
+          isVisible: (_p, c) => !c.has('AEON_BTREE'),
+          isLocked: (p) => !p.wetwareBuilt,
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        const built = state.puzzle.wetwareBuilt;
+        const hasAeon = state.collected.has('AEON_BTREE');
+        treeGroup.rotation.y += dt * (built ? 0.85 : 0.22);
+        trunkMat.emissiveIntensity = built ? 1.05 + Math.sin(elapsed * 3) * 0.2 : 0.35;
+        branchOrbs.forEach((orb, i) => {
+          orb.scale.setScalar(built ? 1.25 + Math.sin(elapsed * 3.5 + i) * 0.14 : 0.72);
+        });
+        wetLever.update(dt, built, !built, elapsed);
+        aeonPed.update(built, hasAeon, elapsed);
+        aeonCrystal.visible = !hasAeon;
+        aeonCrystal.rotation.y += dt * (built ? 3.5 : 0.6);
+        aeonCrystal.position.y = 2.5 + Math.sin(elapsed * 3.0) * (built ? 0.28 : 0.06);
+        dust.rotation.y = elapsed * 0.04;
+      },
+      dispose: () => {
+        disposeGroup(root);
+      },
+    };
+  }
+
+  return null;
+}

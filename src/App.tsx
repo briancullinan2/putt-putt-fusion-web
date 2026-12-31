@@ -13,6 +13,7 @@ import {
   TownMapModal,
   VictoryBanner,
   VictoryDim2Banner,
+  VictoryFinaleBanner,
 } from './components/HudOverlays';
 import {
   ItemWikiModal,
@@ -51,6 +52,7 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
     dimension2Reached: false,
     metPetrovDim2: false,
     archiveUnlocked: false,
+    plasmaCharged: false,
     plasmaHarvested: false,
     knotUntangleSteps: 0,
     storageInstalledDim2: false,
@@ -60,6 +62,26 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
     witchVisited: false,
     spectrometerDelivered: false,
     helium3Returned: false,
+    dimension3Reached: false,
+    spiderWebSpun: false,
+    quantumFoamImplanted: false,
+    mistCleared: false,
+    waterSuperheated: false,
+    helium3DeliveredMed: false,
+    cryoSliceDone: false,
+    higgsInstalled: false,
+    darkEnergyInstalled: false,
+    heaviumInstalled: false,
+    adrenochromeTaken: false,
+    dim3Refueled: false,
+    dimension4Reached: false,
+    babylonCandleLit: false,
+    crystalEyeBuilt: false,
+    smartDustScattered: false,
+    titansAwakened: false,
+    fourierPillarsAligned: 0,
+    paperInverted: false,
+    wetwareBuilt: false,
   },
   dialogue: {
     speaker: 'NARRATOR',
@@ -72,13 +94,13 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
   webglError: null,
   victoryShown: false,
   victoryDim2Shown: false,
+  victoryFinaleShown: false,
   witchPopupOpen: false,
   moonFlightActive: false,
   teleportStage: 'none',
   snapFlash: 0,
   hasSave: false,
   lastSavedAt: null,
-  saveNotice: null,
   projectedArrows: [],
   projectedHotspots: [],
 };
@@ -148,12 +170,16 @@ export default function App() {
         engineRef.current?.dismissVictoryDim2();
         return true;
       }
+      if (snap.victoryFinaleShown) {
+        engineRef.current?.dismissVictoryFinale();
+        return true;
+      }
       return false;
     };
     return () => {
       delete win.__sparkyHandleBack;
     };
-  }, [mapOpen, guideOpen, wikiItem, snap.witchPopupOpen, snap.victoryShown, snap.victoryDim2Shown]);
+  }, [mapOpen, guideOpen, wikiItem, snap.witchPopupOpen, snap.victoryShown, snap.victoryDim2Shown, snap.victoryFinaleShown]);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#0e223d]">
@@ -187,7 +213,6 @@ export default function App() {
             }}
             onToggleSound={() => engineRef.current?.toggleSound()}
             onHonk={() => engineRef.current?.honkAndHint()}
-            onSave={() => void engineRef.current?.saveNow()}
             onReset={() => engineRef.current?.resetGame()}
           />
         </div>
@@ -252,6 +277,13 @@ export default function App() {
       {snap.victoryDim2Shown && (
         <VictoryDim2Banner
           onContinue={() => engineRef.current?.dismissVictoryDim2()}
+          onReplay={() => engineRef.current?.resetGame()}
+        />
+      )}
+
+      {snap.victoryFinaleShown && (
+        <VictoryFinaleBanner
+          onContinue={() => engineRef.current?.dismissVictoryFinale()}
           onReplay={() => engineRef.current?.resetGame()}
         />
       )}

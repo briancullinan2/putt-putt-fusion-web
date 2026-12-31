@@ -8,6 +8,8 @@ import {
   addSoftCloud,
   addStreetLamp,
   addWardenclyffeTower,
+  createDetailedLever,
+  createPickupPedestal,
 } from './scenery';
 import type { TextureBundle } from './textures';
 import type { ArrowDirection, ItemId, PuzzleFlags, SceneId } from './types';
@@ -30,6 +32,7 @@ export interface SceneHotspotDef {
   accent?: string;
   isVisible?: (puzzle: PuzzleFlags, collected: Set<ItemId>) => boolean;
   isCompleted?: (puzzle: PuzzleFlags, collected: Set<ItemId>) => boolean;
+  isLocked?: (puzzle: PuzzleFlags, collected: Set<ItemId>) => boolean;
 }
 
 export interface SceneRuntimeState {
@@ -468,21 +471,47 @@ export function buildConcreteTardigrade(
   portalBack.position.set(0, 2.55, 6.1);
   group.add(portalBack);
 
-  // Sliding heavy blast doors
-  const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.6, 0.26), steelMat);
+  // Sliding heavy brushed-steel blast doors with recessed frames & spin-wheel lock bars
+  const doorSteelMat = new THREE.MeshStandardMaterial({
+    map: textures.brushedMetalTex,
+    color: 0x5c6f82,
+    roughness: 0.36,
+    metalness: 0.8,
+  });
+  const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.6, 0.32), doorSteelMat);
   leftDoor.position.set(-0.92, 2.38, 6.32);
+  leftDoor.castShadow = true;
   group.add(leftDoor);
-  const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.6, 0.26), steelMat);
+  const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.6, 0.32), doorSteelMat);
   rightDoor.position.set(0.92, 2.38, 6.32);
+  rightDoor.castShadow = true;
   group.add(rightDoor);
 
-  // Brass door bars
-  const leftBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.2, 0.34), brassPipeMat);
-  leftBar.position.set(-0.28, 2.15, 6.38);
-  group.add(leftBar);
-  const rightBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.2, 0.34), brassPipeMat);
-  rightBar.position.set(0.28, 2.15, 6.38);
-  group.add(rightBar);
+  // Brass bulkhead spin-wheels on both blast door leaves (unmistakable DOOR cue!)
+  [-0.45, 0.45].forEach((wx) => {
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 16), brassPipeMat);
+    wheel.position.set(wx, 2.15, 6.52);
+    group.add(wheel);
+    for (let s = 0; s < 3; s++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.06), brassPipeMat);
+      sp.position.copy(wheel.position);
+      sp.rotation.z = (s * Math.PI) / 3;
+      group.add(sp);
+    }
+  });
+  // Door jamb side rails
+  [-2.02, 2.02].forEach((jx) => {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.9, 0.48), steelMat);
+    jamb.position.set(jx, 2.38, 6.36);
+    group.add(jamb);
+  });
+  // Overhead illuminated "DOOR" bar strip
+  const doorHeader = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4, 0.38, 0.5),
+    new THREE.MeshStandardMaterial({ map: textures.hazardMap, roughness: 0.55 }),
+  );
+  doorHeader.position.set(0, 4.35, 6.38);
+  group.add(doorHeader);
 
   // Beacon light above snout (amber warning -> cyan-mint online!)
   const beaconMat = new THREE.MeshStandardMaterial({
@@ -916,21 +945,8 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
   root.add(teslaGroup);
   const teslaArcs = createLightningRig(teslaGroup, 12, 0x80f0ff);
 
-  // Big glowing Ignition Lever on the left pedestal
-  const leverStand = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.85, 0.85), steelMat);
-  leverStand.position.set(-4.6, 0.925, -2.6);
-  leverStand.castShadow = true;
-  root.add(leverStand);
-  const leverPivot = new THREE.Group();
-  leverPivot.position.set(-4.6, 1.85, -2.6);
-  const leverBar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.2, 8), brassMat);
-  leverBar.position.y = 0.55;
-  leverPivot.add(leverBar);
-  const leverKnobMat = new THREE.MeshStandardMaterial({ color: 0xff7043, emissive: 0xd84315, emissiveIntensity: 0.5 });
-  const leverKnob = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), leverKnobMat);
-  leverKnob.position.y = 1.15;
-  leverPivot.add(leverKnob);
-  root.add(leverPivot);
+  // Unmistakable industrial Ignition Lever assembly (OFF -> PULL -> ON gauge + T-handle)
+  const leverRig = createDetailedLever(root, textures, -4.6, -2.6, { accentHex: 0xff7043, rotY: 0.28, scale: 1.05 });
 
   // Warm interior point light attached to reactor core
   const coreLight = new THREE.PointLight(0xff9100, 3.5, 22, 1.6);
@@ -1057,9 +1073,7 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
         coreLight.color.setHex(state.teleportStage === 'interior_spin' ? 0xc2f0ff : 0x4fc3f7);
         coreLight.intensity =
           state.teleportStage === 'interior_spin' ? 5.2 + state.teleportProgress * 6.0 : 4.6;
-        leverPivot.rotation.x = THREE.MathUtils.damp(leverPivot.rotation.x, 0.72, 6, dt);
-        leverKnobMat.color.setHex(0x69f0ae);
-        leverKnobMat.emissive.setHex(0x00e676);
+        leverRig.update(dt, true, true, elapsed);
         if (screenMat.map !== screenFixedTex) {
           screenMat.map = screenFixedTex;
           screenMat.needsUpdate = true;
@@ -1079,13 +1093,14 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
         teslaArcs.update(0, 0, 0, elapsed);
         ringGroup.rotation.y += dt * 0.12;
         const flicker = Math.sin(elapsed * 11) > 0.65 ? 1.15 : 0.45;
-        cathodeMat.emissiveIntensity = p.ceramicInstalled && p.electrofluxInstalled ? 0.95 : flicker;
-        if (p.ceramicInstalled && p.electrofluxInstalled) {
+        const bothReady = p.ceramicInstalled && p.electrofluxInstalled;
+        cathodeMat.emissiveIntensity = bothReady ? 0.95 : flicker;
+        if (bothReady) {
           cathodeMat.color.setHex(0x81d4fa);
           cathodeMat.emissive.setHex(0x0288d1);
           coreLight.color.setHex(0x4fc3f7);
-          leverKnobMat.emissiveIntensity = 0.9 + Math.sin(elapsed * 5) * 0.4;
         }
+        leverRig.update(dt, false, bothReady, elapsed);
         leakSteam.update(dt, p.ceramicInstalled ? 0.22 : 0.85);
       }
     },
@@ -1387,11 +1402,8 @@ function buildCeramicFoundry(textures: TextureBundle): BuiltScene {
   }
   root.add(bladeRotor);
 
-  // Ceramic Plate Cooling Pedestal + Collectible Ceramic Plate!
-  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 1.5, 16), steelMat);
-  pedestal.position.set(6.2, 0.75, -0.4);
-  pedestal.castShadow = true;
-  root.add(pedestal);
+  // Ceramic Plate Cooling Pedestal with charge-lock cage + Collectible Ceramic Plate!
+  const platePed = createPickupPedestal(root, textures, 6.2, -0.4, 0xffb74d, 1.35);
 
   const plateMesh = new THREE.Mesh(
     new THREE.CylinderGeometry(0.95, 0.95, 0.22, 24),
@@ -1521,6 +1533,7 @@ function buildCeramicFoundry(textures: TextureBundle): BuiltScene {
         hitObject: plateHit,
         accent: '#FFB74D',
         isVisible: (_p, c) => !c.has('CERAMIC_PLATE'),
+        isLocked: (p) => !p.mirrorAligned,
       },
       {
         id: 'sunflower',
@@ -1539,10 +1552,11 @@ function buildCeramicFoundry(textures: TextureBundle): BuiltScene {
       bladeRotor.rotation.y += dt * spinSpeed;
 
       const hasPlate = state.collected.has('CERAMIC_PLATE');
+      platePed.update(state.puzzle.mirrorAligned, hasPlate, elapsed);
       plateMesh.visible = !hasPlate;
       if (!hasPlate) {
-        plateMesh.rotation.z = elapsed * (state.puzzle.mirrorAligned ? 1.8 : 0.4);
-        plateMesh.position.y = (state.puzzle.mirrorAligned ? 2.4 : 1.75) + Math.sin(elapsed * 2.6) * 0.14;
+        plateMesh.rotation.z = elapsed * (state.puzzle.mirrorAligned ? 2.4 : 0.25);
+        plateMesh.position.y = (state.puzzle.mirrorAligned ? 2.55 : 1.95) + Math.sin(elapsed * 2.6) * (state.puzzle.mirrorAligned ? 0.2 : 0.04);
       }
 
       if (state.puzzle.sunflowerTickled) {
@@ -1609,15 +1623,12 @@ function buildGarage(textures: TextureBundle): BuiltScene {
   armature.castShadow = true;
   root.add(armature);
 
-  // Collectible Impulse Coil hovering on right stand
+  // Collectible Impulse Coil inside charge-locked containment pedestal!
+  const coilPed = createPickupPedestal(root, textures, 6.2, -2.2, 0xff7043, 1.25);
   const coilPickup = new THREE.Mesh(new THREE.TorusKnotGeometry(0.58, 0.16, 42, 8, 2, 3), copperMat);
   coilPickup.position.set(6.2, 2.4, -2.2);
   coilPickup.castShadow = true;
   root.add(coilPickup);
-
-  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.0, 1.2, 14), steelMat);
-  stand.position.set(6.2, 0.6, -2.2);
-  root.add(stand);
 
   // Cute Rubber Duck easter egg on a crate!
   const duck = new THREE.Group();
@@ -1730,6 +1741,7 @@ function buildGarage(textures: TextureBundle): BuiltScene {
         hitObject: coilHit,
         accent: '#FF7043',
         isVisible: (_p, c) => !c.has('IMPULSE_COIL'),
+        isLocked: (p) => p.impulseCycles < 2,
       },
     ],
     update: (dt, elapsed, state) => {
@@ -1739,10 +1751,12 @@ function buildGarage(textures: TextureBundle): BuiltScene {
       springGroup.scale.x = 1 + bounceOffset * 0.42;
 
       const hasCoil = state.collected.has('IMPULSE_COIL');
+      const coilReady = state.puzzle.impulseCycles >= 2;
+      coilPed.update(coilReady, hasCoil, elapsed);
       coilPickup.visible = !hasCoil;
       if (!hasCoil) {
-        coilPickup.rotation.y = elapsed * 1.4;
-        coilPickup.position.y = (state.puzzle.impulseCycles >= 2 ? 2.65 : 2.1) + Math.sin(elapsed * 3) * 0.12;
+        coilPickup.rotation.y = elapsed * (coilReady ? 2.6 : 0.35);
+        coilPickup.position.y = (coilReady ? 2.65 : 2.05) + Math.sin(elapsed * 3) * (coilReady ? 0.18 : 0.04);
       }
 
       if (state.puzzle.duckSqueaks > 0) {
@@ -1834,12 +1848,10 @@ function buildPlasmaDome(textures: TextureBundle): BuiltScene {
   vdgSphere.castShadow = true;
   root.add(vdgSphere);
 
-  // Glowing Electroflux Vial pickup!
+  // Glowing Electroflux Vial pickup on charge-locked containment pedestal!
+  const vialPed = createPickupPedestal(root, textures, 5.4, 0.5, 0x4fc3f7, 1.15);
   const vialGroup = new THREE.Group();
   vialGroup.position.set(5.4, 2.2, 0.5);
-  const vialStand = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 1.1, 14), steelMat);
-  vialStand.position.set(5.4, 0.55, 0.5);
-  root.add(vialStand);
   const vialGlass = new THREE.Mesh(
     new THREE.CylinderGeometry(0.45, 0.45, 1.45, 16),
     new THREE.MeshStandardMaterial({
@@ -1959,6 +1971,7 @@ function buildPlasmaDome(textures: TextureBundle): BuiltScene {
         hitObject: vialHit,
         accent: '#4FC3F7',
         isVisible: (_p, c) => !c.has('ELECTROFLUX'),
+        isLocked: (p) => !p.vanDeGraaffReady,
       },
     ],
     update: (_dt, elapsed, state) => {
@@ -1973,10 +1986,11 @@ function buildPlasmaDome(textures: TextureBundle): BuiltScene {
       }
 
       const hasFlux = state.collected.has('ELECTROFLUX');
+      vialPed.update(p.vanDeGraaffReady, hasFlux, elapsed);
       vialGroup.visible = !hasFlux;
       if (!hasFlux) {
-        vialGroup.rotation.y = elapsed * 1.6;
-        vialGroup.position.y = (p.vanDeGraaffReady ? 2.45 : 1.95) + Math.sin(elapsed * 3.1) * 0.12;
+        vialGroup.rotation.y = elapsed * (p.vanDeGraaffReady ? 2.5 : 0.35);
+        vialGroup.position.y = (p.vanDeGraaffReady ? 2.5 : 1.9) + Math.sin(elapsed * 3.1) * (p.vanDeGraaffReady ? 0.2 : 0.04);
       }
     },
     dispose: () => disposeGroup(root),
@@ -2033,16 +2047,14 @@ function buildCryoDock(textures: TextureBundle): BuiltScene {
   gimbal.add(axis);
   root.add(gimbal);
 
-  // Collectible Cryo Stabilizer loop on pedestal
+  // Collectible Cryo Stabilizer loop inside charge-locked containment pedestal
+  const cryoPed = createPickupPedestal(root, textures, 6.8, -0.8, 0x81d4fa, 1.2);
   const pickup = new THREE.Mesh(
     new THREE.TorusGeometry(0.68, 0.18, 12, 24),
     new THREE.MeshStandardMaterial({ color: 0x81d4fa, emissive: 0x29b6f6, emissiveIntensity: 0.55, roughness: 0.25 }),
   );
   pickup.position.set(6.8, 2.3, -0.8);
   root.add(pickup);
-  const pStand = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.95, 1.2, 12), steelMat);
-  pStand.position.set(6.8, 0.6, -0.8);
-  root.add(pStand);
 
   const coldSteam = createSteamSystem(
     root,
@@ -2128,6 +2140,7 @@ function buildCryoDock(textures: TextureBundle): BuiltScene {
         hitObject: pickupHit,
         accent: '#81D4FA',
         isVisible: (_p, c) => !c.has('CRYO_STABILIZER'),
+        isLocked: (p) => !p.cryoPerpendicular,
       },
     ],
     update: (dt, elapsed, state) => {
@@ -2142,10 +2155,11 @@ function buildCryoDock(textures: TextureBundle): BuiltScene {
         gimbal.rotation.z += dt * 1.4;
       }
       const hasCryo = state.collected.has('CRYO_STABILIZER');
+      cryoPed.update(state.puzzle.cryoPerpendicular, hasCryo, elapsed);
       pickup.visible = !hasCryo;
       if (!hasCryo) {
-        pickup.rotation.y = elapsed * 1.2;
-        pickup.position.y = 2.25 + Math.sin(elapsed * 2.5) * 0.14;
+        pickup.rotation.y = elapsed * (state.puzzle.cryoPerpendicular ? 2.4 : 0.35);
+        pickup.position.y = (state.puzzle.cryoPerpendicular ? 2.45 : 1.95) + Math.sin(elapsed * 2.5) * (state.puzzle.cryoPerpendicular ? 0.18 : 0.04);
       }
       coldSteam.update(dt, state.puzzle.cryoFilled ? 1.1 : 0.45);
     },
@@ -2202,13 +2216,11 @@ function buildWaveTrack(textures: TextureBundle): BuiltScene {
     rollers.push(roller);
   }
 
-  // Wave Stator collectible hovering beside the oval
+  // Wave Stator collectible inside charge-locked containment pedestal
+  const wavePed = createPickupPedestal(root, textures, 6.2, 0.2, 0xffd54f, 1.2);
   const pickup = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.2, 10, 20), goldMat);
   pickup.position.set(6.2, 2.2, 0.2);
   root.add(pickup);
-  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.95, 1.2, 12), steelMat);
-  stand.position.set(6.2, 0.6, 0.2);
-  root.add(stand);
 
   addCampusTree(root, -12, -8, 1.3, 0x4b774a);
   addCampusTree(root, 12.5, -8, 1.35, 0x446d45);
@@ -2278,6 +2290,7 @@ function buildWaveTrack(textures: TextureBundle): BuiltScene {
         hitObject: pickupHit,
         accent: '#FFD54F',
         isVisible: (_p, c) => !c.has('WAVE_STATOR'),
+        isLocked: (p) => p.wavePulses < 2,
       },
     ],
     update: (dt, elapsed, state) => {
@@ -2292,10 +2305,12 @@ function buildWaveTrack(textures: TextureBundle): BuiltScene {
       rotor.rotation.y += dt * (state.puzzle.wavePulses >= 2 ? 3.8 : 0.5);
 
       const hasWave = state.collected.has('WAVE_STATOR');
+      const waveReady = state.puzzle.wavePulses >= 2;
+      wavePed.update(waveReady, hasWave, elapsed);
       pickup.visible = !hasWave;
       if (!hasWave) {
-        pickup.rotation.y = elapsed * 1.4;
-        pickup.position.y = 2.25 + Math.sin(elapsed * 2.8) * 0.14;
+        pickup.rotation.y = elapsed * (waveReady ? 2.8 : 0.35);
+        pickup.position.y = (waveReady ? 2.55 : 1.95) + Math.sin(elapsed * 2.8) * (waveReady ? 0.2 : 0.04);
       }
     },
     dispose: () => disposeGroup(root),

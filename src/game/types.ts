@@ -13,7 +13,19 @@ export type SceneId =
   | 'DIM2_FORK'
   | 'ARCHIVE_QUARRY'
   | 'FUSION_LAUNCHPAD'
-  | 'CHRONO_OBSERVATORY';
+  | 'CHRONO_OBSERVATORY'
+  // Dimension 3: Arcane Quantum Spire
+  | 'DIM3_INTERIOR'
+  | 'DIM3_FORK'
+  | 'SPIDER_VATICAN'
+  | 'QUANTUM_TIMELAB'
+  | 'STABILITY_ISLAND'
+  | 'REPTILIAN_MED'
+  // Dimension 4: Paper Fairy Dimension & Dimension 5: Wetware Aeon Conservatory
+  | 'PAPER_HUB'
+  | 'CONTEXT_SIM_LAB'
+  | 'TITAN_ELECTRON_FORGE'
+  | 'AEON_WETWARE_CORE';
 
 export type ItemId =
   | 'CERAMIC_PLATE'
@@ -25,9 +37,28 @@ export type ItemId =
   | 'PLASMA_CELL'
   | 'ARROW_OF_TIME'
   | 'SPECTROMETER'
-  | 'HELIUM_3';
+  | 'HELIUM_3'
+  // Dimension 3
+  | 'HIGGS_BOSON'
+  | 'DARK_ENERGY'
+  | 'HEAVIUM_H2O'
+  | 'ADRENOCHROME'
+  // Dimension 4 & 5
+  | 'SMART_DUST_EYE'
+  | 'SECOND_ELECTRON'
+  | 'AEON_BTREE';
 
-export type SpeakerId = 'NARRATOR' | 'SPARKY' | 'DR_PETROV' | 'SIGNPOST' | 'CAPTAIN_ZOG' | 'WITCH';
+export type SpeakerId =
+  | 'NARRATOR'
+  | 'SPARKY'
+  | 'DR_PETROV'
+  | 'SIGNPOST'
+  | 'CAPTAIN_ZOG'
+  | 'WITCH'
+  | 'SPIDER_QUEEN'
+  | 'REPTILE_DOC'
+  | 'FAIRY_QUEEN'
+  | 'TITAN';
 
 export type ArrowDirection = 'left' | 'right' | 'up' | 'down' | 'up-left' | 'up-right' | 'enter';
 
@@ -40,7 +71,7 @@ export interface ItemDef {
   id: ItemId;
   name: string;
   shortName: string;
-  dimension: 1 | 2;
+  dimension: 1 | 2 | 3 | 4;
   requiredForCore: boolean;
   foundAtScene: SceneId;
   patentNumber: string;
@@ -64,7 +95,7 @@ export interface SceneDef {
   shortLabel: string;
   sectorLabel: string;
   patentLabel: string;
-  dimension: 1 | 2;
+  dimension: 1 | 2 | 3 | 4;
   isInterior: boolean;
   hiddenFromMap?: boolean;
   mapX: number;
@@ -92,6 +123,7 @@ export interface ProjectedHotspot {
   visible: boolean;
   accent?: string;
   completed?: boolean;
+  locked?: boolean;
 }
 
 export interface PuzzleFlags {
@@ -116,6 +148,7 @@ export interface PuzzleFlags {
   dimension2Reached: boolean;
   metPetrovDim2: boolean;
   archiveUnlocked: boolean;
+  plasmaCharged: boolean;
   plasmaHarvested: boolean;
   knotUntangleSteps: number;
   storageInstalledDim2: boolean;
@@ -125,6 +158,28 @@ export interface PuzzleFlags {
   witchVisited: boolean;
   spectrometerDelivered: boolean;
   helium3Returned: boolean;
+  // Act III: Dimension 3 (Arcane Quantum Spire)
+  dimension3Reached: boolean;
+  spiderWebSpun: boolean;
+  quantumFoamImplanted: boolean;
+  mistCleared: boolean;
+  waterSuperheated: boolean;
+  helium3DeliveredMed: boolean;
+  cryoSliceDone: boolean;
+  higgsInstalled: boolean;
+  darkEnergyInstalled: boolean;
+  heaviumInstalled: boolean;
+  adrenochromeTaken: boolean;
+  dim3Refueled: boolean;
+  // Act IV: Paper Fairy Dimension & Inside-Out Aeons
+  dimension4Reached: boolean;
+  babylonCandleLit: boolean;
+  crystalEyeBuilt: boolean;
+  smartDustScattered: boolean;
+  titansAwakened: boolean;
+  fourierPillarsAligned: number;
+  paperInverted: boolean;
+  wetwareBuilt: boolean;
 }
 
 export type TeleportStage = 'none' | 'interior_spin' | 'exterior_arc' | 'snapped' | 'arrived';
@@ -132,7 +187,7 @@ export type TeleportStage = 'none' | 'interior_spin' | 'exterior_arc' | 'snapped
 export interface GameSnapshot {
   showTitle: boolean;
   currentScene: SceneId;
-  dimension: 1 | 2;
+  dimension: 1 | 2 | 3 | 4;
   visitedScenes: SceneId[];
   collectedItems: ItemId[];
   installedBonusItems: ItemId[];
@@ -146,13 +201,13 @@ export interface GameSnapshot {
   webglError: string | null;
   victoryShown: boolean;
   victoryDim2Shown: boolean;
+  victoryFinaleShown: boolean;
   witchPopupOpen: boolean;
   moonFlightActive: boolean;
   teleportStage: TeleportStage;
   snapFlash: number; // 0..1 white flash right as the building pops out!
   hasSave: boolean;
   lastSavedAt: number | null;
-  saveNotice: string | null;
   projectedArrows: ProjectedArrow[];
   projectedHotspots: ProjectedHotspot[];
 }

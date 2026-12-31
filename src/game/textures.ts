@@ -58,6 +58,14 @@ export interface TextureBundle {
   circuitMetalMap: THREE.CanvasTexture;
   terracottaTileMap: THREE.CanvasTexture;
   spectrumTex: THREE.CanvasTexture;
+  brushedMetalTex: THREE.CanvasTexture;
+  leverGaugeTex: THREE.CanvasTexture;
+  obsidianMarbleTex: THREE.CanvasTexture;
+  stainedGlassTex: THREE.CanvasTexture;
+  parchmentGridTex: THREE.CanvasTexture;
+  coherenceMistTex: THREE.CanvasTexture;
+  wetwareBTreeTex: THREE.CanvasTexture;
+  reptileScaleTex: THREE.CanvasTexture;
   makeSignTexture: (title: string, subtitle: string, bg: string, fg: string, accent: string) => THREE.CanvasTexture;
   loadArtTexture: (relativePath: string, offsetX?: number, repeatX?: number) => THREE.Texture;
   dispose: () => void;
@@ -637,6 +645,225 @@ export function createTextureBundle(maxAniso: number): TextureBundle {
   spectrumTex.wrapS = THREE.ClampToEdgeWrapping;
   spectrumTex.wrapT = THREE.ClampToEdgeWrapping;
 
+  // 19. Brushed steel plate with rivets & subtle bevel grooves (for blast doors & lever housings)
+  const [bmCanvas, bmCtx] = makeCanvas(512, 512);
+  bmCtx.fillStyle = '#5a6672';
+  bmCtx.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 2) {
+    const shade = 78 + Math.floor(Math.random() * 28);
+    bmCtx.fillStyle = `rgba(${shade},${shade + 8},${shade + 16},0.28)`;
+    bmCtx.fillRect(0, y, 512, 1.5);
+  }
+  bmCtx.strokeStyle = 'rgba(20, 26, 32, 0.55)';
+  bmCtx.lineWidth = 8;
+  bmCtx.strokeRect(20, 20, 472, 472);
+  bmCtx.strokeStyle = 'rgba(210, 224, 236, 0.25)';
+  bmCtx.lineWidth = 3;
+  bmCtx.strokeRect(28, 28, 456, 456);
+  // Corner industrial rivets
+  for (let i = 44; i <= 468; i += 60) {
+    [44, 468].forEach((pos) => {
+      bmCtx.fillStyle = '#2c353e';
+      bmCtx.beginPath();
+      bmCtx.arc(i, pos, 5, 0, Math.PI * 2);
+      bmCtx.arc(pos, i, 5, 0, Math.PI * 2);
+      bmCtx.fill();
+      bmCtx.fillStyle = '#9aa8b6';
+      bmCtx.beginPath();
+      bmCtx.arc(i - 1.5, pos - 1.5, 2, 0, Math.PI * 2);
+      bmCtx.arc(pos - 1.5, i - 1.5, 2, 0, Math.PI * 2);
+      bmCtx.fill();
+    });
+  }
+  const brushedMetalTex = track(finalizeColorTex(bmCanvas, 1, 1, maxAniso));
+
+  // 20. Unmistakable lever quadrant gauge ("OFF" -> "PULL" -> "ON")
+  const [lgCanvas, lgCtx] = makeCanvas(256, 256);
+  lgCtx.fillStyle = '#1e2630';
+  lgCtx.fillRect(0, 0, 256, 256);
+  const zones: Array<[number, number, string]> = [
+    [Math.PI, Math.PI * 1.33, '#ff5252'],
+    [Math.PI * 1.33, Math.PI * 1.66, '#ffd54f'],
+    [Math.PI * 1.66, Math.PI * 2, '#69f0ae'],
+  ];
+  zones.forEach(([a0, a1, col]) => {
+    lgCtx.strokeStyle = col;
+    lgCtx.lineWidth = 24;
+    lgCtx.beginPath();
+    lgCtx.arc(128, 178, 86, a0, a1);
+    lgCtx.stroke();
+  });
+  lgCtx.fillStyle = '#fff8eb';
+  lgCtx.font = '700 26px "JetBrains Mono", monospace';
+  lgCtx.textAlign = 'center';
+  lgCtx.fillText('OFF', 48, 212);
+  lgCtx.fillText('PULL', 128, 62);
+  lgCtx.fillText('ON', 208, 212);
+  const leverGaugeTex = track(finalizeColorTex(lgCanvas, 1, 1, maxAniso));
+  leverGaugeTex.wrapS = THREE.ClampToEdgeWrapping;
+  leverGaugeTex.wrapT = THREE.ClampToEdgeWrapping;
+
+  // 21. Obsidian & gold veined marble (Spider Queen's Vatican)
+  const [omCanvas, omCtx] = makeCanvas(512, 512);
+  omCtx.fillStyle = '#1b1024';
+  omCtx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 28; i++) {
+    omCtx.strokeStyle = i % 3 === 0 ? 'rgba(218,175,78,0.42)' : 'rgba(138,86,184,0.28)';
+    omCtx.lineWidth = 1.5 + Math.random() * 3.5;
+    omCtx.beginPath();
+    let vx = Math.random() * 512;
+    let vy = Math.random() * 512;
+    omCtx.moveTo(vx, vy);
+    for (let s = 0; s < 6; s++) {
+      vx += (Math.random() - 0.5) * 110;
+      vy += Math.random() * 85;
+      omCtx.lineTo(vx, vy);
+    }
+    omCtx.stroke();
+  }
+  const obsidianMarbleTex = track(finalizeColorTex(omCanvas, 3, 3, maxAniso));
+
+  // 22. Gothic arachnid stained-glass rose window (Spider Queen's Vatican)
+  const [sgCanvas, sgCtx] = makeCanvas(512, 512);
+  sgCtx.fillStyle = '#120819';
+  sgCtx.fillRect(0, 0, 512, 512);
+  const sgCols = ['#d500f9', '#ffd54f', '#ff1744', '#651fff', '#ff9100'];
+  for (let r = 230; r > 30; r -= 42) {
+    for (let i = 0; i < 12; i++) {
+      const a0 = (i / 12) * Math.PI * 2;
+      const a1 = ((i + 1) / 12) * Math.PI * 2;
+      sgCtx.fillStyle = sgCols[(i + Math.floor(r / 42)) % sgCols.length];
+      sgCtx.beginPath();
+      sgCtx.moveTo(256, 256);
+      sgCtx.arc(256, 256, r, a0, a1);
+      sgCtx.closePath();
+      sgCtx.fill();
+      sgCtx.strokeStyle = '#120819';
+      sgCtx.lineWidth = 6;
+      sgCtx.stroke();
+    }
+  }
+  // Spider-web filigree concentric rings
+  sgCtx.strokeStyle = '#ffd54f';
+  sgCtx.lineWidth = 3;
+  [70, 120, 175, 228].forEach((r) => {
+    sgCtx.beginPath();
+    sgCtx.arc(256, 256, r, 0, Math.PI * 2);
+    sgCtx.stroke();
+  });
+  const stainedGlassTex = track(finalizeColorTex(sgCanvas, 1, 1, maxAniso));
+  stainedGlassTex.wrapS = THREE.ClampToEdgeWrapping;
+  stainedGlassTex.wrapT = THREE.ClampToEdgeWrapping;
+
+  // 23. Origami parchment grid paper (Paper Fairy Dimension)
+  const [pgCanvas, pgCtx] = makeCanvas(512, 512);
+  pgCtx.fillStyle = '#f6eedc';
+  pgCtx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 1600; i++) {
+    pgCtx.fillStyle = Math.random() > 0.5 ? 'rgba(180,150,110,0.08)' : 'rgba(255,255,255,0.22)';
+    pgCtx.fillRect(Math.random() * 512, Math.random() * 512, 4, 2);
+  }
+  pgCtx.strokeStyle = 'rgba(108, 138, 186, 0.28)';
+  pgCtx.lineWidth = 2;
+  for (let g = 0; g <= 512; g += 32) {
+    pgCtx.beginPath();
+    pgCtx.moveTo(g, 0);
+    pgCtx.lineTo(g, 512);
+    pgCtx.moveTo(0, g);
+    pgCtx.lineTo(512, g);
+    pgCtx.stroke();
+  }
+  // Diagonal fold creases
+  pgCtx.strokeStyle = 'rgba(165, 135, 95, 0.28)';
+  pgCtx.lineWidth = 3;
+  pgCtx.beginPath();
+  pgCtx.moveTo(0, 0);
+  pgCtx.lineTo(512, 512);
+  pgCtx.moveTo(512, 0);
+  pgCtx.lineTo(0, 512);
+  pgCtx.stroke();
+  const parchmentGridTex = track(finalizeColorTex(pgCanvas, 4, 4, maxAniso));
+
+  // 24. Swirling teal-white quantum foam & Mist of Coherence ripple surface
+  const [cm2Canvas, cm2Ctx] = makeCanvas(512, 512);
+  cm2Ctx.fillStyle = '#113044';
+  cm2Ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 90; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const rad = 12 + Math.random() * 34;
+    const gr = cm2Ctx.createRadialGradient(x, y, 2, x, y, rad);
+    gr.addColorStop(0, 'rgba(150, 245, 255, 0.42)');
+    gr.addColorStop(0.65, 'rgba(80, 195, 235, 0.14)');
+    gr.addColorStop(1, 'rgba(17, 48, 68, 0)');
+    cm2Ctx.fillStyle = gr;
+    cm2Ctx.beginPath();
+    cm2Ctx.arc(x, y, rad, 0, Math.PI * 2);
+    cm2Ctx.fill();
+    cm2Ctx.strokeStyle = 'rgba(220, 252, 255, 0.26)';
+    cm2Ctx.lineWidth = 2;
+    cm2Ctx.beginPath();
+    cm2Ctx.arc(x, y, rad * 0.7, 0, Math.PI * 2);
+    cm2Ctx.stroke();
+  }
+  const coherenceMistTex = track(finalizeColorTex(cm2Canvas, 3, 3, maxAniso));
+
+  // 25. Organic luminous biological B-Tree wetware floor/panel texture (Aeons Conservatory)
+  const [wtCanvas, wtCtx] = makeCanvas(512, 512);
+  wtCtx.fillStyle = '#081f24';
+  wtCtx.fillRect(0, 0, 512, 512);
+  wtCtx.strokeStyle = 'rgba(100, 255, 218, 0.46)';
+  wtCtx.lineWidth = 3;
+  const drawBTree = (x: number, y: number, len: number, ang: number, depth: number) => {
+    if (depth <= 0) {
+      wtCtx.fillStyle = '#ffe082';
+      wtCtx.beginPath();
+      wtCtx.arc(x, y, 5, 0, Math.PI * 2);
+      wtCtx.fill();
+      return;
+    }
+    const nx = x + Math.cos(ang) * len;
+    const ny = y + Math.sin(ang) * len;
+    wtCtx.beginPath();
+    wtCtx.moveTo(x, y);
+    wtCtx.lineTo(nx, ny);
+    wtCtx.stroke();
+    drawBTree(nx, ny, len * 0.68, ang - 0.55, depth - 1);
+    drawBTree(nx, ny, len * 0.68, ang, depth - 1);
+    drawBTree(nx, ny, len * 0.68, ang + 0.55, depth - 1);
+  };
+  drawBTree(256, 480, 96, -Math.PI / 2, 4);
+  const wetwareBTreeTex = track(finalizeColorTex(wtCanvas, 2, 2, maxAniso));
+
+  // 26. Emerald-jade hexagonal reptilian cryo-medical tiles
+  const [rsCanvas, rsCtx] = makeCanvas(512, 512);
+  rsCtx.fillStyle = '#0f2b29';
+  rsCtx.fillRect(0, 0, 512, 512);
+  const drawHex = (cx: number, cy: number, r: number, fill: string) => {
+    rsCtx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const hx = cx + Math.cos(a) * r;
+      const hy = cy + Math.sin(a) * r;
+      if (i === 0) rsCtx.moveTo(hx, hy);
+      else rsCtx.lineTo(hx, hy);
+    }
+    rsCtx.closePath();
+    rsCtx.fillStyle = fill;
+    rsCtx.fill();
+    rsCtx.strokeStyle = 'rgba(100, 255, 218, 0.35)';
+    rsCtx.lineWidth = 2.5;
+    rsCtx.stroke();
+  };
+  for (let row = 0; row < 10; row++) {
+    for (let col = 0; col < 10; col++) {
+      const cx = col * 62 + (row % 2) * 31;
+      const cy = row * 54;
+      drawHex(cx, cy, 28, (row + col) % 3 === 0 ? '#184e48' : '#143c38');
+    }
+  }
+  const reptileScaleTex = track(finalizeColorTex(rsCanvas, 3, 3, maxAniso));
+
   const loadArtTexture = (relativePath: string, offsetX = 0, repeatX = 1): THREE.Texture => {
     const tex = artLoader.load(relativePath, (loaded) => {
       loaded.needsUpdate = true;
@@ -670,6 +897,14 @@ export function createTextureBundle(maxAniso: number): TextureBundle {
     circuitMetalMap,
     terracottaTileMap,
     spectrumTex,
+    brushedMetalTex,
+    leverGaugeTex,
+    obsidianMarbleTex,
+    stainedGlassTex,
+    parchmentGridTex,
+    coherenceMistTex,
+    wetwareBTreeTex,
+    reptileScaleTex,
     makeSignTexture,
     loadArtTexture,
     dispose: () => {

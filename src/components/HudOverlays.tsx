@@ -12,10 +12,10 @@ import {
   ChevronRight,
   ChevronUp,
   DoorOpen,
+  Lock,
   Map as MapIcon,
   Megaphone,
   RotateCcw,
-  Save,
   Sparkles,
   Volume2,
   VolumeX,
@@ -60,6 +60,36 @@ const CONCEPT_PLATES = [
     title: 'Optical Spectrometer Lab Bench',
     caption: 'Multi-laser prismatic calibration crystal splitting light into spectral fingerprints.',
   },
+  {
+    src: './assets/aistudio/informatics_glass_lobby.jpg',
+    title: 'Sunlit Glass Informatics Tree Lobby',
+    caption: 'Corning-inspired glass atrium housing the crystalline branching Informatics Tree and Orion knot gallery.',
+  },
+  {
+    src: './assets/aistudio/watermarked_img_12249562814931476-350888e78508a21c_c2775a25.jpg',
+    title: 'Glass Atrium Skywalk & Memory Panes',
+    caption: 'Multi-level translucent walkways orbiting the suspended memory tree display.',
+  },
+  {
+    src: './assets/aistudio/5ORmG3f9ZidSXLi8cCPUgo9vAetBVyIVu-10957d2e1ab0d858_73a911f9.jpg',
+    title: 'Luminous Informatics Network Tree',
+    caption: 'Deep-space branching memory graph visualizing balanced multi-way B-tree nodes.',
+  },
+  {
+    src: './assets/aistudio/watermarked_img_17725590384759030-9c0ace82106c705e_5ff5b40c.jpg',
+    title: 'Quantum Foam Shield & Server Array',
+    caption: 'Laser-aligned data racks projecting a holographic shield over boiling Planck-scale foam.',
+  },
+  {
+    src: './assets/aistudio/Gemini_Generated_Image_le4qc5le4q-bad8e970f6f01e31_164e5fb5.jpg',
+    title: 'Geodesic Observatory Bridge',
+    caption: 'Orbital glass command bridge framing a spherical optical data matrix and spiral galaxy.',
+  },
+  {
+    src: './assets/aistudio/watermarked_img_18233112898421303-13a9a61f3287796b_403be876.jpg',
+    title: 'Paper Fairy Vector Field & Origami Polyhedra',
+    caption: 'Folded geometric kites floating across an iridescent cellular-automata plane.',
+  },
 ];
 
 function ArrowIcon({ direction }: { direction: ArrowDirection }) {
@@ -88,7 +118,6 @@ export function TopHudBar({
   onOpenGuide,
   onToggleSound,
   onHonk,
-  onSave,
   onReset,
 }: {
   snap: GameSnapshot;
@@ -96,12 +125,10 @@ export function TopHudBar({
   onOpenGuide: () => void;
   onToggleSound: () => void;
   onHonk: () => void;
-  onSave: () => void;
   onReset: () => void;
 }) {
   const meta = SCENE_MAP[snap.currentScene];
   return (
-    <div className="relative">
     <header className="pointer-events-auto flex items-center justify-between gap-3 px-4 py-2.5 bg-[#0e223d]/90 border-b border-[#8d6e32]/55">
       <div className="min-w-0">
         <h1 className="font-display text-base sm:text-lg font-semibold leading-tight text-[#ffd54f] truncate">
@@ -162,16 +189,6 @@ export function TopHudBar({
 
         <button
           type="button"
-          onClick={onSave}
-          title="Save progress"
-          aria-label="Save progress"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] border border-[#8d6e32]/50 transition-colors shrink-0 cursor-pointer"
-        >
-          <Save className="w-4 h-4 text-[#80f0ff]" />
-        </button>
-
-        <button
-          type="button"
           onClick={onReset}
           title="Restart adventure"
           aria-label="Restart adventure"
@@ -181,12 +198,6 @@ export function TopHudBar({
         </button>
       </div>
     </header>
-    {snap.saveNotice && (
-      <div className="pointer-events-none absolute top-full right-4 mt-2 px-3 py-1 rounded-md bg-[#0e223d]/95 border border-[#69f0ae]/70 text-[11px] font-mono-tech text-[#69f0ae] shadow-lg">
-        {snap.saveNotice}
-      </div>
-    )}
-    </div>
   );
 }
 
@@ -218,12 +229,20 @@ export function SceneMarkersLayer({
             <span
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold tracking-wide shadow-md transition-transform group-hover:scale-105 whitespace-nowrap"
               style={{
-                backgroundColor: hs.completed ? 'rgba(20, 51, 61, 0.92)' : 'rgba(14, 34, 61, 0.92)',
-                color: hs.completed ? '#69f0ae' : hs.accent || '#ffd54f',
-                border: `1.5px solid ${hs.completed ? '#69f0ae' : hs.accent || '#ffd54f'}`,
+                backgroundColor: hs.completed
+                  ? 'rgba(20, 51, 61, 0.92)'
+                  : hs.locked
+                    ? 'rgba(42, 30, 20, 0.92)'
+                    : 'rgba(14, 34, 61, 0.92)',
+                color: hs.completed ? '#69f0ae' : hs.locked ? '#ffb74d' : hs.accent || '#ffd54f',
+                border: `1.5px solid ${hs.completed ? '#69f0ae' : hs.locked ? '#ffb74d' : hs.accent || '#ffd54f'}`,
               }}
             >
-              {hs.completed && <Check className="w-3 h-3" />}
+              {hs.completed ? (
+                <Check className="w-3 h-3" />
+              ) : hs.locked ? (
+                <Lock className="w-3 h-3" />
+              ) : null}
               <span>{hs.label}</span>
             </span>
           </button>
@@ -293,6 +312,15 @@ export function NarrationAndDock({
     (snap.collectedItems.includes('CERAMIC_STORAGE') ? 1 : 0) +
     (snap.collectedItems.includes('PLASMA_CELL') ? 1 : 0) +
     (snap.collectedItems.includes('ARROW_OF_TIME') ? 1 : 0);
+  const dim3Count =
+    (snap.collectedItems.includes('HIGGS_BOSON') ? 1 : 0) +
+    (snap.collectedItems.includes('DARK_ENERGY') ? 1 : 0) +
+    (snap.collectedItems.includes('HEAVIUM_H2O') ? 1 : 0) +
+    (snap.collectedItems.includes('ADRENOCHROME') ? 1 : 0);
+  const dim4Count =
+    (snap.collectedItems.includes('SMART_DUST_EYE') ? 1 : 0) +
+    (snap.collectedItems.includes('SECOND_ELECTRON') ? 1 : 0) +
+    (snap.collectedItems.includes('AEON_BTREE') ? 1 : 0);
 
   return (
     <div className="pointer-events-none fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(94vw,760px)] flex flex-col items-center gap-2">
@@ -360,6 +388,11 @@ export function NarrationAndDock({
                   (item.id === 'ARROW_OF_TIME' && snap.puzzle.arrowOfTimeInstalled) ||
                   (item.id === 'SPECTROMETER' && snap.puzzle.spectrometerDelivered) ||
                   (item.id === 'HELIUM_3' && snap.puzzle.helium3Returned) ||
+                  (item.id === 'HIGGS_BOSON' && snap.puzzle.higgsInstalled) ||
+                  (item.id === 'DARK_ENERGY' && snap.puzzle.darkEnergyInstalled) ||
+                  (item.id === 'HEAVIUM_H2O' && snap.puzzle.heaviumInstalled) ||
+                  (item.id === 'ADRENOCHROME' && snap.puzzle.adrenochromeTaken) ||
+                  (item.id === 'AEON_BTREE' && snap.puzzle.wetwareBuilt) ||
                   snap.installedBonusItems.includes(item.id);
 
                 return (
@@ -400,7 +433,7 @@ export function NarrationAndDock({
                   <span aria-hidden="true">·</span>
                   <span>{bonusCount}/3 bonus</span>
                 </>
-              ) : (
+              ) : snap.dimension === 2 ? (
                 <>
                   <span>
                     {snap.puzzle.helium3Returned
@@ -409,6 +442,18 @@ export function NarrationAndDock({
                         ? 'Orion Synced'
                         : `${dim2Count}/3 parts`}
                   </span>
+                  <span aria-hidden="true">·</span>
+                  <span>Tap item = Wiki</span>
+                </>
+              ) : snap.dimension === 3 ? (
+                <>
+                  <span>{snap.puzzle.dim3Refueled ? 'Ready to Jump' : `${dim3Count}/4 parts`}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Tap item = Wiki</span>
+                </>
+              ) : (
+                <>
+                  <span>{snap.puzzle.wetwareBuilt ? 'Aeon Bloomed' : `${dim4Count}/3 cores`}</span>
                   <span aria-hidden="true">·</span>
                   <span>Tap item = Wiki</span>
                 </>
@@ -474,6 +519,8 @@ export function TownMapModal({
 }) {
   const dim1Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 1);
   const dim2Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 2);
+  const dim3Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 3);
+  const dim4Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 4);
 
   const renderGroup = (title: string, accent: string, scenes: typeof SCENES) => (
     <div key={title} className="space-y-2">
@@ -557,6 +604,10 @@ export function TownMapModal({
           {renderGroup('Dimension 1 · Earth Campus', '#69F0AE', dim1Scenes)}
           {snap.puzzle.dimension2Reached &&
             renderGroup('Dimension 2 · New Bedrock (Jetsons × Flintstones)', '#FFAB91', dim2Scenes)}
+          {snap.puzzle.dimension3Reached &&
+            renderGroup('Dimension 3 · Arcane Quantum Spire', '#F48FB1', dim3Scenes)}
+          {snap.puzzle.dimension4Reached &&
+            renderGroup('Dimensions 4–5 · Paper Fairy & Wetware Aeons', '#B9F6CA', dim4Scenes)}
         </div>
       </div>
     </div>
@@ -786,6 +837,48 @@ export function VictoryDim2Banner({
         <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
           With the Arrow of Time Module locked, Ceramic Storage restored, and Fresh Plasma refilled,
           the marooned Orion vessel breaks free and New Bedrock’s fusion space program ignites!
+        </p>
+        <div className="mt-5 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onContinue}
+            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] text-sm font-semibold border border-[#8d6e32]/60 cursor-pointer"
+          >
+            Keep Exploring
+          </button>
+          <button
+            type="button"
+            onClick={onReplay}
+            className="px-5 py-2.5 rounded-lg bg-[#ff6e40] hover:bg-[#ff855c] text-[#141c24] text-sm font-bold cursor-pointer"
+          >
+            Play Again
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function VictoryFinaleBanner({
+  onContinue,
+  onReplay,
+}: {
+  onContinue: () => void;
+  onReplay: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-4">
+      <div className="w-full max-w-md rounded-2xl bg-[#0e223d] border-2 border-[#b9f6ca] p-6 text-center shadow-2xl">
+        <div className="mx-auto w-12 h-12 rounded-full bg-[#b9f6ca]/20 flex items-center justify-center mb-3">
+          <Sparkles className="w-6 h-6 text-[#b9f6ca]" />
+        </div>
+        <h2 className="font-display text-2xl font-bold text-[#ffd54f]">
+          Wetware Aeon B-Tree Complete!
+        </h2>
+        <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
+          From the concrete tardigrade and New Bedrock to the Spider Queen&apos;s Vatican, Reptilian
+          Cryo Med, Paper Fairy Dimension, and inside-out Wetware Conservatory — Sparky helped bloom
+          the living biological B-Tree of Aeons!
         </p>
         <div className="mt-5 flex items-center justify-center gap-3">
           <button

@@ -5,6 +5,8 @@ import { createSparkyModel, type SparkyRig } from './characters';
 import { ITEM_MAP, SCENE_MAP } from './data';
 import { buildScene, type BuiltScene } from './scenes';
 import { buildDim2Scene } from './scenes_dim2';
+import { buildDim3Scene } from './scenes_dim3';
+import { buildDim4Scene } from './scenes_dim4';
 import {
   clearSave,
   getSaveSummarySync,
@@ -51,6 +53,7 @@ function freshPuzzleFlags(): PuzzleFlags {
     dimension2Reached: false,
     metPetrovDim2: false,
     archiveUnlocked: false,
+    plasmaCharged: false,
     plasmaHarvested: false,
     knotUntangleSteps: 0,
     storageInstalledDim2: false,
@@ -60,6 +63,26 @@ function freshPuzzleFlags(): PuzzleFlags {
     witchVisited: false,
     spectrometerDelivered: false,
     helium3Returned: false,
+    dimension3Reached: false,
+    spiderWebSpun: false,
+    quantumFoamImplanted: false,
+    mistCleared: false,
+    waterSuperheated: false,
+    helium3DeliveredMed: false,
+    cryoSliceDone: false,
+    higgsInstalled: false,
+    darkEnergyInstalled: false,
+    heaviumInstalled: false,
+    adrenochromeTaken: false,
+    dim3Refueled: false,
+    dimension4Reached: false,
+    babylonCandleLit: false,
+    crystalEyeBuilt: false,
+    smartDustScattered: false,
+    titansAwakened: false,
+    fourierPillarsAligned: 0,
+    paperInverted: false,
+    wetwareBuilt: false,
   };
 }
 
@@ -128,6 +151,7 @@ export class GameEngine {
   ];
   private victoryShown = false;
   private victoryDim2Shown = false;
+  private victoryFinaleShown = false;
   private witchPopupOpen = false;
   private moonFlightActive = false;
   private moonFlightTimer = 0;
@@ -135,13 +159,12 @@ export class GameEngine {
   private isTouchHint = false;
   private hasSave = hasSavedGameSync();
   private lastSavedAt: number | null = getSaveSummarySync()?.savedAt ?? null;
-  private saveNotice: string | null = null;
-  private saveNoticeTimer = 0;
 
   // Teleportation cinematic state
   private teleportStage: TeleportStage = 'none';
   private teleportTimer = 0;
   private teleportProgress = 0;
+  private pendingTeleportTarget: SceneId = 'DIM2_INTERIOR';
   private snapFlash = 0;
   private lastArcSound = 0;
 
@@ -308,16 +331,6 @@ export class GameEngine {
     if (this.disposed || !this.renderer) return;
     const dt = Math.min(0.05, Math.max(0.001, this.clock.getDelta()));
     this.elapsed += dt;
-
-    // Auto-clear transient save toast
-    if (this.saveNoticeTimer > 0) {
-      this.saveNoticeTimer -= dt;
-      if (this.saveNoticeTimer <= 0) {
-        this.saveNoticeTimer = 0;
-        this.saveNotice = null;
-        this.emitSnapshot(true);
-      }
-    }
 
     // Advance Moon Helium-3 shuttle Easter egg animation when active
     if (this.moonFlightActive) {
@@ -494,7 +507,11 @@ export class GameEngine {
       this.activeScene.dispose();
     }
 
-    const built = buildDim2Scene(id, this.textures) ?? buildScene(id, this.textures);
+    const built =
+      buildDim4Scene(id, this.textures) ??
+      buildDim3Scene(id, this.textures) ??
+      buildDim2Scene(id, this.textures) ??
+      buildScene(id, this.textures);
     this.activeScene = built;
     this.currentSceneId = id;
     this.visited.add(id);
@@ -527,7 +544,7 @@ export class GameEngine {
     if (announce) {
       this.announceSceneEntry(id);
       if (id !== 'ZPE_TELEPORT_OUT' && !this.showTitle) {
-        void this.persistSave(false);
+        void this.persistSave();
       }
     }
     this.emitSnapshot(true);
@@ -737,8 +754,96 @@ export class GameEngine {
       this.setDialogue(
         'NARRATOR',
         this.puzzle.knotUntangleSteps >= 2
-          ? 'The Orion wormhole knot glides in smooth emerald resonance! Take the Arrow of Time Module back to the tardigrade lab.'
-          : 'A tangled trefoil wormhole knot floats overhead — that is what energetically marooned New Bedrock’s previous ship mid-transit to Orion!',
+          ? 'Welcome to the sunlit Glass Informatics Tree Lobby! The Orion knot glides smoothly — take the Arrow of Time Module.'
+          : 'Sunlight pours through the Corning-style glass atrium onto the Informatics Tree. Tap the tangled Orion wormhole knot twice to unlock the Arrow of Time Module!',
+      );
+      return;
+    }
+
+    if (id === 'DIM3_INTERIOR') {
+      this.setDialogueSequence([
+        {
+          speaker: 'DR_PETROV',
+          text: 'Welcome to the Arcane Quantum Spire! We need a Higgs Boson, Dark Energy, Heavium-H₂O, and synthesized Adrenochrome so Sparky does not freeze up before the Paper Fairy jump.',
+        },
+        {
+          speaker: 'SPARKY',
+          text: 'Let us head down to the Mist Crossroads and check all four weird wings!',
+        },
+      ]);
+      return;
+    }
+
+    if (id === 'DIM3_FORK') {
+      this.setDialogue(
+        'SIGNPOST',
+        'West: Spider Queen’s Vatican (Higgs). North: Anti-Timer Lab (Dark Energy). East: Island of Stability (Heavium-H₂O). South-East: Reptilian Cryo Med (deliver He-3 for Adrenochrome).',
+      );
+      return;
+    }
+
+    if (id === 'SPIDER_VATICAN') {
+      this.setDialogue(
+        'SPIDER_QUEEN',
+        'In my obsidian basilica, mass is silk woven across the Higgs field. Spin the golden silk loom on the left to condense a Higgs Boson flask!',
+      );
+      return;
+    }
+
+    if (id === 'QUANTUM_TIMELAB') {
+      this.setDialogue(
+        'NARRATOR',
+        'Laser-locked servers shield boiling quantum foam beneath the Automated Wormhole Anti-Timer. Pull the left lever to implant the foam and unlock Dark Energy!',
+      );
+      return;
+    }
+
+    if (id === 'STABILITY_ISLAND') {
+      this.setDialogue(
+        'NARRATOR',
+        'Activate the Coherence Beacon to part the mist, then pull the boiler lever to superheat H₂O and stabilize Heavium-H₂O!',
+      );
+      return;
+    }
+
+    if (id === 'REPTILIAN_MED') {
+      this.setDialogue(
+        'REPTILE_DOC',
+        'Sssalutations! Deliver your lunar Helium-3 to unseal the cryo bulkhead door, then pull the 0 K slicer lever so our elders can slice their third-eye memories and earn your Adrenochrome.',
+      );
+      return;
+    }
+
+    if (id === 'PAPER_HUB') {
+      this.setDialogue(
+        'FAIRY_QUEEN',
+        this.puzzle.paperInverted
+          ? 'The paper plane has turned inside out! Head straight north into the Wetware Aeon Conservatory to bloom the biological B-Tree!'
+          : 'Welcome to the Paper Fairy Dimension! Visit the 3D Context Sim Lab (left) and Titan Single-Electron Forge (right) to invert the plane!',
+      );
+      return;
+    }
+
+    if (id === 'CONTEXT_SIM_LAB') {
+      this.setDialogue(
+        'NARRATOR',
+        'Light the Babylon Candle, build Crystalline Eyes, and scatter Smart Dust to pop the flat 2D reptilian ship into crisp 3D!',
+      );
+      return;
+    }
+
+    if (id === 'TITAN_ELECTRON_FORGE') {
+      this.setDialogue(
+        'TITAN',
+        'Awaken us, then align Observation, Logos, and Velocity in harmonic Fourier ratios to forge the Second Electron Core and invert the Paper Dimension!',
+      );
+      return;
+    }
+
+    if (id === 'AEON_WETWARE_CORE') {
+      this.setDialogue(
+        'FAIRY_QUEEN',
+        'Everything turned inside out into a living glass conservatory! Pull the lever to grow the biological B-Tree of Aeons — living memories indexed forever!',
       );
     }
   }
@@ -760,6 +865,9 @@ export class GameEngine {
     if (this.dialogueQueue.length > 0) {
       sfx.tap();
       this.dialogue = this.dialogueQueue.shift()!;
+      if (!this.showTitle) {
+        void this.persistSave();
+      }
       this.emitSnapshot(true);
     }
   }
@@ -779,6 +887,7 @@ export class GameEngine {
         text: 'Beep-beep! Something inside needs fixing. Tap the concrete tardigrade building to drive up to the airlock!',
       },
     ]);
+    void this.persistSave();
     this.emitSnapshot(true);
   }
 
@@ -793,9 +902,11 @@ export class GameEngine {
     this.visited = new Set<SceneId>(['ZPE_EXTERIOR']);
     this.victoryShown = false;
     this.victoryDim2Shown = false;
+    this.victoryFinaleShown = false;
     this.witchPopupOpen = false;
     this.moonFlightActive = false;
     this.moonFlightTimer = 0;
+    this.pendingTeleportTarget = 'DIM2_INTERIOR';
     this.teleportStage = 'none';
     this.teleportTimer = 0;
     this.teleportProgress = 0;
@@ -818,8 +929,8 @@ export class GameEngine {
     this.emitSnapshot(true);
   }
 
-  private async persistSave(showNotice: boolean) {
-    if (this.currentSceneId === 'ZPE_TELEPORT_OUT') return;
+  private async persistSave() {
+    if (this.showTitle || this.currentSceneId === 'ZPE_TELEPORT_OUT') return;
     const where = await saveGame({
       currentScene: this.currentSceneId,
       visitedScenes: Array.from(this.visited),
@@ -829,21 +940,14 @@ export class GameEngine {
       puzzle: { ...this.puzzle },
       soundEnabled: sfx.enabled,
       dialogue: this.dialogue,
+      dialogueQueue: [...this.dialogueQueue],
+      witchPopupOpen: this.witchPopupOpen,
     });
     if (where !== 'none') {
       this.hasSave = true;
       this.lastSavedAt = Date.now();
-      if (showNotice) {
-        this.saveNotice = where === 'idb' ? 'Progress saved' : 'Saved locally';
-        this.saveNoticeTimer = 2.0;
-      }
       this.emitSnapshot(true);
     }
-  }
-
-  public async saveNow() {
-    sfx.tap();
-    await this.persistSave(true);
   }
 
   public async continueSavedGame() {
@@ -864,24 +968,30 @@ export class GameEngine {
     this.snapFlash = 0;
     this.victoryShown = false;
     this.victoryDim2Shown = false;
+    this.victoryFinaleShown = false;
+    this.moonFlightActive = false;
+    this.moonFlightTimer = 0;
     this.visited = new Set<SceneId>(data.visitedScenes);
     this.collected = new Set<ItemId>(data.collectedItems);
     this.installedBonus = new Set<ItemId>(data.installedBonusItems || []);
     this.selectedItem = data.selectedItem ?? null;
     this.puzzle = { ...freshPuzzleFlags(), ...data.puzzle };
+    this.witchPopupOpen = Boolean(data.witchPopupOpen && !this.puzzle.helium3Returned);
     sfx.enabled = data.soundEnabled ?? true;
     this.showTitle = false;
     const targetScene: SceneId =
       data.currentScene === 'ZPE_TELEPORT_OUT' ? 'DIM2_INTERIOR' : data.currentScene;
     this.loadScene(targetScene, false);
-    this.setDialogue(
-      data.dialogue?.speaker || 'SPARKY',
-      data.dialogue?.text || 'Welcome back! Right where we left off.',
-    );
+    this.dialogue = data.dialogue ?? {
+      speaker: 'SPARKY',
+      text: 'Welcome back! Right where we left off.',
+    };
+    this.dialogueQueue = Array.isArray(data.dialogueQueue) ? [...data.dialogueQueue] : [];
     this.hasSave = true;
     this.lastSavedAt = data.savedAt;
-    this.saveNotice = 'Loaded save';
-    this.saveNoticeTimer = 2.0;
+    if (this.puzzle.spectrometerDelivered && !this.puzzle.helium3Returned) {
+      this.resumeMoonFlight();
+    }
     this.emitSnapshot(true);
   }
 
@@ -889,7 +999,7 @@ export class GameEngine {
     sfx.enabled = !sfx.enabled;
     if (sfx.enabled) sfx.tap();
     if (!this.showTitle) {
-      void this.persistSave(false);
+      void this.persistSave();
     }
     this.emitSnapshot(true);
   }
@@ -977,16 +1087,25 @@ export class GameEngine {
       const def = ITEM_MAP[this.selectedItem];
       this.setDialogue('SPARKY', `${def.name}: ${def.description}`);
     }
+    void this.persistSave();
     this.emitSnapshot(true);
   }
 
   public dismissVictory() {
     this.victoryShown = false;
+    void this.persistSave();
     this.emitSnapshot(true);
   }
 
   public dismissVictoryDim2() {
     this.victoryDim2Shown = false;
+    void this.persistSave();
+    this.emitSnapshot(true);
+  }
+
+  public dismissVictoryFinale() {
+    this.victoryFinaleShown = false;
+    void this.persistSave();
     this.emitSnapshot(true);
   }
 
@@ -997,8 +1116,17 @@ export class GameEngine {
       'SPARKY',
       'Ooh, a Telescoping Spectrometer! Let us drive to the Fusion Launchpad and load it onto the rocket for a quick Helium-3 Moon run!',
     );
-    void this.persistSave(false);
+    void this.persistSave();
     this.emitSnapshot(true);
+  }
+
+  private resumeMoonFlight() {
+    this.moonFlightActive = true;
+    this.moonFlightTimer = 0;
+    this.setDialogue(
+      'NARRATOR',
+      'The Delta rocket blasts off with the Telescoping Spectrometer, scans the lunar regolith in a prism flash, and tosses back a spinning barrel of Helium-3!',
+    );
   }
 
   public startMoonFlight() {
@@ -1011,6 +1139,7 @@ export class GameEngine {
       'NARRATOR',
       'The Delta rocket blasts off with the Telescoping Spectrometer, scans the lunar regolith in a prism flash, and tosses back a spinning barrel of Helium-3!',
     );
+    void this.persistSave();
     this.emitSnapshot(true);
   }
 
@@ -1040,14 +1169,15 @@ export class GameEngine {
         text: 'Nice shout-out to the Moon mission, Sparky! Tap any item in your inventory anytime to read its full science entry.',
       },
     ]);
-    void this.persistSave(false);
+    void this.persistSave();
     this.emitSnapshot(true);
   }
 
-  public startTeleportSequence() {
+  public startTeleportSequence(targetScene: SceneId = 'DIM2_INTERIOR') {
     if (this.teleportStage !== 'none') return;
     this.isTransitioning = false;
     this.victoryShown = false;
+    this.pendingTeleportTarget = targetScene;
     this.teleportStage = 'interior_spin';
     this.teleportTimer = 0;
     this.teleportProgress = 0;
@@ -1055,8 +1185,13 @@ export class GameEngine {
     sfx.teslaArc(0.8);
     this.setDialogue(
       'DR_PETROV',
-      'Hold onto your purple tailgate, Sparky! The Regressive Reasoner is spinning faster — Lichtenberg coils climbing toward jump threshold!',
+      targetScene === 'DIM3_INTERIOR'
+        ? 'Helium-3 verified! Spinning the tardigrade coils for the Arcane Quantum Spire!'
+        : targetScene === 'PAPER_HUB'
+          ? 'Adrenochrome steady! No fear left — folding straight into the Paper Fairy Dimension!'
+          : 'Hold onto your purple tailgate, Sparky! The Regressive Reasoner is spinning faster — Lichtenberg coils climbing toward jump threshold!',
     );
+    void this.persistSave();
     this.emitSnapshot(true);
   }
 
@@ -1066,13 +1201,20 @@ export class GameEngine {
   }
 
   private finishTeleportToDim2() {
+    const dest = this.pendingTeleportTarget || 'DIM2_INTERIOR';
     this.teleportStage = 'none';
     this.teleportTimer = 0;
     this.teleportProgress = 0;
     this.snapFlash = 0;
-    this.puzzle.reactorIgnited = true;
-    this.puzzle.dimension2Reached = true;
-    this.loadScene('DIM2_INTERIOR', true);
+    if (dest === 'DIM2_INTERIOR') {
+      this.puzzle.reactorIgnited = true;
+      this.puzzle.dimension2Reached = true;
+    } else if (dest === 'DIM3_INTERIOR') {
+      this.puzzle.dimension3Reached = true;
+    } else if (dest === 'PAPER_HUB') {
+      this.puzzle.dimension4Reached = true;
+    }
+    this.loadScene(dest, true);
     this.emitSnapshot(true);
   }
 
@@ -1293,6 +1435,11 @@ export class GameEngine {
       }
 
       case 'impulse_coil_pickup': {
+        if (p.impulseCycles < 2) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Pulse the Electromagnet first until the springs sing in rhythm (2 cycles)!');
+          break;
+        }
         if (!this.collected.has('IMPULSE_COIL')) {
           this.collected.add('IMPULSE_COIL');
           sfx.pickup();
@@ -1379,6 +1526,11 @@ export class GameEngine {
       }
 
       case 'cryo_pickup': {
+        if (!p.cryoPerpendicular) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Fill the cryo tanks and tilt the gimbal 90° perpendicular to gravity first!');
+          break;
+        }
         if (!this.collected.has('CRYO_STABILIZER')) {
           this.collected.add('CRYO_STABILIZER');
           sfx.pickup();
@@ -1402,6 +1554,11 @@ export class GameEngine {
       }
 
       case 'wave_pickup': {
+        if (p.wavePulses < 2) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Tap the Wave Actuators twice to bring the traveling wave into full oscillation first!');
+          break;
+        }
         if (!this.collected.has('WAVE_STATOR')) {
           this.collected.add('WAVE_STATOR');
           sfx.pickup();
@@ -1585,7 +1742,22 @@ export class GameEngine {
         break;
       }
 
+      case 'plasma_charge_lever': {
+        sfx.laser();
+        p.plasmaCharged = true;
+        this.setDialogue(
+          'CAPTAIN_ZOG',
+          'Power manifold humming! Now that Fresh Plasma Cell on the pedestal is charged and unlocked!',
+        );
+        break;
+      }
+
       case 'plasma_cell_pickup': {
+        if (!p.plasmaCharged) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Pull the Plasma Charge Lever beside the pad first to energize this cell!');
+          break;
+        }
         if (!this.collected.has('PLASMA_CELL')) {
           this.collected.add('PLASMA_CELL');
           p.plasmaHarvested = true;
@@ -1597,6 +1769,18 @@ export class GameEngine {
           );
         }
         break;
+      }
+
+      case 'dim2_teleport_lever': {
+        if (!p.helium3Returned) {
+          sfx.tap();
+          this.setDialogue('WITCH', 'We still need the lunar Helium-3 barrel before jumping to Dimension 3!');
+          break;
+        }
+        this.honkBounce = 1.0;
+        this.headlightFlash = 1.0;
+        this.startTeleportSequence('DIM3_INTERIOR');
+        return;
       }
 
       case 'wormhole_knot': {
@@ -1638,10 +1822,354 @@ export class GameEngine {
         }
         break;
       }
+
+      // ---- Dimension 3: Arcane Quantum Spire ----
+      case 'petrov_dim3': {
+        sfx.tap();
+        this.setDialogue(
+          'DR_PETROV',
+          p.dim3Refueled
+            ? 'All four spire components are locked! Pull the gold lever on the right to enter the Paper Fairy Dimension!'
+            : 'We need Higgs Boson (Spider Vatican), Dark Energy (Anti-Timer Lab), Heavium-H₂O (Stability Island), and Adrenochrome (Reptilian Med).',
+        );
+        break;
+      }
+
+      case 'dim3_core': {
+        let installedNow = false;
+        if (this.collected.has('HIGGS_BOSON') && !p.higgsInstalled) {
+          p.higgsInstalled = true;
+          installedNow = true;
+          sfx.install();
+        }
+        if (this.collected.has('DARK_ENERGY') && !p.darkEnergyInstalled) {
+          p.darkEnergyInstalled = true;
+          installedNow = true;
+          sfx.install();
+        }
+        if (this.collected.has('HEAVIUM_H2O') && !p.heaviumInstalled) {
+          p.heaviumInstalled = true;
+          installedNow = true;
+          sfx.install();
+        }
+        if (this.collected.has('ADRENOCHROME') && !p.adrenochromeTaken) {
+          p.adrenochromeTaken = true;
+          installedNow = true;
+          sfx.install();
+        }
+        if (p.higgsInstalled && p.darkEnergyInstalled && p.heaviumInstalled && p.adrenochromeTaken) {
+          p.dim3Refueled = true;
+          sfx.celebrate();
+          this.setDialogue(
+            'DR_PETROV',
+            'Higgs, Dark Energy, Heavium-H₂O, and Adrenochrome steady! Pull the Jump Lever on the right to enter the Paper Fairy Dimension!',
+          );
+        } else if (installedNow) {
+          const left: string[] = [];
+          if (!p.higgsInstalled) left.push('Higgs Boson');
+          if (!p.darkEnergyInstalled) left.push('Dark Energy');
+          if (!p.heaviumInstalled) left.push('Heavium-H₂O');
+          if (!p.adrenochromeTaken) left.push('Adrenochrome');
+          this.setDialogue('DR_PETROV', `Installed! Still need: ${left.join(', ')}.`);
+        } else {
+          sfx.steam();
+          this.setDialogue('NARRATOR', 'Four glowing sockets await Higgs Boson, Dark Energy, Heavium-H₂O, and Adrenochrome.');
+        }
+        break;
+      }
+
+      case 'dim3_teleport_lever': {
+        if (!p.dim3Refueled) {
+          sfx.tap();
+          this.setDialogue('DR_PETROV', 'Install all four Dimension 3 components into the reactor first!');
+          break;
+        }
+        this.honkBounce = 1.0;
+        this.headlightFlash = 1.0;
+        this.startTeleportSequence('PAPER_HUB');
+        return;
+      }
+
+      case 'spider_queen': {
+        sfx.tap();
+        this.setDialogue(
+          'SPIDER_QUEEN',
+          'Spin the golden silk loom on the left to break the Higgs symmetry and unlock my boson flask!',
+        );
+        break;
+      }
+
+      case 'spider_loom': {
+        sfx.laser();
+        p.spiderWebSpun = true;
+        this.setDialogue('NARRATOR', 'Symmetry breaks in rose-gold light! The Higgs Boson Flask pedestal unlocks.');
+        break;
+      }
+
+      case 'higgs_pickup': {
+        if (!p.spiderWebSpun) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Spin the Higgs Silk Loom first to unlock the flask!');
+          break;
+        }
+        if (!this.collected.has('HIGGS_BOSON')) {
+          this.collected.add('HIGGS_BOSON');
+          sfx.pickup();
+          this.setDialogue('SPARKY', 'Got the Higgs Boson Flask (125.1 GeV)! Only mass can keep us grounded.');
+        }
+        break;
+      }
+
+      case 'implant_foam_lever': {
+        sfx.laser();
+        p.quantumFoamImplanted = true;
+        this.setDialogue('NARRATOR', 'Quantum foam ripples into the Automated Anti-Timer — Dark Energy Condenser unlocked!');
+        break;
+      }
+
+      case 'dark_energy_pickup': {
+        if (!p.quantumFoamImplanted) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Pull the Implant Quantum Foam lever on the left first!');
+          break;
+        }
+        if (!this.collected.has('DARK_ENERGY')) {
+          this.collected.add('DARK_ENERGY');
+          sfx.pickup();
+          this.setDialogue('SPARKY', 'Captured the Dark Energy Condenser! Vacuum pressure soaring.');
+        }
+        break;
+      }
+
+      case 'clear_mist_beacon': {
+        sfx.cryo();
+        p.mistCleared = true;
+        this.setDialogue('NARRATOR', 'The Mist of Coherence parts, revealing the golden Island of Stability and pressure boiler!');
+        break;
+      }
+
+      case 'superheat_water_lever': {
+        if (!p.mistCleared) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Part the Mist of Coherence with the beacon on the left first!');
+          break;
+        }
+        sfx.steam();
+        p.waterSuperheated = true;
+        this.setDialogue('NARRATOR', 'Superheated water roars past 647 K, locking magic-number heavium in stability!');
+        break;
+      }
+
+      case 'heavium_pickup': {
+        if (!(p.mistCleared && p.waterSuperheated)) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Part the mist and superheat the H₂O boiler first!');
+          break;
+        }
+        if (!this.collected.has('HEAVIUM_H2O')) {
+          this.collected.add('HEAVIUM_H2O');
+          sfx.pickup();
+          this.setDialogue('SPARKY', 'Got the Heavium-H₂O Ampoule! Magic numbers sealed safely.');
+        }
+        break;
+      }
+
+      case 'deliver_helium3_med': {
+        if (!this.collected.has('HELIUM_3')) {
+          sfx.tap();
+          this.setDialogue('REPTILE_DOC', 'We need lunar Helium-3 from Dimension 2 to cool our dilution fridge near 0 K!');
+          break;
+        }
+        sfx.install();
+        p.helium3DeliveredMed = true;
+        this.setDialogue(
+          'REPTILE_DOC',
+          'Cryo vault unsealed! Now pull the 0 K Slicer Lever so our elder’s third-eye peep-hole can be memory-sliced cleanly.',
+        );
+        break;
+      }
+
+      case 'cryo_slice_lever': {
+        if (!p.helium3DeliveredMed) {
+          sfx.tap();
+          this.setDialogue('REPTILE_DOC', 'Deliver Helium-3 to the cryo bulkhead door first!');
+          break;
+        }
+        sfx.cryo();
+        p.cryoSliceDone = true;
+        this.setDialogue(
+          'REPTILE_DOC',
+          'Precision slice complete near absolute zero! Take your synthesized Adrenochrome from the pedestal on the right.',
+        );
+        break;
+      }
+
+      case 'adrenochrome_pickup': {
+        if (!p.cryoSliceDone) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Complete the Helium-3 cryo slice procedure first!');
+          break;
+        }
+        if (!this.collected.has('ADRENOCHROME')) {
+          this.collected.add('ADRENOCHROME');
+          sfx.pickup();
+          this.setDialogue('SPARKY', 'Synthesized Adrenochrome secured! Zero jump-jitters ahead.');
+        }
+        break;
+      }
+
+      // ---- Dimension 4: Paper Fairy Dimension & Dimension 5: Wetware Aeons ----
+      case 'fairy_queen': {
+        sfx.tap();
+        this.setDialogue(
+          'FAIRY_QUEEN',
+          p.paperInverted
+            ? 'The origami plane turned inside out! Drive straight north into the Wetware Aeon Conservatory!'
+            : 'Build the 3D Context Simulator on the left and wake the Titans on the right so our paper world can bloom inside out!',
+        );
+        break;
+      }
+
+      case 'babylon_candle': {
+        sfx.laser();
+        p.babylonCandleLit = true;
+        this.setDialogue('SPARKY', 'Babylon Candle lit! Now tap the Crystalline Eye bench to grow optical memory!');
+        break;
+      }
+
+      case 'crystal_eye_bench': {
+        if (!p.babylonCandleLit) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Light the Babylon Candle on the left first!');
+          break;
+        }
+        sfx.install();
+        p.crystalEyeBuilt = true;
+        this.setDialogue('NARRATOR', 'Crystalline eyes shimmer! Now scatter Smart Dust onto the flat 2D reptilian ship!');
+        break;
+      }
+
+      case 'smart_dust_emitter': {
+        if (!p.crystalEyeBuilt) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Build the Crystalline Eyes first!');
+          break;
+        }
+        sfx.celebrate();
+        p.smartDustScattered = true;
+        this.setDialogue(
+          'NARRATOR',
+          'Smart dust motes fire interrupt signals — the flat 2D reptilian ship inflates into full 3D! Eye Matrix unlocked!',
+        );
+        break;
+      }
+
+      case 'smart_dust_pickup': {
+        if (!p.smartDustScattered) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Light the candle, build the eyes, and scatter smart dust first!');
+          break;
+        }
+        if (!this.collected.has('SMART_DUST_EYE')) {
+          this.collected.add('SMART_DUST_EYE');
+          sfx.pickup();
+          this.setDialogue('SPARKY', 'Got the Smart-Dust Eye Matrix! Context turned 2D right into 3D.');
+        }
+        break;
+      }
+
+      case 'wake_titans': {
+        sfx.teslaArc(0.8);
+        p.titansAwakened = true;
+        this.setDialogue(
+          'TITAN',
+          'We awaken to speak with the single electron! Align Observation, Logos, and Velocity in order.',
+        );
+        break;
+      }
+
+      case 'pillar_observation':
+      case 'pillar_logos':
+      case 'pillar_velocity': {
+        if (!p.titansAwakened) {
+          sfx.tap();
+          this.setDialogue('TITAN', 'Awaken the Forge Titans first!');
+          break;
+        }
+        const needed =
+          hotspotId === 'pillar_observation' ? 0 : hotspotId === 'pillar_logos' ? 1 : 2;
+        if (p.fourierPillarsAligned === needed) {
+          sfx.laser();
+          p.fourierPillarsAligned++;
+          this.setDialogue(
+            'NARRATOR',
+            p.fourierPillarsAligned >= 3
+              ? 'Observation, Logos, and Velocity lock into a perfect Fourier harmonic! Loose wormholes tied off — Second Electron Core unlocked!'
+              : `Fourier harmonic ${p.fourierPillarsAligned}/3 locked!`,
+          );
+        } else if (p.fourierPillarsAligned > needed) {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'That harmonic pillar is already singing in phase.');
+        } else {
+          sfx.tap();
+          this.setDialogue('TITAN', 'Align the pillars in order: Observation, then Logos, then Velocity.');
+        }
+        break;
+      }
+
+      case 'second_electron_pickup': {
+        if (p.fourierPillarsAligned < 3) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Align Observation, Logos, and Velocity first!');
+          break;
+        }
+        if (!this.collected.has('SECOND_ELECTRON')) {
+          this.collected.add('SECOND_ELECTRON');
+          p.paperInverted = true;
+          sfx.celebrate();
+          this.setDialogue(
+            'FAIRY_QUEEN',
+            'Second Electron Core forged — the Paper Dimension just turned INSIDE OUT! Head north from Paper Hub into the Wetware Aeon Conservatory!',
+          );
+        }
+        break;
+      }
+
+      case 'build_wetware_lever': {
+        sfx.celebrate();
+        p.wetwareBuilt = true;
+        this.setDialogue(
+          'NARRATOR',
+          'The living biological B-Tree of Aeons blooms across the sunlit glass conservatory! Claim the Aeon B-Tree crystal!',
+        );
+        break;
+      }
+
+      case 'aeon_btree_pickup': {
+        if (!p.wetwareBuilt) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Pull the Grow Wetware B-Tree lever on the left first!');
+          break;
+        }
+        if (!this.collected.has('AEON_BTREE')) {
+          this.collected.add('AEON_BTREE');
+          this.victoryFinaleShown = true;
+          this.victoryConfettiTimer = 8;
+          this.honkBounce = 1.0;
+          this.headlightFlash = 1.0;
+          sfx.pickup();
+          sfx.celebrate();
+          this.setDialogue(
+            'FAIRY_QUEEN',
+            'Living memories bloom forever across every balanced branch! You completed Sparky’s entire interdimensional journey!',
+          );
+        }
+        break;
+      }
     }
 
     if (this.currentSceneId !== 'ZPE_TELEPORT_OUT') {
-      void this.persistSave(false);
+      void this.persistSave();
     }
     this.emitSnapshot(true);
   }
@@ -1726,6 +2254,7 @@ export class GameEngine {
           visible: pt.visible,
           accent: h.accent,
           completed: h.isCompleted ? h.isCompleted(this.puzzle, this.collected) : false,
+          locked: h.isLocked ? h.isLocked(this.puzzle, this.collected) : false,
         });
       });
     }
@@ -1748,13 +2277,13 @@ export class GameEngine {
       webglError: this.webglError,
       victoryShown: this.victoryShown,
       victoryDim2Shown: this.victoryDim2Shown,
+      victoryFinaleShown: this.victoryFinaleShown,
       witchPopupOpen: this.witchPopupOpen,
       moonFlightActive: this.moonFlightActive,
       teleportStage: this.teleportStage,
       snapFlash: this.snapFlash,
       hasSave: this.hasSave,
       lastSavedAt: this.lastSavedAt,
-      saveNotice: this.saveNotice,
       projectedArrows,
       projectedHotspots,
     });

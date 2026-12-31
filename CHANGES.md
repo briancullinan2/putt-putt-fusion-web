@@ -74,7 +74,11 @@ In GitHub, open **Settings → Pages**, choose **Deploy from a branch**, and sel
 | HUD Framing | Fixed top/bottom bars over 2D canvas | Full-viewport 3D canvas with road extending beneath HUD + **collapsible bottom inventory dock** (`H` shortcut / chevron toggle) |
 | Zero-Point Lore & Jump | Single-dimension reactor repair | 1-to-1 swap with the next dimension over (they send energy, we send massive info to parse; net zero because the dimension 2 levels up foots the bill). Pulling the lever triggers a multi-stage Lichtenberg/Tesla teleport cinematic (`ZPE_TELEPORT_OUT`) ending in a SNAP flash leaving a depressed couch-like footprint and spidery scar in faded grass. |
 | Act II (Dimension 2) | Not present | `src/game/scenes_dim2.ts` adds **New Bedrock** (`DIM2_INTERIOR`, `DIM2_EXTERIOR`, `DIM2_FORK`, `ARCHIVE_QUARRY`, `FUSION_LAUNCHPAD`, `CHRONO_OBSERVATORY`) — Jetsons × Flintstones retro-stone town styled with uploaded concept art (Nested Universe codec rings, mechanical pyramid Delta rocket + accretion ring, geodesic galaxy dome, neural eye orb, glowing ice memory cubes). |
-| Save Persistence | None | `src/game/storage.ts` auto-saves to **IndexedDB** with automatic **`localStorage`** fallback, plus manual **Save** button and **Continue Adventure** on the title screen. |
+| Save Persistence | None | `src/game/storage.ts` silently auto-saves at every scene, dialogue, popup, and puzzle step to **IndexedDB** with automatic **`localStorage`** fallback, paired with **Continue Adventure** on the title screen (no manual Save button cluttering the toolbar). |
+| Universal Charge Locks & Mechanical Props | Pickups clickable immediately | Every pickup item across all dimensions now sits on an animated `createPickupPedestal` that stays amber-locked until its scene charging/oscillation/unknotting action completes. Doors use `createDetailedVaultDoor` (bulkhead wheels, hydraulic hinges, status bar) and levers use `createDetailedLever` (`OFF / PULL / ON` gauge, beacon lamp, knurled T-bar grip). |
+| Knot Lobby (`CHRONO_OBSERVATORY`) | Dark dome | Rebuilt as a sunlit Corning-style **Glass Informatics Tree Lobby** using generated and uploaded atrium artwork. |
+| Act III (Dimension 3: Arcane Quantum Spire) | Not present | `src/game/scenes_dim3.ts` adds `DIM3_INTERIOR`, `DIM3_FORK`, `SPIDER_VATICAN` (Higgs Boson), `QUANTUM_TIMELAB` (Quantum Foam / Dark Energy), `STABILITY_ISLAND` (Mist of Coherence / Heavium-H₂O), and `REPTILIAN_MED` (deliver He-3 → 0 K third-eye slice → Adrenochrome). |
+| Acts IV–V (Paper Fairy & Wetware Aeons) | Not present | `src/game/scenes_dim4.ts` adds `PAPER_HUB`, `CONTEXT_SIM_LAB` (Babylon Candle, Crystalline Eyes, Smart Dust popping 2D ship to 3D), `TITAN_ELECTRON_FORGE` (Observation/Logos/Velocity Fourier pillars & Single-Electron Core), and `AEON_WETWARE_CORE` (inside-out biological B-Tree of Aeons finale). |
 
 ## 4. Verification Checklist for Android Update
 
@@ -84,7 +88,5 @@ In GitHub, open **Settings → Pages**, choose **Deploy from a branch**, and sel
 - [ ] Verify WebGL2 renders the concrete tardigrade steam puffs at 60fps on device.
 - [ ] Verify touch taps on the tardigrade trigger the 2.5D drive-in and enter `ZPE_INTERIOR`.
 - [ ] Verify directional arrow popups remain visible on mobile without hover.
-- [ ] Verify hardware Back button closes Map/Guide modals and both Victory banners via `window.__sparkyHandleBack()`.
-- [ ] Verify the multi-stage teleportation sequence (`Skip Sequence` + white flash) transitions cleanly into `DIM2_INTERIOR`.
-
-
+- [ ] Verify hardware Back button closes Map/Guide modals, Wiki modal, Witch popup, and all three Victory banners via `window.__sparkyHandleBack()`.
+- [ ] Verify the multi-stage teleportation sequence (`Skip Sequence` + white flash) transitions cleanly into `DIM2_INTERIOR`, `DIM3_INTERIOR`, and `PAPER_HUB`.

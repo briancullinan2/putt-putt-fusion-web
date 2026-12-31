@@ -11,6 +11,8 @@ export interface SaveData {
   puzzle: PuzzleFlags;
   soundEnabled: boolean;
   dialogue: DialogueEntry;
+  dialogueQueue?: DialogueEntry[];
+  witchPopupOpen?: boolean;
 }
 
 const DB_NAME = 'putt_putt_fusion_db';

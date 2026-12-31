@@ -15,6 +15,9 @@ import {
   addSciFiConsolePillar,
   addStreetLamp,
   addWardenclyffeTower,
+  createDetailedLever,
+  createDetailedVaultDoor,
+  createPickupPedestal,
 } from './scenery';
 import type { TextureBundle } from './textures';
 
@@ -462,6 +465,9 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
 
   const reactorHit = makeHitProxy(5.0, 6.2, 4.0, 0, 3.4, -4.2, root);
   const petrovHit = makeHitProxy(2.2, 3.4, 2.2, 5.4, 1.7, -2.0, root);
+  // Detailed Jump Lever unlocked once Helium-3 is retrieved from the Moon!
+  const jumpLever = createDetailedLever(root, textures, -7.2, -1.6, { accentHex: 0xffe082, rotY: 0.42, scale: 1.0 });
+  const jumpLeverHit = makeHitProxy(2.2, 3.4, 2.2, -7.2, 1.8, -1.6, root);
 
   // Sci-fi telemetry pillars, braided glowing conduits, crystalline wormhole side plate & ambient dust
   const wormholeTex = textures.loadArtTexture('./assets/aistudio/1797435672050_7c371a56.jpg');
@@ -524,11 +530,20 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
         accent: '#CE93D8',
         isCompleted: (p) => p.orionSynced,
       },
+      {
+        id: 'dim2_teleport_lever',
+        label: 'Pull Teleport Lever (Dim 3)',
+        anchor: new THREE.Vector3(-7.2, 3.5, -1.6),
+        hitObject: jumpLeverHit,
+        accent: '#FFE082',
+        isVisible: (p) => p.helium3Returned && !p.dimension3Reached,
+      },
     ],
     update: (dt, elapsed, state) => {
       const p = state.puzzle;
       petrov.waveArm.rotation.z = -2.35 + Math.sin(elapsed * 3.4) * 0.25;
       storageCrate.visible = p.storageInstalledDim2;
+      jumpLever.update(dt, p.dimension3Reached, p.helium3Returned, elapsed);
       if (p.plasmaInstalledDim2) {
         plasmaTankMat.color.setHex(0x4fc3f7);
         plasmaTankMat.emissiveIntensity = 1.0 + Math.sin(elapsed * 4) * 0.25;
@@ -857,31 +872,27 @@ function buildArchiveQuarry(textures: TextureBundle): BuiltScene {
   vault.castShadow = true;
   root.add(vault);
 
-  const door = new THREE.Mesh(
-    new THREE.BoxGeometry(5.6, 4.8, 0.4),
-    new THREE.MeshStandardMaterial({ color: 0x4ecdc4, roughness: 0.25, metalness: 0.45 }),
-  );
-  door.position.set(0, 2.4, -4.1);
-  root.add(door);
+  // Unmistakable Heavy Sliding Sandstone/Steel Vault Door!
+  const vaultDoor = createDetailedVaultDoor(root, textures, 0, -4.1, 5.8, 5.0, 0x4ecdc4);
 
-  // Archive release lever
-  const leverStand = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.0, 0.9), chromeMat);
-  leverStand.position.set(-5.2, 1.0, -2.5);
-  root.add(leverStand);
-  const leverKnob = new THREE.Mesh(
-    new THREE.SphereGeometry(0.28, 10, 10),
-    new THREE.MeshStandardMaterial({ color: 0xffab91, emissive: 0xff7043, emissiveIntensity: 0.6 }),
-  );
-  leverKnob.position.set(-5.2, 2.4, -2.5);
-  root.add(leverKnob);
+  // Unmistakable Industrial Throw Lever (OFF/PULL/ON dial + T-handle)
+  const leverRig = createDetailedLever(root, textures, -5.2, -2.5, { accentHex: 0xffab91, rotY: 0.25 });
 
-  // Collectible Ceramic Storage Unit
+  // Collectible Ceramic Storage Unit inside charge-locked containment pedestal
+  const storagePed = createPickupPedestal(root, textures, 0, -1.8, 0xffab91, 0.95);
   const crate = new THREE.Mesh(
-    new THREE.BoxGeometry(1.8, 1.5, 1.4),
-    new THREE.MeshStandardMaterial({ color: 0xffab91, emissive: 0xd84315, emissiveIntensity: 0.28, roughness: 0.45 }),
+    new THREE.BoxGeometry(1.7, 1.35, 1.3),
+    new THREE.MeshStandardMaterial({
+      map: textures.circuitMetalMap,
+      color: 0xffab91,
+      emissive: 0xd84315,
+      emissiveIntensity: 0.3,
+      roughness: 0.42,
+    }),
   );
-  crate.position.set(0, 2.0, -3.5);
+  crate.position.set(0, 1.85, -3.5);
   root.add(crate);
+  void chromeMat;
 
   addAlienPalm(root, -10.5, 1.0, 1.15);
   addAlienPalm(root, 10.5, -1.0, 1.25);
@@ -942,20 +953,23 @@ function buildArchiveQuarry(textures: TextureBundle): BuiltScene {
       {
         id: 'ceramic_storage_pickup',
         label: 'Ceramic Storage Unit',
-        anchor: new THREE.Vector3(0, 3.5, -2.0),
+        anchor: new THREE.Vector3(0, 3.5, -1.8),
         hitObject: crateHit,
         accent: '#FFAB91',
         isVisible: (_p, c) => !c.has('CERAMIC_STORAGE'),
+        isLocked: (p) => !p.archiveUnlocked,
       },
     ],
     update: (dt, elapsed, state) => {
-      const targetDoorX = state.puzzle.archiveUnlocked ? 4.4 : 0;
-      door.position.x = THREE.MathUtils.damp(door.position.x, targetDoorX, 4, dt);
+      vaultDoor.update(dt, state.puzzle.archiveUnlocked, elapsed);
+      leverRig.update(dt, state.puzzle.archiveUnlocked, !state.puzzle.archiveUnlocked, elapsed);
       const has = state.collected.has('CERAMIC_STORAGE');
+      storagePed.update(state.puzzle.archiveUnlocked, has, elapsed);
       crate.visible = !has;
       if (!has) {
-        crate.position.z = THREE.MathUtils.damp(crate.position.z, state.puzzle.archiveUnlocked ? -1.8 : -4.4, 4, dt);
-        crate.rotation.y = elapsed * (state.puzzle.archiveUnlocked ? 0.9 : 0);
+        crate.position.z = THREE.MathUtils.damp(crate.position.z, state.puzzle.archiveUnlocked ? -1.8 : -4.8, 4, dt);
+        crate.position.y = (state.puzzle.archiveUnlocked ? 2.05 : 1.7) + Math.sin(elapsed * 2.8) * (state.puzzle.archiveUnlocked ? 0.16 : 0.04);
+        crate.rotation.y = elapsed * (state.puzzle.archiveUnlocked ? 1.4 : 0);
       }
     },
     dispose: () => disposeGroup(root),
@@ -1059,12 +1073,19 @@ function buildFusionLaunchpad(textures: TextureBundle): BuiltScene {
   root.add(rocket);
   void chromeMat;
 
-  // Plasma Harvester Coil & Collectible Plasma Cell
-  const coil = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.8, 0.95, 2.8, 16),
-    new THREE.MeshStandardMaterial({ color: 0x4fc3f7, emissive: 0x00b0ff, emissiveIntensity: 0.85 }),
-  );
-  coil.position.set(5.4, 1.4, -1.5);
+  // Plasma Harvester Lever + Charge-locked Plasma Cell pedestal!
+  const plasmaLever = createDetailedLever(root, textures, 7.6, -3.2, { accentHex: 0x4fc3f7, rotY: -0.35, scale: 0.92 });
+  const plasmaLeverHit = makeHitProxy(2.2, 3.2, 2.2, 7.6, 1.6, -3.2, root);
+  const plasmaPed = createPickupPedestal(root, textures, 5.4, -1.5, 0x4fc3f7, 1.05);
+  const coilMat = new THREE.MeshStandardMaterial({
+    color: 0x4fc3f7,
+    emissive: 0x00b0ff,
+    emissiveIntensity: 0.35,
+    roughness: 0.22,
+    metalness: 0.3,
+  });
+  const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 1.75, 16), coilMat);
+  coil.position.set(5.4, 2.0, -1.5);
   root.add(coil);
 
   // Foreman Rubble (friendly local engineer)
@@ -1147,20 +1168,33 @@ function buildFusionLaunchpad(textures: TextureBundle): BuiltScene {
         isCompleted: (p) => p.helium3Returned,
       },
       {
+        id: 'plasma_charge_lever',
+        label: 'Charge Plasma Cell',
+        anchor: new THREE.Vector3(7.6, 3.4, -3.2),
+        hitObject: plasmaLeverHit,
+        accent: '#64FFDA',
+        isCompleted: (p) => p.plasmaCharged,
+      },
+      {
         id: 'plasma_cell_pickup',
         label: 'Fresh Plasma Cell',
         anchor: new THREE.Vector3(5.4, 3.5, -1.5),
         hitObject: coilHit,
         accent: '#4FC3F7',
         isVisible: (_p, c) => !c.has('PLASMA_CELL'),
+        isLocked: (p) => !p.plasmaCharged,
       },
     ],
     update: (dt, elapsed, state) => {
       foreman.waveArm.rotation.z = -2.35 + Math.sin(elapsed * 3.0) * 0.25;
+      plasmaLever.update(dt, state.puzzle.plasmaCharged, !state.puzzle.plasmaCharged, elapsed);
       const has = state.collected.has('PLASMA_CELL');
+      plasmaPed.update(state.puzzle.plasmaCharged, has, elapsed);
       coil.visible = !has;
       if (!has) {
-        coil.position.y = 1.6 + Math.sin(elapsed * 3.1) * 0.14;
+        coilMat.emissiveIntensity = state.puzzle.plasmaCharged ? 1.25 + Math.sin(elapsed * 6) * 0.3 : 0.18;
+        coil.rotation.y = elapsed * (state.puzzle.plasmaCharged ? 2.2 : 0.2);
+        coil.position.y = (state.puzzle.plasmaCharged ? 2.3 : 1.75) + Math.sin(elapsed * 3.1) * (state.puzzle.plasmaCharged ? 0.18 : 0.04);
       }
       accretionRing.rotation.z = elapsed * 0.22;
       accretionRingInner.rotation.z = -elapsed * 0.35;
@@ -1182,38 +1216,63 @@ function buildFusionLaunchpad(textures: TextureBundle): BuiltScene {
 // ===========================================================================
 function buildChronoObservatory(textures: TextureBundle): BuiltScene {
   const root = new THREE.Group();
+  // Bright sunlit Corning-Day-of-Glass style polished terrazzo floor!
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(34, 34),
-    new THREE.MeshStandardMaterial({ map: textures.labFloorMap, color: 0x8e80a8, roughness: 0.65 }),
+    new THREE.PlaneGeometry(40, 40),
+    new THREE.MeshStandardMaterial({ color: 0xe6eff5, roughness: 0.16, metalness: 0.12 }),
   );
   floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
   root.add(floor);
 
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(16, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: 0x222638, side: THREE.BackSide, roughness: 0.55, wireframe: false }),
-  );
-  dome.position.set(0, -0.5, -2.5);
-  root.add(dome);
+  // Subtle floor grid inlays for lobby depth
+  const gridMat = new THREE.MeshBasicMaterial({ color: 0x9ec5de, transparent: true, opacity: 0.28, wireframe: true });
+  const gridOverlay = new THREE.Mesh(new THREE.PlaneGeometry(34, 34, 10, 10), gridMat);
+  gridOverlay.rotation.x = -Math.PI / 2;
+  gridOverlay.position.y = 0.02;
+  root.add(gridOverlay);
 
-  // Geodesic glass viewport dome ribs + swirling spiral galaxy window (uploaded observatory art!)
-  const obsArtTex = textures.loadArtTexture('./assets/aistudio/1797203143533_fc59340c.jpg', 0.0, 0.38);
-  const galaxyWindow = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, 13.5),
-    new THREE.MeshBasicMaterial({ map: obsArtTex }),
+  // Generated Corning Day of Glass style Informatics Tree Lobby backdrop!
+  const lobbyTex = textures.loadArtTexture('./assets/aistudio/informatics_glass_lobby.jpg');
+  const lobbyWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 19),
+    new THREE.MeshBasicMaterial({ map: lobbyTex }),
   );
-  galaxyWindow.position.set(0, 6.2, -11.5);
-  root.add(galaxyWindow);
+  lobbyWall.position.set(0, 8.6, -12.8);
+  root.add(lobbyWall);
 
-  // Cathedral neural-eye chamber reference side panel
-  const chamberTex = textures.loadArtTexture('./assets/aistudio/1797307725337_e49dc171.jpg');
-  const chamberPanel = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.8, 3.8),
-    new THREE.MeshBasicMaterial({ map: chamberTex }),
+  // Left angled display: uploaded sunlit glass atrium informatics tree
+  const atriumTex = textures.loadArtTexture('./assets/aistudio/watermarked_img_12249562814931476-350888e78508a21c_c2775a25.jpg');
+  const leftFrame = new THREE.Mesh(
+    new THREE.PlaneGeometry(9.6, 5.4),
+    new THREE.MeshBasicMaterial({ map: atriumTex }),
   );
-  chamberPanel.position.set(-7.6, 3.4, -6.2);
-  chamberPanel.rotation.y = 0.52;
-  root.add(chamberPanel);
+  leftFrame.position.set(-10.2, 4.4, -7.2);
+  leftFrame.rotation.y = 0.58;
+  root.add(leftFrame);
+
+  // Sweeping luminous glass balustrade skywalk arc flanking the lobby!
+  const glassRailMat = new THREE.MeshPhysicalMaterial({
+    color: 0xcff4ff,
+    transparent: true,
+    opacity: 0.42,
+    roughness: 0.08,
+    metalness: 0.15,
+  });
+  const skyRail = new THREE.Mesh(new THREE.TorusGeometry(10.5, 0.22, 10, 40, Math.PI), glassRailMat);
+  skyRail.rotation.x = Math.PI / 2;
+  skyRail.position.set(0, 3.8, -3.5);
+  root.add(skyRail);
+
+  // Architectural white-glass lobby columns
+  [-8.5, 8.5].forEach((cx) => {
+    const col = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.55, 11.5, 14),
+      new THREE.MeshStandardMaterial({ color: 0xf4f8fc, roughness: 0.22, metalness: 0.2 }),
+    );
+    col.position.set(cx, 5.75, -2.5);
+    root.add(col);
+  });
 
   // Floating Orion Wormhole Knot: Neural optical orb wrapped in geodesic lattice & ribbon rings!
   const knotGroup = new THREE.Group();
@@ -1271,13 +1330,8 @@ function buildChronoObservatory(textures: TextureBundle): BuiltScene {
     root.add(glyph);
   });
 
-  // Collectible Arrow of Time Module hovering on front pedestal
-  const ped = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.95, 1.15, 1.4, 14),
-    new THREE.MeshStandardMaterial({ color: 0x455366, roughness: 0.32, metalness: 0.8 }),
-  );
-  ped.position.set(5.4, 0.7, -0.8);
-  root.add(ped);
+  // Collectible Arrow of Time Module inside charge-locked containment pedestal
+  const aotPed = createPickupPedestal(root, textures, 5.4, -0.8, 0xce93d8, 1.25);
 
   const aot = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.72, 0),
@@ -1289,40 +1343,40 @@ function buildChronoObservatory(textures: TextureBundle): BuiltScene {
   const knotHit = makeHitProxy(5.8, 5.2, 5.0, 0, 4.2, -3.5, root);
   const aotHit = makeHitProxy(2.4, 2.8, 2.4, 5.4, 2.0, -0.8, root);
 
-  // Crystalline wormhole star tunnel right panel, glowing floor ring & floating stardust
-  const obsStarTex = textures.loadArtTexture('./assets/aistudio/1797435672050_7c371a56.jpg');
+  // Right angled display: Luminous Informatics Network Tree (uploaded art!)
+  const netTreeTex = textures.loadArtTexture('./assets/aistudio/5ORmG3f9ZidSXLi8cCPUgo9vAetBVyIVu-10957d2e1ab0d858_73a911f9.jpg');
   const starPanel = new THREE.Mesh(
-    new THREE.PlaneGeometry(7.2, 4.2),
-    new THREE.MeshBasicMaterial({ map: obsStarTex }),
+    new THREE.PlaneGeometry(9.6, 5.4),
+    new THREE.MeshBasicMaterial({ map: netTreeTex }),
   );
-  starPanel.position.set(7.6, 3.6, -6.2);
-  starPanel.rotation.y = -0.52;
+  starPanel.position.set(10.2, 4.4, -7.2);
+  starPanel.rotation.y = -0.58;
   root.add(starPanel);
   const floorHalo = new THREE.Mesh(
     new THREE.RingGeometry(4.2, 4.65, 36),
-    new THREE.MeshBasicMaterial({ color: 0xce93d8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 }),
+    new THREE.MeshBasicMaterial({ color: 0x4fc3f7, side: THREE.DoubleSide, transparent: true, opacity: 0.45 }),
   );
   floorHalo.rotation.x = -Math.PI / 2;
   floorHalo.position.set(0, 0.04, -3.5);
   root.add(floorHalo);
-  addSciFiConsolePillar(root, textures, -8.2, -1.8, 0.55, 0x80f0ff);
-  addAmbientDust(root, 68, 0xce93d8, 22, 9);
+  addSciFiConsolePillar(root, textures, -8.2, -1.8, 0.55, 0x4fc3f7);
+  addAmbientDust(root, 64, 0x80f0ff, 22, 9);
 
   return {
     id: 'CHRONO_OBSERVATORY',
     root,
-    skyColor: 0x1c1630,
-    fogColor: 0x1c1630,
-    fogNear: 18,
-    fogFar: 46,
-    hemiSky: 0xd0aaff,
-    hemiGround: 0x261d36,
-    hemiIntensity: 1.0,
-    keyColor: 0xffe4ff,
-    keyIntensity: 1.75,
-    keyPos: new THREE.Vector3(-8, 14, 10),
+    skyColor: 0xd4eaf7,
+    fogColor: 0xdcecf5,
+    fogNear: 24,
+    fogFar: 64,
+    hemiSky: 0xffffff,
+    hemiGround: 0xa8c5d9,
+    hemiIntensity: 1.25,
+    keyColor: 0xfff8e6,
+    keyIntensity: 2.05,
+    keyPos: new THREE.Vector3(-8, 18, 14),
     cameraPos: new THREE.Vector3(0, 6.2, 19.6),
-    cameraLookAt: new THREE.Vector3(0, 1.5, -3.2),
+    cameraLookAt: new THREE.Vector3(0, 1.8, -3.2),
     carSpawn: new THREE.Vector3(-1.2, 0, 2.2),
     carSpawnYaw: 2.95,
     carBaseScale: 0.9,
@@ -1353,6 +1407,7 @@ function buildChronoObservatory(textures: TextureBundle): BuiltScene {
         hitObject: aotHit,
         accent: '#CE93D8',
         isVisible: (_p, c) => !c.has('ARROW_OF_TIME'),
+        isLocked: (p) => p.knotUntangleSteps < 2,
       },
     ],
     update: (dt, elapsed, state) => {
@@ -1367,10 +1422,11 @@ function buildChronoObservatory(textures: TextureBundle): BuiltScene {
       knot.scale.set(scaleX, 1, 1);
 
       const has = state.collected.has('ARROW_OF_TIME');
+      aotPed.update(done, has, elapsed);
       aot.visible = !has;
       if (!has) {
-        aot.rotation.y = elapsed * 1.8;
-        aot.position.y = (done ? 2.65 : 2.1) + Math.sin(elapsed * 3) * 0.14;
+        aot.rotation.y = elapsed * (done ? 2.6 : 0.3);
+        aot.position.y = (done ? 2.65 : 2.05) + Math.sin(elapsed * 3) * (done ? 0.2 : 0.04);
       }
     },
     dispose: () => disposeGroup(root),
