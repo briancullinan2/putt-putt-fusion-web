@@ -2,6 +2,7 @@ export type SceneId =
   | 'ZPE_EXTERIOR'
   | 'ZPE_INTERIOR'
   | 'ZPE_TELEPORT_OUT'
+  | 'DIM1_CAUSEWAY'
   | 'TOWN_FORK'
   | 'CERAMIC_FOUNDRY'
   | 'GARAGE'
@@ -10,29 +11,37 @@ export type SceneId =
   | 'WAVE_TRACK'
   | 'DIM2_INTERIOR'
   | 'DIM2_EXTERIOR'
+  | 'DIM2_SPEEDWAY'
   | 'DIM2_FORK'
   | 'ARCHIVE_QUARRY'
   | 'FUSION_LAUNCHPAD'
   | 'CHRONO_OBSERVATORY'
   // Dimension 3: Arcane Quantum Spire
   | 'DIM3_INTERIOR'
+  | 'DIM3_EXTERIOR'
+  | 'DIM3_T_ROAD'
   | 'DIM3_FORK'
   | 'SPIDER_VATICAN'
   | 'QUANTUM_TIMELAB'
   | 'STABILITY_ISLAND'
   | 'REPTILIAN_MED'
-  // Dimension 4: Paper Fairy Dimension & Fair Merge
+  // Dimension 4: Paper Fairy Dimension & Fair Merge (5-Way Hub + Sparkly Lab Path)
   | 'PAPER_HUB'
+  | 'DIM4_EXTERIOR'
   | 'CONTEXT_SIM_LAB'
   | 'TITAN_ELECTRON_FORGE'
   | 'AEON_WETWARE_CORE'
   // Dimension 5: Cute Event Horizon & Tardigrade Lab Restored
   | 'DIM5_LAB'
+  | 'DIM5_EXTERIOR'
+  | 'DIM5_T_ROAD'
   | 'EVENT_HORIZON_SHIP'
   | 'GREYS_OBSERVATORY'
   | 'SPAGHETTI_VORTEX'
   // Dimension 6: Zero-Point Time Machine (Shifting Epochs)
   | 'DIM6_TIME_LAB'
+  | 'DIM6_EXTERIOR'
+  | 'DIM6_EPOCH_ROAD'
   | 'VAMPIRE_CRYPT'
   | 'ANDROID_RAMEN_CITY'
   | 'ANTIKYTHERA_TEMPLE';
@@ -81,7 +90,13 @@ export type SpeakerId =
   | 'CAPTAIN_EVENT'
   | 'GREY_ALIEN'
   | 'VAMPIRE'
-  | 'ANDROID_CHEF';
+  | 'ANDROID_CHEF'
+  | 'PROF_VOLT'
+  | 'BAMM_BOT'
+  | 'BROTHER_WEAVER'
+  | 'ORIGAMI_OWL'
+  | 'EMBERLING'
+  | 'CHRONOS_OWL';
 
 export type ArrowDirection = 'left' | 'right' | 'up' | 'down' | 'up-left' | 'up-right' | 'enter';
 
@@ -218,6 +233,13 @@ export interface PuzzleFlags {
   timeNoodleCollected: boolean;
   timeAntikytheraCollected: boolean;
   timeMachineBuilt: boolean;
+  // Interactive Roadside Corridor Mini-Puzzles (Dimensions 1–6)
+  causewaySignalTuned: boolean;
+  speedwayArchLit: boolean;
+  troadPrismAligned: boolean;
+  paperBridgeChimes: boolean;
+  infernoBeaconLit: boolean;
+  epochDialSynced: boolean;
 }
 
 export type TeleportStage = 'none' | 'interior_spin' | 'exterior_arc' | 'snapped' | 'arrived';

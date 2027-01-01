@@ -5,6 +5,7 @@ import {
   type ScientistRig,
 } from './characters';
 import {
+  addGroundLawn,
   buildConcreteTardigrade,
   disposeGroup,
   makeHitProxy,
@@ -12,8 +13,14 @@ import {
 } from './scenes';
 import {
   addAmbientDust,
+  addColorfulRoadRibbon,
   addFloorConduit,
+  addPanoramicBackdrop,
+  addRoadStrip,
   addSciFiConsolePillar,
+  addStreetLamp,
+  createClockworkOwl,
+  createCuteFireImp,
   createCuteFirePortal,
   createDetailedLever,
   createPickupPedestal,
@@ -220,31 +227,13 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
       carBaseScale: 0.94,
       arrows: [
         {
-          id: 'dim5_to_event_horizon',
-          label: 'USS Event Horizon',
-          sublabel: 'Dark Energy Refill & Captain',
-          direction: 'left',
-          targetScene: 'EVENT_HORIZON_SHIP',
-          anchor: new THREE.Vector3(-9.5, 1.8, -1.6),
-          drivePath: [new THREE.Vector3(-5.0, 0, 1.0), new THREE.Vector3(-9.5, 0, -2.0)],
-        },
-        {
-          id: 'dim5_to_greys',
-          label: 'Zeta Greys Saucer',
-          sublabel: 'Harvest Pure Quantum Foam',
-          direction: 'right',
-          targetScene: 'GREYS_OBSERVATORY',
-          anchor: new THREE.Vector3(9.5, 1.8, -1.6),
-          drivePath: [new THREE.Vector3(5.0, 0, 1.0), new THREE.Vector3(9.5, 0, -2.0)],
-        },
-        {
-          id: 'dim5_to_spaghetti',
-          label: 'Spaghettification Funnel',
-          sublabel: 'Return Home to Time Machine',
-          direction: 'up',
-          targetScene: 'SPAGHETTI_VORTEX',
-          anchor: new THREE.Vector3(0, 6.5, -5.2),
-          drivePath: [new THREE.Vector3(0, 0, -1.5), new THREE.Vector3(0, 0, -5.0)],
+          id: 'dim5_to_ext',
+          label: 'Go Outside',
+          sublabel: 'Restored Tardigrade Courtyard',
+          direction: 'down',
+          targetScene: 'DIM5_EXTERIOR',
+          anchor: new THREE.Vector3(2.2, 0.9, 6.8),
+          drivePath: [new THREE.Vector3(1.2, 0, 5.2), new THREE.Vector3(2.0, 0, 8.0)],
         },
       ],
       hotspots: [
@@ -342,9 +331,10 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
       arrows: [
         {
           id: 'eh_back',
-          label: 'Dim 5 Tardigrade Lab',
+          label: 'Horizon T-Junction',
+          sublabel: 'Back to T-Road',
           direction: 'down',
-          targetScene: 'DIM5_LAB',
+          targetScene: 'DIM5_T_ROAD',
           anchor: new THREE.Vector3(2.2, 0.9, 6.8),
           drivePath: [new THREE.Vector3(1.2, 0, 7.2)],
         },
@@ -460,9 +450,10 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
       arrows: [
         {
           id: 'greys_back',
-          label: 'Dim 5 Tardigrade Lab',
+          label: 'Horizon T-Junction',
+          sublabel: 'Back to T-Road',
           direction: 'down',
-          targetScene: 'DIM5_LAB',
+          targetScene: 'DIM5_T_ROAD',
           anchor: new THREE.Vector3(2.2, 0.9, 6.8),
           drivePath: [new THREE.Vector3(1.2, 0, 7.2)],
         },
@@ -535,7 +526,8 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
     witch.group.position.set(4.8, 0, -3.5);
     witch.group.rotation.y = -0.5;
     root.add(witch.group);
-    const launchHit = makeHitProxy(4.6, 5.2, 4.6, 0, 2.8, -6.5, root);
+    const witchHit = makeHitProxy(2.4, 3.8, 2.4, 4.8, 1.8, -3.5, root);
+    const launchHit = makeHitProxy(5.0, 5.4, 5.0, 0, 2.8, -6.5, root);
 
     addAmbientDust(root, 64, 0xb388ff, 22, 12);
 
@@ -559,22 +551,43 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
       carBaseScale: 0.96,
       arrows: [
         {
+          id: 'spag_to_dim6',
+          label: 'Enter Vortex → Dim 6',
+          sublabel: 'Slingshot Home to Time Machine',
+          direction: 'up',
+          targetScene: 'DIM6_TIME_LAB',
+          anchor: new THREE.Vector3(0, 3.2, -6.2),
+          drivePath: [new THREE.Vector3(0, 0, -1.5), new THREE.Vector3(0, 0, -5.5)],
+        },
+        {
           id: 'spag_back',
-          label: 'Dim 5 Tardigrade Lab',
+          label: 'Horizon T-Junction',
+          sublabel: 'Back to T-Road',
           direction: 'down',
-          targetScene: 'DIM5_LAB',
+          targetScene: 'DIM5_T_ROAD',
           anchor: new THREE.Vector3(2.2, 0.9, 6.8),
           drivePath: [new THREE.Vector3(1.2, 0, 7.2)],
         },
       ],
       hotspots: [
         {
+          id: 'spag_witch',
+          label: 'Astrid · Slingshot Guide',
+          anchor: new THREE.Vector3(4.8, 3.8, -3.5),
+          hitObject: witchHit,
+          accent: '#CE93D8',
+        },
+        {
           id: 'spaghettify_launch',
           label: 'Spaghettify Home (Dim 6)',
-          anchor: new THREE.Vector3(0, 6.8, -6.5),
+          anchor: new THREE.Vector3(0, 6.6, -6.5),
           hitObject: launchHit,
           accent: '#B388FF',
-          isLocked: (p) => !(p.eventHorizonFixed && p.greysFoamCollected),
+          isLocked: (p, c) =>
+            !(
+              (p.eventHorizonFixed || c.has('DARK_ENERGY_REFILL')) &&
+              (p.greysFoamCollected || c.has('QUANTUM_FOAM_CORE'))
+            ),
           isCompleted: (p) => p.spaghettifiedHome,
         },
       ],
@@ -654,31 +667,13 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
       carBaseScale: 0.94,
       arrows: [
         {
-          id: 'dim6_to_vampire',
-          label: 'Epoch 1680 · Vampire Crypt',
-          sublabel: 'Bones of Crow',
-          direction: 'left',
-          targetScene: 'VAMPIRE_CRYPT',
-          anchor: new THREE.Vector3(-9.5, 1.8, -1.6),
-          drivePath: [new THREE.Vector3(-5.0, 0, 1.0), new THREE.Vector3(-9.5, 0, -2.0)],
-        },
-        {
-          id: 'dim6_to_android',
-          label: 'Epoch 3099 · Ramen City',
-          sublabel: 'Android New Noodle',
-          direction: 'right',
-          targetScene: 'ANDROID_RAMEN_CITY',
-          anchor: new THREE.Vector3(9.5, 1.8, -1.6),
-          drivePath: [new THREE.Vector3(5.0, 0, 1.0), new THREE.Vector3(9.5, 0, -2.0)],
-        },
-        {
-          id: 'dim6_to_antikythera',
-          label: 'Epoch 100 BCE · Sun Temple',
-          sublabel: 'Witch & Antikythera',
-          direction: 'up',
-          targetScene: 'ANTIKYTHERA_TEMPLE',
-          anchor: new THREE.Vector3(0, 6.8, -5.0),
-          drivePath: [new THREE.Vector3(0, 0, -1.5), new THREE.Vector3(0, 0, -5.0)],
+          id: 'dim6_to_ext',
+          label: 'Go Outside',
+          sublabel: 'Home Tardigrade Courtyard',
+          direction: 'down',
+          targetScene: 'DIM6_EXTERIOR',
+          anchor: new THREE.Vector3(2.2, 0.9, 6.8),
+          drivePath: [new THREE.Vector3(1.2, 0, 5.2), new THREE.Vector3(2.0, 0, 8.0)],
         },
       ],
       hotspots: [
@@ -789,9 +784,10 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
       arrows: [
         {
           id: 'vamp_back',
-          label: 'Return to Time Lab',
+          label: 'Epoch Highway Fork',
+          sublabel: 'Back to Epoch Crossroads',
           direction: 'down',
-          targetScene: 'DIM6_TIME_LAB',
+          targetScene: 'DIM6_EPOCH_ROAD',
           anchor: new THREE.Vector3(2.2, 0.9, 6.8),
           drivePath: [new THREE.Vector3(1.2, 0, 7.2)],
         },
@@ -912,9 +908,10 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
       arrows: [
         {
           id: 'android_back',
-          label: 'Return to Time Lab',
+          label: 'Epoch Highway Fork',
+          sublabel: 'Back to Epoch Crossroads',
           direction: 'down',
-          targetScene: 'DIM6_TIME_LAB',
+          targetScene: 'DIM6_EPOCH_ROAD',
           anchor: new THREE.Vector3(2.2, 0.9, 6.8),
           drivePath: [new THREE.Vector3(1.2, 0, 7.2)],
         },
@@ -1025,9 +1022,10 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
       arrows: [
         {
           id: 'antikythera_back',
-          label: 'Return to Time Lab',
+          label: 'Epoch Highway Fork',
+          sublabel: 'Back to Epoch Crossroads',
           direction: 'down',
-          targetScene: 'DIM6_TIME_LAB',
+          targetScene: 'DIM6_EPOCH_ROAD',
           anchor: new THREE.Vector3(2.2, 0.9, 6.8),
           drivePath: [new THREE.Vector3(1.2, 0, 7.2)],
         },
@@ -1066,6 +1064,539 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
         ped.update(ready, hasItem, elapsed);
         antiDevice.visible = !hasItem;
         antiDevice.rotation.y += dt * (ready ? 3.2 : 0.6);
+      },
+      dispose: () => disposeGroup(root),
+    };
+  }
+
+  // =========================================================================
+  // DIM5_EXTERIOR: Restored Concrete Tardigrade Outside (Cute Fire Horizon)
+  // =========================================================================
+  if (id === 'DIM5_EXTERIOR') {
+    const root = new THREE.Group();
+    addGroundLawn(root, textures, 0x5c363e);
+
+    addRoadStrip(root, 0, 18, 0, -6, { width: 5.4, colorHex: 0x3b2832, kerbHex: 0xff8a65, stripeHex: 0xffd54f });
+    addRoadStrip(root, 0, 6.2, 18, 6.2, { width: 4.8, colorHex: 0x3b2832, stripeHex: 0xb2ff59 });
+
+    const tardigrade = buildConcreteTardigrade(textures, { withSteam: true });
+    tardigrade.group.position.set(0, 0, -10.5);
+    root.add(tardigrade.group);
+    const buildingHit = makeHitProxy(13.5, 9.2, 13.5, 0, 4.6, -9.5, root);
+
+    const cuteHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(15, 0.45, 10, 48, Math.PI),
+      new THREE.MeshBasicMaterial({ color: 0xff8a65, transparent: true, opacity: 0.45 }),
+    );
+    cuteHalo.position.set(0, 0, -24);
+    root.add(cuteHalo);
+    addStreetLamp(root, -4.8, 6.0, 0xffab91, 4.8);
+    addStreetLamp(root, 4.8, 6.0, 0xb2ff59, 4.8);
+    addAmbientDust(root, 44, 0xffab91, 28, 10);
+
+    return {
+      id: 'DIM5_EXTERIOR',
+      root,
+      skyColor: 0x2a1820,
+      fogColor: 0x361e28,
+      fogNear: 20,
+      fogFar: 68,
+      hemiSky: 0xffab91,
+      hemiGround: 0x2b1b22,
+      hemiIntensity: 1.35,
+      keyColor: 0xffe0c2,
+      keyIntensity: 1.9,
+      keyPos: new THREE.Vector3(12, 24, 18),
+      cameraPos: new THREE.Vector3(0, 7.0, 24.5),
+      cameraLookAt: new THREE.Vector3(0, 1.4, -7.2),
+      carSpawn: new THREE.Vector3(-0.3, 0, 6.2),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 1.0,
+      arrows: [
+        {
+          id: 'enter_dim5_lab',
+          label: 'Enter Tardigrade Lab',
+          sublabel: 'Step inside Fire Portal Bay',
+          direction: 'enter',
+          targetScene: 'DIM5_LAB',
+          anchor: new THREE.Vector3(0, 3.6, -2.6),
+          drivePath: [new THREE.Vector3(0, 0, 4.0), new THREE.Vector3(0, 0, -4.4)],
+        },
+        {
+          id: 'dim5_ext_to_troad',
+          label: 'Horizon T-Junction',
+          sublabel: 'Event Horizon & Greys Saucer',
+          direction: 'right',
+          targetScene: 'DIM5_T_ROAD',
+          anchor: new THREE.Vector3(9.6, 2.2, 6.2),
+          drivePath: [new THREE.Vector3(4.0, 0, 6.2), new THREE.Vector3(10.8, 0, 6.2)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'dim5_tardigrade_shell',
+          label: 'Restored Tardigrade Lab',
+          anchor: new THREE.Vector3(0, 7.5, -5.2),
+          hitObject: buildingHit,
+          accent: '#FF8A65',
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        tardigrade.steam?.update(dt, 0.85);
+        tardigrade.beaconMat.color.setHex(state.puzzle.eventHorizonFixed && state.puzzle.greysFoamCollected ? 0x69f0ae : 0xff8a65);
+        tardigrade.beaconMat.emissive.setHex(0xff5722);
+        tardigrade.beaconMat.emissiveIntensity = 1.1 + Math.sin(elapsed * 3.5) * 0.3;
+      },
+      dispose: () => {
+        tardigrade.dispose();
+        disposeGroup(root);
+      },
+    };
+  }
+
+  // =========================================================================
+  // DIM5_T_ROAD: Horizon Sector T-Junction + Spaghetti Straight Spur
+  // =========================================================================
+  if (id === 'DIM5_T_ROAD') {
+    const root = new THREE.Group();
+    addGroundLawn(root, textures, 0x3b2634);
+    addPanoramicBackdrop(root, textures, './assets/aistudio/dim5_road_panorama.jpg', {
+      width: 118,
+      height: 46,
+      y: 17.5,
+      z: -48,
+      opacity: 0.95,
+    });
+
+    // Colorful 90° T-crossbar + Spaghetti straight bridge
+    addColorfulRoadRibbon(root, 0, 18, 0, -2, {
+      width: 5.8,
+      roadHex: 0x2c202c,
+      leftBandHex: 0xff8a65,
+      rightBandHex: 0xffd54f,
+      stripeHex: 0xffe082,
+      glowHex: 0xff7043,
+    });
+    addColorfulRoadRibbon(root, -22, -2.5, 22, -2.5, {
+      width: 5.4,
+      roadHex: 0x2c202c,
+      leftBandHex: 0xff8a65,
+      rightBandHex: 0xb2ff59,
+      stripeHex: 0x80f0ff,
+      glowHex: 0xb2ff59,
+    });
+    addColorfulRoadRibbon(root, 0, -2.5, 0, -18, {
+      width: 5.0,
+      roadHex: 0x332048,
+      leftBandHex: 0xb388ff,
+      rightBandHex: 0x80f0ff,
+      stripeHex: 0xffe082,
+      glowHex: 0xb388ff,
+    });
+
+    const post = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.3, 5.2, 10),
+      new THREE.MeshStandardMaterial({ color: 0x45303d, metalness: 0.65 }),
+    );
+    post.position.set(0, 2.6, -6.5);
+    root.add(post);
+    const signTex = textures.makeSignTexture(
+      '◀ EVENT HORIZON   |   ZETA GREYS ▶',
+      '▲ SPAGHETTI SLING · TARDIGRADE LAB ▼',
+      '#24141d',
+      '#fff8eb',
+      '#ff8a65',
+    );
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(7.6, 1.5, 0.25),
+      new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45 }),
+    );
+    board.position.set(0, 4.4, -6.4);
+    root.add(board);
+
+    // Cute Cozy Fire Imp ("Emberling") + Interactive Cozy Inferno Signal Beacon!
+    const emberling = createCuteFireImp();
+    emberling.group.position.set(-4.6, 0, 2.4);
+    emberling.group.rotation.y = 0.55;
+    root.add(emberling.group);
+    const emberHit = makeHitProxy(2.2, 2.8, 2.2, -4.6, 1.2, 2.4, root);
+
+    const beaconBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.7, 0.9, 1.2, 10),
+      new THREE.MeshStandardMaterial({ color: 0x3a242c, metalness: 0.5 }),
+    );
+    beaconBase.position.set(4.8, 0.6, 2.2);
+    root.add(beaconBase);
+    const beaconMat = new THREE.MeshStandardMaterial({
+      color: 0xff8a65,
+      emissive: 0xff5722,
+      emissiveIntensity: 0.5,
+    });
+    const beaconOrb = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 14), beaconMat);
+    beaconOrb.position.set(4.8, 2.1, 2.2);
+    root.add(beaconOrb);
+    const beaconHit = makeHitProxy(2.4, 3.2, 2.4, 4.8, 1.6, 2.2, root);
+
+    addAmbientDust(root, 48, 0xffab91, 26, 9);
+
+    return {
+      id: 'DIM5_T_ROAD',
+      root,
+      skyColor: 0x24121c,
+      fogColor: 0x2d1724,
+      fogNear: 20,
+      fogFar: 66,
+      hemiSky: 0xffab91,
+      hemiGround: 0x1d1118,
+      hemiIntensity: 1.3,
+      keyColor: 0xffe0c2,
+      keyIntensity: 1.85,
+      keyPos: new THREE.Vector3(6, 16, 12),
+      cameraPos: new THREE.Vector3(0, 6.8, 16.5),
+      cameraLookAt: new THREE.Vector3(0, 1.8, -3.8),
+      carSpawn: new THREE.Vector3(0, 0, 4.8),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 0.94,
+      arrows: [
+        {
+          id: 't5_back',
+          label: 'Restored Tardigrade Outside',
+          sublabel: 'Back down stem road',
+          direction: 'down',
+          targetScene: 'DIM5_EXTERIOR',
+          anchor: new THREE.Vector3(0, 1.1, 8.8),
+          drivePath: [new THREE.Vector3(0, 0, 10.6)],
+        },
+        {
+          id: 't5_left',
+          label: 'USS Event Horizon',
+          sublabel: 'Dark Energy Refill & Captain',
+          direction: 'left',
+          targetScene: 'EVENT_HORIZON_SHIP',
+          anchor: new THREE.Vector3(-10.2, 2.0, -2.5),
+          drivePath: [new THREE.Vector3(-2.5, 0, -2.0), new THREE.Vector3(-11.0, 0, -2.5)],
+        },
+        {
+          id: 't5_right',
+          label: 'Zeta Greys Saucer',
+          sublabel: 'Harvest Pure Quantum Foam',
+          direction: 'right',
+          targetScene: 'GREYS_OBSERVATORY',
+          anchor: new THREE.Vector3(10.2, 2.0, -2.5),
+          drivePath: [new THREE.Vector3(2.5, 0, -2.0), new THREE.Vector3(11.0, 0, -2.5)],
+        },
+        {
+          id: 't5_up',
+          label: 'Spaghettification Funnel',
+          sublabel: 'Straight bridge home to Dim 6',
+          direction: 'up',
+          targetScene: 'SPAGHETTI_VORTEX',
+          anchor: new THREE.Vector3(0, 2.1, -11.2),
+          drivePath: [new THREE.Vector3(0, 0, -6.0), new THREE.Vector3(0, 0, -13.0)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'emberling_npc',
+          label: 'Emberling Marshmallow Imp',
+          anchor: new THREE.Vector3(-4.6, 2.6, 2.4),
+          hitObject: emberHit,
+          accent: '#FF8A65',
+        },
+        {
+          id: 'inferno_beacon',
+          label: 'Light Cozy Signal Beacon',
+          anchor: new THREE.Vector3(4.8, 3.2, 2.2),
+          hitObject: beaconHit,
+          accent: '#FFD54F',
+          isCompleted: (p) => p.infernoBeaconLit,
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        const lit = state.puzzle.infernoBeaconLit;
+        emberling.update(elapsed, lit);
+        beaconOrb.rotation.y += dt * (lit ? 3.0 : 0.6);
+        beaconOrb.scale.setScalar(lit ? 1.18 + Math.sin(elapsed * 4.5) * 0.12 : 0.92);
+        beaconMat.color.setHex(lit ? 0xffe082 : 0xff8a65);
+        beaconMat.emissive.setHex(lit ? 0xffab00 : 0xff5722);
+        beaconMat.emissiveIntensity = lit ? 1.45 : 0.45;
+      },
+      dispose: () => disposeGroup(root),
+    };
+  }
+
+  // =========================================================================
+  // DIM6_EXTERIOR: Home Concrete Tardigrade Courtyard (Shifting Epoch Aurora)
+  // =========================================================================
+  if (id === 'DIM6_EXTERIOR') {
+    const root = new THREE.Group();
+    addGroundLawn(root, textures, 0x8db58c);
+
+    addRoadStrip(root, 0, 18, 0, -6, {
+      width: 5.6,
+      colorHex: 0x3b424c,
+      kerbHex: 0xffd54f,
+      stripeHex: 0x80f0ff,
+      map: textures.asphaltMap,
+    });
+    addRoadStrip(root, 0, 6.2, 18, 6.2, {
+      width: 4.8,
+      colorHex: 0x3b424c,
+      stripeHex: 0xffd54f,
+      map: textures.asphaltMap,
+    });
+
+    const tardigrade = buildConcreteTardigrade(textures, { withSteam: true });
+    tardigrade.group.position.set(0, 0, -10.5);
+    root.add(tardigrade.group);
+    const buildingHit = makeHitProxy(13.5, 9.2, 13.5, 0, 4.6, -9.5, root);
+
+    const epochRing = new THREE.Mesh(
+      new THREE.TorusGeometry(13.5, 0.28, 10, 42, Math.PI),
+      new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.55 }),
+    );
+    epochRing.position.set(0, 0, -16);
+    root.add(epochRing);
+
+    addStreetLamp(root, -4.8, 6.0, 0xffd54f, 4.8);
+    addStreetLamp(root, 4.8, 6.0, 0x80f0ff, 4.8);
+    addAmbientDust(root, 42, 0xffd54f, 26, 9);
+
+    return {
+      id: 'DIM6_EXTERIOR',
+      root,
+      skyColor: 0x203552,
+      fogColor: 0x274060,
+      fogNear: 24,
+      fogFar: 74,
+      hemiSky: 0xffe082,
+      hemiGround: 0x455a4c,
+      hemiIntensity: 1.4,
+      keyColor: 0xfff5d6,
+      keyIntensity: 2.0,
+      keyPos: new THREE.Vector3(14, 26, 18),
+      cameraPos: new THREE.Vector3(0, 7.0, 24.5),
+      cameraLookAt: new THREE.Vector3(0, 1.4, -7.2),
+      carSpawn: new THREE.Vector3(-0.3, 0, 6.2),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 1.0,
+      arrows: [
+        {
+          id: 'enter_dim6_lab',
+          label: 'Enter Time Lab',
+          sublabel: 'Zero-Point Time Machine Bay',
+          direction: 'enter',
+          targetScene: 'DIM6_TIME_LAB',
+          anchor: new THREE.Vector3(0, 3.6, -2.6),
+          drivePath: [new THREE.Vector3(0, 0, 4.0), new THREE.Vector3(0, 0, -4.4)],
+        },
+        {
+          id: 'dim6_ext_to_epoch',
+          label: 'Chrono-Epoch Crossroads',
+          sublabel: '1680, 3099 & 100 BCE Roads',
+          direction: 'right',
+          targetScene: 'DIM6_EPOCH_ROAD',
+          anchor: new THREE.Vector3(9.6, 2.2, 6.2),
+          drivePath: [new THREE.Vector3(4.0, 0, 6.2), new THREE.Vector3(10.8, 0, 6.2)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'dim6_tardigrade_shell',
+          label: 'Home Tardigrade Time Lab',
+          anchor: new THREE.Vector3(0, 7.5, -5.2),
+          hitObject: buildingHit,
+          accent: '#FFD54F',
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        tardigrade.steam?.update(dt, 0.75);
+        tardigrade.beaconMat.color.setHex(state.puzzle.timeMachineBuilt ? 0x69f0ae : 0xffd54f);
+        tardigrade.beaconMat.emissiveIntensity = 1.0 + Math.sin(elapsed * 3.5) * 0.3;
+      },
+      dispose: () => {
+        tardigrade.dispose();
+        disposeGroup(root);
+      },
+    };
+  }
+
+  // =========================================================================
+  // DIM6_EPOCH_ROAD: Epoch Crossroads linking Home Tardigrade to 3 Eras
+  // =========================================================================
+  if (id === 'DIM6_EPOCH_ROAD') {
+    const root = new THREE.Group();
+    addGroundLawn(root, textures, 0x3b4958);
+    addPanoramicBackdrop(root, textures, './assets/aistudio/dim6_road_panorama.jpg', {
+      width: 118,
+      height: 46,
+      y: 18,
+      z: -48,
+      opacity: 0.96,
+    });
+
+    // Multi-era color-coded highways (Home trunk + 1680 Crimson + 3099 Neon Cyan + 100 BCE Marble Gold)
+    addColorfulRoadRibbon(root, 0, 18, 0, 0, {
+      width: 5.8,
+      roadHex: 0x2e3844,
+      leftBandHex: 0xffd54f,
+      rightBandHex: 0x80f0ff,
+      stripeHex: 0xffe082,
+      glowHex: 0xffd54f,
+      map: textures.asphaltMap,
+    });
+    addColorfulRoadRibbon(root, 0, 0, -14, -10, {
+      width: 5.0,
+      roadHex: 0x45242c,
+      leftBandHex: 0xef9a9a,
+      rightBandHex: 0xff5252,
+      stripeHex: 0xffcdd2,
+      glowHex: 0xef9a9a,
+    });
+    addColorfulRoadRibbon(root, 0, 0, 14, -10, {
+      width: 5.0,
+      roadHex: 0x182b3a,
+      leftBandHex: 0x40c4ff,
+      rightBandHex: 0xff4081,
+      stripeHex: 0x80f0ff,
+      glowHex: 0x40c4ff,
+    });
+    addColorfulRoadRibbon(root, 0, 0, 0, -16, {
+      width: 5.0,
+      roadHex: 0x6d6150,
+      leftBandHex: 0xffe082,
+      rightBandHex: 0x64ffda,
+      stripeHex: 0xfff8e1,
+      glowHex: 0xffd54f,
+    });
+
+    const post = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.3, 5.4, 10),
+      new THREE.MeshStandardMaterial({ color: 0x3b4856, metalness: 0.7 }),
+    );
+    post.position.set(0, 2.7, -5.2);
+    root.add(post);
+    const signTex = textures.makeSignTexture(
+      '◀ 1680 VAMPIRE | 3099 RAMEN ▶',
+      '▲ 100 BCE ANTIKYTHERA · TIME LAB ▼',
+      '#102033',
+      '#fff8eb',
+      '#ffd54f',
+    );
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(7.6, 1.5, 0.25),
+      new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45 }),
+    );
+    board.position.set(0, 4.5, -5.1);
+    root.add(board);
+
+    // Chronos Conductor Owl + Interactive Temporal Bifrost Sundial!
+    const chronosOwl = createClockworkOwl(0x80f0ff, 0xffd54f);
+    chronosOwl.group.position.set(-4.8, 0, 2.2);
+    chronosOwl.group.rotation.y = 0.5;
+    root.add(chronosOwl.group);
+    const owlHit = makeHitProxy(2.2, 3.2, 2.2, -4.8, 1.4, 2.2, root);
+
+    const sundialPed = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.85, 1.05, 1.3, 12),
+      new THREE.MeshStandardMaterial({ color: 0xd4a04a, metalness: 0.8, roughness: 0.28 }),
+    );
+    sundialPed.position.set(4.8, 0.65, 2.2);
+    root.add(sundialPed);
+    const dialMat = new THREE.MeshStandardMaterial({
+      color: 0xffd54f,
+      emissive: 0xffab00,
+      emissiveIntensity: 0.55,
+      metalness: 0.82,
+    });
+    const dialRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 10, 28), dialMat);
+    dialRing.position.set(4.8, 2.2, 2.2);
+    root.add(dialRing);
+    const dialHit = makeHitProxy(2.4, 3.4, 2.4, 4.8, 1.7, 2.2, root);
+
+    addAmbientDust(root, 52, 0xffd54f, 28, 10);
+
+    return {
+      id: 'DIM6_EPOCH_ROAD',
+      root,
+      skyColor: 0x16293d,
+      fogColor: 0x1e354d,
+      fogNear: 22,
+      fogFar: 68,
+      hemiSky: 0xffe082,
+      hemiGround: 0x263238,
+      hemiIntensity: 1.4,
+      keyColor: 0xfff5d6,
+      keyIntensity: 1.95,
+      keyPos: new THREE.Vector3(10, 20, 14),
+      cameraPos: new THREE.Vector3(0, 7.2, 18.5),
+      cameraLookAt: new THREE.Vector3(0, 1.6, -5.5),
+      carSpawn: new THREE.Vector3(0, 0, 4.6),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 0.96,
+      arrows: [
+        {
+          id: 'epoch_back',
+          label: 'Home Tardigrade Outside',
+          sublabel: 'Back to Time Courtyard',
+          direction: 'down',
+          targetScene: 'DIM6_EXTERIOR',
+          anchor: new THREE.Vector3(0, 1.2, 9.2),
+          drivePath: [new THREE.Vector3(0, 0, 11.4)],
+        },
+        {
+          id: 'epoch_vampire',
+          label: 'Epoch 1680 · Vampire Crypt',
+          sublabel: 'Bones of Crow',
+          direction: 'up-left',
+          targetScene: 'VAMPIRE_CRYPT',
+          anchor: new THREE.Vector3(-8.4, 2.0, -5.8),
+          drivePath: [new THREE.Vector3(-3.5, 0, -1.8), new THREE.Vector3(-10.5, 0, -8.5)],
+        },
+        {
+          id: 'epoch_ramen',
+          label: 'Epoch 3099 · Ramen City',
+          sublabel: 'Android New Noodle',
+          direction: 'up-right',
+          targetScene: 'ANDROID_RAMEN_CITY',
+          anchor: new THREE.Vector3(8.4, 2.0, -5.8),
+          drivePath: [new THREE.Vector3(3.5, 0, -1.8), new THREE.Vector3(10.5, 0, -8.5)],
+        },
+        {
+          id: 'epoch_antikythera',
+          label: 'Epoch 100 BCE · Sun Temple',
+          sublabel: 'Witch & Antikythera',
+          direction: 'up',
+          targetScene: 'ANTIKYTHERA_TEMPLE',
+          anchor: new THREE.Vector3(0, 2.2, -10.8),
+          drivePath: [new THREE.Vector3(0, 0, -5.5), new THREE.Vector3(0, 0, -13.0)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'chronos_owl',
+          label: 'Chronos Conductor Owl',
+          anchor: new THREE.Vector3(-4.8, 3.0, 2.2),
+          hitObject: owlHit,
+          accent: '#80F0FF',
+        },
+        {
+          id: 'epoch_dial',
+          label: 'Sync Temporal Bifrost Sundial',
+          anchor: new THREE.Vector3(4.8, 3.5, 2.2),
+          hitObject: dialHit,
+          accent: '#FFD54F',
+          isCompleted: (p) => p.epochDialSynced,
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        const synced = state.puzzle.epochDialSynced;
+        chronosOwl.update(elapsed, synced);
+        dialRing.rotation.y += dt * (synced ? 4.0 : 0.85);
+        dialRing.rotation.x = Math.sin(elapsed * 1.5) * 0.25;
+        dialMat.color.setHex(synced ? 0x64ffda : 0xffd54f);
+        dialMat.emissive.setHex(synced ? 0x00bfa5 : 0xffab00);
+        dialMat.emissiveIntensity = synced ? 1.45 : 0.5;
       },
       dispose: () => disposeGroup(root),
     };

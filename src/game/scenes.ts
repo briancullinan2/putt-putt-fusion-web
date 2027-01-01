@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { createScientistModel, type ScientistRig } from './characters';
 import {
   addAmbientDust,
+  addColorfulRoadRibbon,
   addFloorConduit,
+  addPanoramicBackdrop,
+  addRoadStrip,
   addSciFiConsolePillar,
   addShrubCluster,
   addSoftCloud,
@@ -10,6 +13,7 @@ import {
   addWardenclyffeTower,
   createDetailedLever,
   createPickupPedestal,
+  createRoadsideAutomaton,
 } from './scenery';
 import type { TextureBundle } from './textures';
 import type { ArrowDirection, ItemId, PuzzleFlags, SceneId } from './types';
@@ -696,11 +700,11 @@ function buildZpeExterior(textures: TextureBundle): BuiltScene {
       drivePath: [new THREE.Vector3(0, 0, 4.2), new THREE.Vector3(0, 0, -0.5), new THREE.Vector3(0, 0, -4.6)],
     },
     {
-      id: 'to_fork',
-      label: 'Research Town Fork',
-      sublabel: 'Search town for parts',
+      id: 'to_causeway',
+      label: 'Campus Causeway',
+      sublabel: 'Straight road to Town Fork',
       direction: 'right',
-      targetScene: 'TOWN_FORK',
+      targetScene: 'DIM1_CAUSEWAY',
       anchor: new THREE.Vector3(9.6, 2.2, 6.2),
       drivePath: [new THREE.Vector3(3.8, 0, 6.2), new THREE.Vector3(10.8, 0, 6.2)],
     },
@@ -1263,10 +1267,10 @@ function buildTownFork(textures: TextureBundle): BuiltScene {
     },
     {
       id: 'fork_back',
-      label: 'Zero-Point Lab',
-      sublabel: 'Back to tardigrade facility',
+      label: 'Campus Causeway',
+      sublabel: 'Straight road to ZPE Lab',
       direction: 'down',
-      targetScene: 'ZPE_EXTERIOR',
+      targetScene: 'DIM1_CAUSEWAY',
       anchor: new THREE.Vector3(0, 1.4, 9.6),
       drivePath: [new THREE.Vector3(0, 0, 11.8)],
     },
@@ -1477,6 +1481,8 @@ function buildCeramicFoundry(textures: TextureBundle): BuiltScene {
   tilePad.rotation.x = -Math.PI / 2;
   tilePad.position.set(0, 0.025, -2.5);
   root.add(tilePad);
+  addRoadStrip(root, -16, 4.8, 16, 4.8, { width: 4.4, colorHex: 0x3b424c, stripeHex: 0xffd54f, map: textures.asphaltMap });
+  addRoadStrip(root, 0, 4.8, 0, -0.5, { width: 4.2, colorHex: 0x454d58 });
   addShrubCluster(root, -10.5, 3.2, 0x5f8f54, 1.0);
   addSoftCloud(root, -12, 16, -32, 1.5);
   addSoftCloud(root, 14, 18, -36, 1.7);
@@ -2074,6 +2080,7 @@ function buildCryoDock(textures: TextureBundle): BuiltScene {
   const pickupHit = makeHitProxy(2.2, 2.6, 2.2, 6.8, 1.9, -0.8, root);
 
   // Frosty industrial side gantry, beacons, and drifting cold mist particles
+  addRoadStrip(root, -16, 4.6, 16, 4.6, { width: 4.4, colorHex: 0x43515f, stripeHex: 0x80f0ff });
   addSciFiConsolePillar(root, textures, -8.4, -2.8, 0.45, 0x81d4fa);
   addStreetLamp(root, -9.8, 2.2, 0x80f0ff, 5.2);
   addStreetLamp(root, 9.8, 2.2, 0x80f0ff, 5.2);
@@ -2231,6 +2238,7 @@ function buildWaveTrack(textures: TextureBundle): BuiltScene {
   const pickupHit = makeHitProxy(2.2, 2.6, 2.2, 6.2, 1.9, 0.2, root);
 
   // Surrounding spectator lighting towers, shrubs, and soft drifting clouds
+  addRoadStrip(root, -16, 4.8, 16, 4.8, { width: 4.4, colorHex: 0x3b424c, stripeHex: 0xffd54f, map: textures.asphaltMap });
   addStreetLamp(root, -9.6, 2.8, 0xffd54f, 5.4);
   addStreetLamp(root, 9.6, 2.8, 0xffd54f, 5.4);
   addShrubCluster(root, -8.4, -2.2, 0x568452, 0.95);
@@ -2319,12 +2327,184 @@ function buildWaveTrack(textures: TextureBundle): BuiltScene {
   };
 }
 
+// ===========================================================================
+// Scene 2b: DIM1_CAUSEWAY — Colorful Two-Way Campus Causeway (1-Direction)
+// ===========================================================================
+function buildDim1Causeway(textures: TextureBundle): BuiltScene {
+  const root = new THREE.Group();
+  addGroundLawn(root, textures, 0x98bc86);
+  addDistantHills(root, 0x7e9e9b);
+  addPanoramicBackdrop(root, textures, './assets/aistudio/dim1_road_panorama.jpg', {
+    width: 118,
+    height: 46,
+    y: 18,
+    z: -50,
+    opacity: 0.94,
+  });
+
+  // Colorful 2-lane Tesla highway with cerulean & gold shoulder bands
+  addColorfulRoadRibbon(root, 0, 20, 0, -34, {
+    width: 6.2,
+    roadHex: 0x3b424c,
+    leftBandHex: 0x4fc3f7,
+    rightBandHex: 0xffd54f,
+    stripeHex: 0xfff176,
+    glowHex: 0x80d8ff,
+    map: textures.asphaltMap,
+  });
+
+  // Flanking campus Tesla transmission pylons, streetlamps, trees & highway distance board
+  for (let z = -22; z <= 8; z += 10) {
+    addStreetLamp(root, -4.6, z, 0xffe0a0, 4.9);
+    addStreetLamp(root, 4.6, z, 0xffe0a0, 4.9);
+    addCampusTree(root, -10.5, z - 2, 1.25, 0x4b7a4f);
+    addCampusTree(root, 10.5, z - 2, 1.25, 0x437048);
+  }
+  addWardenclyffeTower(root, textures, -18, -28, 0.72, false);
+  addSoftCloud(root, -14, 18, -36, 1.6);
+  addSoftCloud(root, 15, 20, -40, 1.8);
+
+  const highwaySignTex = textures.makeSignTexture(
+    'RESEARCH CAUSEWAY',
+    '▲ TOWN FORK   |   TARDIGRADE LAB ▼',
+    '#163047',
+    '#fff8eb',
+    '#69f0ae',
+  );
+  const signGantry = new THREE.Group();
+  signGantry.position.set(5.4, 0, -6.5);
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.2, 4.4, 8),
+    new THREE.MeshStandardMaterial({ color: 0x3b4652, metalness: 0.7 }),
+  );
+  pole.position.y = 2.2;
+  signGantry.add(pole);
+  const board = new THREE.Mesh(
+    new THREE.BoxGeometry(4.8, 1.4, 0.22),
+    new THREE.MeshStandardMaterial({ map: highwaySignTex, roughness: 0.45 }),
+  );
+  board.position.set(0, 4.1, 0);
+  board.rotation.y = -0.25;
+  signGantry.add(board);
+  root.add(signGantry);
+
+  // Roadside Automaton Guide: Prof. Volt!
+  const profVolt = createRoadsideAutomaton(0x4fc3f7, 0xffd54f, 0x69f0ae);
+  profVolt.group.position.set(-4.8, 0, -1.5);
+  profVolt.group.rotation.y = 0.45;
+  root.add(profVolt.group);
+  const voltHit = makeHitProxy(2.2, 3.0, 2.2, -4.8, 1.4, -1.5, root);
+
+  // Interactive Tesla Magnetron Toll Signal Tower!
+  const sigPole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.34, 3.8, 10),
+    new THREE.MeshStandardMaterial({ color: 0x3b4652, metalness: 0.78, roughness: 0.3 }),
+  );
+  sigPole.position.set(4.8, 1.9, -1.6);
+  root.add(sigPole);
+  const sigOrbMat = new THREE.MeshStandardMaterial({
+    color: 0xffd54f,
+    emissive: 0xffa000,
+    emissiveIntensity: 0.45,
+    roughness: 0.2,
+  });
+  const sigOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), sigOrbMat);
+  sigOrb.position.set(4.8, 4.4, -1.6);
+  root.add(sigOrb);
+  const sigRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.05, 0.1, 8, 24),
+    new THREE.MeshBasicMaterial({ color: 0x69f0ae }),
+  );
+  sigRing.position.set(4.8, 4.4, -1.6);
+  root.add(sigRing);
+  const sigHit = makeHitProxy(2.6, 5.2, 2.6, 4.8, 2.8, -1.6, root);
+
+  // Distant Concrete Tardigrade silhouette visible behind/left
+  const distantLab = buildConcreteTardigrade(textures, { withSteam: false, scale: 0.55 });
+  distantLab.group.position.set(11, 0, -34);
+  distantLab.group.rotation.y = -0.4;
+  root.add(distantLab.group);
+  addAmbientDust(root, 34, 0x80f0ff, 24, 8);
+
+  return {
+    id: 'DIM1_CAUSEWAY',
+    root,
+    skyColor: 0x9ac8e6,
+    fogColor: 0xd6e6ec,
+    fogNear: 28,
+    fogFar: 94,
+    hemiSky: 0xbde0f9,
+    hemiGround: 0x6f7a58,
+    hemiIntensity: 1.0,
+    keyColor: 0xfff2d6,
+    keyIntensity: 2.15,
+    keyPos: new THREE.Vector3(14, 26, 18),
+    cameraPos: new THREE.Vector3(0, 6.2, 20.8),
+    cameraLookAt: new THREE.Vector3(0, 1.4, -8.5),
+    carSpawn: new THREE.Vector3(0, 0, 5.2),
+    carSpawnYaw: Math.PI,
+    carBaseScale: 0.96,
+    arrows: [
+      {
+        id: 'causeway_forward',
+        label: 'Research Parkway Fork',
+        sublabel: 'Continue straight to Fork',
+        direction: 'up',
+        targetScene: 'TOWN_FORK',
+        anchor: new THREE.Vector3(0, 2.1, -11.2),
+        drivePath: [new THREE.Vector3(0, 0, -13.0)],
+      },
+      {
+        id: 'causeway_back',
+        label: 'Tardigrade Lab Outside',
+        sublabel: 'Back to ZPE Courtyard',
+        direction: 'down',
+        targetScene: 'ZPE_EXTERIOR',
+        anchor: new THREE.Vector3(0, 1.3, 9.6),
+        drivePath: [new THREE.Vector3(0, 0, 12.0)],
+      },
+    ],
+    hotspots: [
+      {
+        id: 'prof_volt',
+        label: 'Prof. Volt Crossing Bot',
+        anchor: new THREE.Vector3(-4.8, 3.0, -1.5),
+        hitObject: voltHit,
+        accent: '#4FC3F7',
+      },
+      {
+        id: 'causeway_signal',
+        label: 'Tune Tesla Toll Signal',
+        anchor: new THREE.Vector3(4.8, 5.4, -1.6),
+        hitObject: sigHit,
+        accent: '#69F0AE',
+        isCompleted: (p) => p.causewaySignalTuned,
+      },
+    ],
+    update: (dt, elapsed, state) => {
+      const tuned = state.puzzle.causewaySignalTuned;
+      profVolt.update(elapsed, tuned);
+      sigOrb.rotation.y += dt * (tuned ? 3.5 : 0.7);
+      sigRing.rotation.x += dt * (tuned ? 2.6 : 0.6);
+      sigOrbMat.color.setHex(tuned ? 0x69f0ae : 0xffd54f);
+      sigOrbMat.emissive.setHex(tuned ? 0x00e676 : 0xffa000);
+      sigOrbMat.emissiveIntensity = tuned ? 1.4 : 0.4;
+    },
+    dispose: () => {
+      distantLab.dispose();
+      disposeGroup(root);
+    },
+  };
+}
+
 export function buildScene(id: SceneId, textures: TextureBundle): BuiltScene {
   switch (id) {
     case 'ZPE_EXTERIOR':
       return buildZpeExterior(textures);
     case 'ZPE_INTERIOR':
       return buildZpeInterior(textures);
+    case 'DIM1_CAUSEWAY':
+      return buildDim1Causeway(textures);
     case 'TOWN_FORK':
       return buildTownFork(textures);
     case 'CERAMIC_FOUNDRY':

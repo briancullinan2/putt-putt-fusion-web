@@ -97,6 +97,12 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
     timeNoodleCollected: false,
     timeAntikytheraCollected: false,
     timeMachineBuilt: false,
+    causewaySignalTuned: false,
+    speedwayArchLit: false,
+    troadPrismAligned: false,
+    paperBridgeChimes: false,
+    infernoBeaconLit: false,
+    epochDialSynced: false,
   },
   dialogue: {
     speaker: 'NARRATOR',
@@ -373,21 +379,18 @@ export default function App() {
       {snap.victoryShown && (
         <VictoryBanner
           onContinue={() => engineRef.current?.dismissVictory()}
-          onReplay={() => engineRef.current?.resetGame()}
         />
       )}
 
       {snap.victoryDim2Shown && (
         <VictoryDim2Banner
           onContinue={() => engineRef.current?.dismissVictoryDim2()}
-          onReplay={() => engineRef.current?.resetGame()}
         />
       )}
 
       {snap.victoryFinaleShown && (
         <VictoryFinaleBanner
           onContinue={() => engineRef.current?.dismissVictoryFinale()}
-          onReplay={() => engineRef.current?.resetGame()}
         />
       )}
 

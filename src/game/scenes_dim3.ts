@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { createScientistModel } from './characters';
 import {
+  addGroundLawn,
+  buildConcreteTardigrade,
   createLightningRig,
   createSteamSystem,
   disposeGroup,
@@ -9,7 +11,10 @@ import {
 } from './scenes';
 import {
   addAmbientDust,
+  addColorfulRoadRibbon,
   addFloorConduit,
+  addPanoramicBackdrop,
+  addRoadStrip,
   addSciFiConsolePillar,
   createDetailedLever,
   createDetailedVaultDoor,
@@ -251,13 +256,22 @@ export function buildDim3Scene(id: string, textures: TextureBundle): BuiltScene 
       carZBounds: [-1.5, 6.2],
       arrows: [
         {
-          id: 'dim3_to_fork',
-          label: 'Mist Crossroads',
-          sublabel: 'Step outside into Dim 3',
+          id: 'dim3_to_ext',
+          label: 'Go Outside',
+          sublabel: 'Spire Tardigrade Courtyard',
           direction: 'down',
-          targetScene: 'DIM3_FORK',
-          anchor: new THREE.Vector3(0, 1.1, 7.6),
-          drivePath: [new THREE.Vector3(-1.2, 0, 5.4), new THREE.Vector3(0, 0, 8.2)],
+          targetScene: 'DIM3_EXTERIOR',
+          anchor: new THREE.Vector3(2.2, 0.9, 6.8),
+          drivePath: [new THREE.Vector3(1.2, 0, 5.4), new THREE.Vector3(2.0, 0, 8.2)],
+        },
+        {
+          id: 'dim3_to_dim4_ext',
+          label: 'Paper Horizon Outside',
+          sublabel: 'Exit into Dim 4 Sparkly Courtyard',
+          direction: 'up',
+          targetScene: 'DIM4_EXTERIOR',
+          anchor: new THREE.Vector3(0, 5.8, -5.2),
+          drivePath: [new THREE.Vector3(0, 0, -1.5), new THREE.Vector3(0, 0, -4.5)],
         },
       ],
       hotspots: [
@@ -376,7 +390,12 @@ export function buildDim3Scene(id: string, textures: TextureBundle): BuiltScene 
     const pWest = makeLandmarkPortal(-13.5, -5.5, 0xf48fb1, 'SPIDER VATICAN', 'Higgs Silk Loom');
     const pNorth = makeLandmarkPortal(0, -14.5, 0x9575cd, 'ANTI-TIMER LAB', 'Quantum Foam');
     const pEast = makeLandmarkPortal(13.5, -5.5, 0x4dd0e1, 'STABILITY ISLE', 'Mist & Heavium');
-    const pSouthEast = makeLandmarkPortal(10.5, 5.8, 0x64ffda, 'REPTILIAN MED', 'He-3 Cryo Clinic');
+
+    // Visible obsidian roads connecting T-Junction stem and all 3 arcane portals!
+    addRoadStrip(root, 0, 14, 0, 0, { width: 5.2, colorHex: 0x2c2240, kerbHex: 0x9575cd, stripeHex: 0xf48fb1, y: 0.22 });
+    addRoadStrip(root, 0, -1, -13.5, -5.5, { width: 4.4, colorHex: 0x2c2240, stripeHex: 0xf48fb1, y: 0.22 });
+    addRoadStrip(root, 0, -1, 0, -14.5, { width: 4.4, colorHex: 0x2c2240, stripeHex: 0x9575cd, y: 0.22 });
+    addRoadStrip(root, 0, -1, 13.5, -5.5, { width: 4.4, colorHex: 0x2c2240, stripeHex: 0x4dd0e1, y: 0.22 });
 
     // Swirling coherence mist ring
     const mistSteam = createSteamSystem(
@@ -412,13 +431,13 @@ export function buildDim3Scene(id: string, textures: TextureBundle): BuiltScene 
       carZBounds: [-8, 8.5],
       arrows: [
         {
-          id: 'fork3_to_lab',
-          label: 'Dim 3 Tardigrade Lab',
-          sublabel: 'Refuel reactor',
+          id: 'fork3_to_troad',
+          label: 'Coherence T-Road',
+          sublabel: 'Back toward Lab & Med',
           direction: 'down',
-          targetScene: 'DIM3_INTERIOR',
-          anchor: new THREE.Vector3(-2.4, 1.0, 9.2),
-          drivePath: [new THREE.Vector3(-1.2, 0, 6.2), new THREE.Vector3(-2.4, 0, 9.6)],
+          targetScene: 'DIM3_T_ROAD',
+          anchor: new THREE.Vector3(0, 1.0, 9.2),
+          drivePath: [new THREE.Vector3(0, 0, 6.2), new THREE.Vector3(0, 0, 9.6)],
         },
         {
           id: 'fork3_to_vatican',
@@ -447,19 +466,10 @@ export function buildDim3Scene(id: string, textures: TextureBundle): BuiltScene 
           anchor: new THREE.Vector3(10.5, 1.8, -4.4),
           drivePath: [new THREE.Vector3(5.2, 0, -1.2), new THREE.Vector3(11.2, 0, -4.6)],
         },
-        {
-          id: 'fork3_to_med',
-          label: 'Reptilian Cryo Med',
-          sublabel: 'Deliver He-3 → Adrenochrome',
-          direction: 'up-right',
-          targetScene: 'REPTILIAN_MED',
-          anchor: new THREE.Vector3(8.5, 1.8, 4.6),
-          drivePath: [new THREE.Vector3(4.5, 0, 3.0), new THREE.Vector3(9.2, 0, 5.2)],
-        },
       ],
       hotspots: [],
       update: (dt, elapsed) => {
-        [pWest, pNorth, pEast, pSouthEast].forEach((m, i) => {
+        [pWest, pNorth, pEast].forEach((m, i) => {
           (m.material as THREE.MeshBasicMaterial).opacity = 0.24 + Math.sin(elapsed * 2.2 + i) * 0.08;
         });
         mistSteam.update(dt);
@@ -1035,11 +1045,12 @@ export function buildDim3Scene(id: string, textures: TextureBundle): BuiltScene 
       arrows: [
         {
           id: 'med_back',
-          label: 'Mist Crossroads',
+          label: 'Coherence T-Junction',
+          sublabel: 'Return to T-Road',
           direction: 'down',
-          targetScene: 'DIM3_FORK',
-          anchor: new THREE.Vector3(0, 1.0, 7.6),
-          drivePath: [new THREE.Vector3(0, 0, 5.6), new THREE.Vector3(0, 0, 8.2)],
+          targetScene: 'DIM3_T_ROAD',
+          anchor: new THREE.Vector3(2.2, 1.0, 7.2),
+          drivePath: [new THREE.Vector3(1.2, 0, 5.6), new THREE.Vector3(2.0, 0, 8.0)],
         },
       ],
       hotspots: [
@@ -1089,6 +1100,274 @@ export function buildDim3Scene(id: string, textures: TextureBundle): BuiltScene 
         frostSteam.dispose();
         disposeGroup(root);
       },
+    };
+  }
+
+  // =========================================================================
+  // DIM3_EXTERIOR: Outside Arcane Obsidian Tardigrade Lab
+  // =========================================================================
+  if (id === 'DIM3_EXTERIOR') {
+    const root = new THREE.Group();
+    addGroundLawn(root, textures, 0x3b2d59);
+
+    addRoadStrip(root, 0, 18, 0, -6, {
+      width: 5.4,
+      colorHex: 0x2a213d,
+      kerbHex: 0x9575cd,
+      stripeHex: 0xf48fb1,
+      map: textures.obsidianMarbleTex,
+    });
+    addRoadStrip(root, 0, 6.2, 18, 6.2, {
+      width: 4.8,
+      colorHex: 0x2a213d,
+      stripeHex: 0x64ffda,
+    });
+
+    const tardigrade = buildConcreteTardigrade(textures, { withSteam: true });
+    tardigrade.group.position.set(0, 0, -10.5);
+    root.add(tardigrade.group);
+    const buildingHit = makeHitProxy(13.5, 9.2, 13.5, 0, 4.6, -9.5, root);
+
+    // Floating amethyst/obsidian spires framing the courtyard
+    const spireMat = new THREE.MeshStandardMaterial({
+      map: textures.obsidianMarbleTex,
+      color: 0x4b3570,
+      emissive: 0x4a148c,
+      emissiveIntensity: 0.35,
+      roughness: 0.3,
+    });
+    [
+      [-12.5, -5.0, 9.2],
+      [12.5, -5.5, 10.4],
+      [-15.5, -14.0, 12.2],
+      [15.5, -14.5, 11.8],
+    ].forEach(([sx, sz, sh]) => {
+      const crystal = new THREE.Mesh(new THREE.ConeGeometry(1.6, sh, 6), spireMat);
+      crystal.position.set(sx, sh / 2, sz);
+      root.add(crystal);
+    });
+    addAmbientDust(root, 44, 0xf48fb1, 28, 10);
+
+    return {
+      id: 'DIM3_EXTERIOR',
+      root,
+      skyColor: 0x1b1130,
+      fogColor: 0x261844,
+      fogNear: 20,
+      fogFar: 64,
+      hemiSky: 0xd1c4e9,
+      hemiGround: 0x221738,
+      hemiIntensity: 1.2,
+      keyColor: 0xffd1ec,
+      keyIntensity: 1.9,
+      keyPos: new THREE.Vector3(12, 24, 18),
+      cameraPos: new THREE.Vector3(0, 7.0, 24.5),
+      cameraLookAt: new THREE.Vector3(0, 1.4, -7.2),
+      carSpawn: new THREE.Vector3(-0.3, 0, 6.2),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 1.0,
+      arrows: [
+        {
+          id: 'enter_dim3_lab',
+          label: 'Enter Dim 3 Lab',
+          sublabel: 'Back inside Tardigrade',
+          direction: 'enter',
+          targetScene: 'DIM3_INTERIOR',
+          anchor: new THREE.Vector3(0, 3.6, -2.6),
+          drivePath: [new THREE.Vector3(0, 0, 4.0), new THREE.Vector3(0, 0, -4.4)],
+        },
+        {
+          id: 'dim3_ext_to_troad',
+          label: 'Coherence T-Junction',
+          sublabel: 'T-Road to Fork & Med',
+          direction: 'right',
+          targetScene: 'DIM3_T_ROAD',
+          anchor: new THREE.Vector3(9.6, 2.2, 6.2),
+          drivePath: [new THREE.Vector3(4.0, 0, 6.2), new THREE.Vector3(10.8, 0, 6.2)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'dim3_tardigrade_shell',
+          label: 'Obsidian Tardigrade Lab',
+          anchor: new THREE.Vector3(0, 7.5, -5.2),
+          hitObject: buildingHit,
+          accent: '#F48FB1',
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        tardigrade.steam?.update(dt, state.puzzle.dim3Refueled ? 0.55 : 1.0);
+        tardigrade.beaconMat.color.setHex(state.puzzle.dim3Refueled ? 0x69f0ae : 0xf48fb1);
+        tardigrade.beaconMat.emissive.setHex(state.puzzle.dim3Refueled ? 0x00e676 : 0xd81b60);
+        tardigrade.beaconMat.emissiveIntensity = 1.1 + Math.sin(elapsed * 3.5) * 0.3;
+      },
+      dispose: () => {
+        tardigrade.dispose();
+        disposeGroup(root);
+      },
+    };
+  }
+
+  // =========================================================================
+  // DIM3_T_ROAD: 90° T-Intersection linking Lab, Mist Fork (Left), & Med (Right)
+  // =========================================================================
+  if (id === 'DIM3_T_ROAD') {
+    const root = new THREE.Group();
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(76, 76),
+      new THREE.MeshStandardMaterial({ map: textures.coherenceMistTex, roughness: 0.78, metalness: 0.14 }),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    root.add(ground);
+
+    addPanoramicBackdrop(root, textures, './assets/aistudio/dim3_road_panorama.jpg', {
+      width: 118,
+      height: 46,
+      y: 17.5,
+      z: -48,
+      opacity: 0.96,
+    });
+
+    // Colorful 90-degree T-Junction road ribbons (South stem + East-West crossbar!)
+    addColorfulRoadRibbon(root, 0, 18, 0, -2, {
+      width: 5.8,
+      roadHex: 0x2a213d,
+      leftBandHex: 0xb388ff,
+      rightBandHex: 0x64ffda,
+      stripeHex: 0xf48fb1,
+      glowHex: 0xce93d8,
+    });
+    addColorfulRoadRibbon(root, -22, -2.5, 22, -2.5, {
+      width: 5.4,
+      roadHex: 0x2a213d,
+      leftBandHex: 0xf48fb1,
+      rightBandHex: 0x64ffda,
+      stripeHex: 0xffe082,
+      glowHex: 0x64ffda,
+    });
+
+    // T-Junction Signpost
+    const post = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.3, 5.2, 10),
+      new THREE.MeshStandardMaterial({ color: 0x453560, metalness: 0.6 }),
+    );
+    post.position.set(0, 2.6, -6.2);
+    root.add(post);
+    const signTex = textures.makeSignTexture(
+      '◀ MIST FORK     |     CRYO MED ▶',
+      'T-JUNCTION · TARDIGRADE LAB ▼',
+      '#1a1230',
+      '#fff8eb',
+      '#64ffda',
+    );
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 1.5, 0.25),
+      new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45 }),
+    );
+    board.position.set(0, 4.4, -6.1);
+    root.add(board);
+
+    // Brother Weaver NPC + Interactive Phase-Prism Waystone!
+    const weaver = createScientistModel(textures);
+    weaver.group.position.set(-4.6, 0, 2.4);
+    weaver.group.rotation.y = 0.6;
+    root.add(weaver.group);
+    const weaverHit = makeHitProxy(2.2, 3.4, 2.2, -4.6, 1.7, 2.4, root);
+
+    const prismBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.95, 1.4, 6),
+      new THREE.MeshStandardMaterial({ color: 0x2e2048, metalness: 0.7, roughness: 0.3 }),
+    );
+    prismBase.position.set(4.8, 0.7, 2.2);
+    root.add(prismBase);
+    const prismMat = new THREE.MeshStandardMaterial({
+      color: 0xf48fb1,
+      emissive: 0xab47bc,
+      emissiveIntensity: 0.45,
+      roughness: 0.14,
+      metalness: 0.35,
+    });
+    const prismCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), prismMat);
+    prismCrystal.position.set(4.8, 2.6, 2.2);
+    root.add(prismCrystal);
+    const prismHit = makeHitProxy(2.4, 3.6, 2.4, 4.8, 1.9, 2.2, root);
+
+    addAmbientDust(root, 48, 0xb388ff, 26, 9);
+
+    return {
+      id: 'DIM3_T_ROAD',
+      root,
+      skyColor: 0x1d1336,
+      fogColor: 0x261a44,
+      fogNear: 20,
+      fogFar: 64,
+      hemiSky: 0xd1c4e9,
+      hemiGround: 0x1c2434,
+      hemiIntensity: 1.25,
+      keyColor: 0xf8bbd0,
+      keyIntensity: 1.7,
+      keyPos: new THREE.Vector3(-8, 18, 12),
+      cameraPos: new THREE.Vector3(0, 6.8, 16.5),
+      cameraLookAt: new THREE.Vector3(0, 1.8, -3.5),
+      carSpawn: new THREE.Vector3(0, 0, 4.8),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 0.94,
+      arrows: [
+        {
+          id: 't3_back',
+          label: 'Spire Tardigrade Outside',
+          sublabel: 'Back down stem road',
+          direction: 'down',
+          targetScene: 'DIM3_EXTERIOR',
+          anchor: new THREE.Vector3(0, 1.1, 8.8),
+          drivePath: [new THREE.Vector3(0, 0, 10.6)],
+        },
+        {
+          id: 't3_left',
+          label: 'Mist Crossroads Fork',
+          sublabel: 'Vatican, Anti-Timer & Isle',
+          direction: 'left',
+          targetScene: 'DIM3_FORK',
+          anchor: new THREE.Vector3(-10.2, 2.0, -2.5),
+          drivePath: [new THREE.Vector3(-2.5, 0, -2.0), new THREE.Vector3(-11.0, 0, -2.5)],
+        },
+        {
+          id: 't3_right',
+          label: 'Reptilian Cryo Med',
+          sublabel: 'Deliver He-3 → Adrenochrome',
+          direction: 'right',
+          targetScene: 'REPTILIAN_MED',
+          anchor: new THREE.Vector3(10.2, 2.0, -2.5),
+          drivePath: [new THREE.Vector3(2.5, 0, -2.0), new THREE.Vector3(11.0, 0, -2.5)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'brother_weaver',
+          label: 'Brother Weaver',
+          anchor: new THREE.Vector3(-4.6, 3.6, 2.4),
+          hitObject: weaverHit,
+          accent: '#CE93D8',
+        },
+        {
+          id: 'troad_prism',
+          label: 'Align Phase-Prism Waystone',
+          anchor: new THREE.Vector3(4.8, 3.9, 2.2),
+          hitObject: prismHit,
+          accent: '#64FFDA',
+          isCompleted: (p) => p.troadPrismAligned,
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        const aligned = state.puzzle.troadPrismAligned;
+        weaver.waveArm.rotation.z = -2.35 + Math.sin(elapsed * 3.2) * 0.28;
+        prismCrystal.rotation.y += dt * (aligned ? 3.8 : 0.8);
+        prismCrystal.position.y = 2.6 + Math.sin(elapsed * 2.8) * (aligned ? 0.22 : 0.06);
+        prismMat.color.setHex(aligned ? 0x64ffda : 0xf48fb1);
+        prismMat.emissive.setHex(aligned ? 0x00bfa5 : 0xab47bc);
+        prismMat.emissiveIntensity = aligned ? 1.4 : 0.45;
+      },
+      dispose: () => disposeGroup(root),
     };
   }
 

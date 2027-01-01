@@ -1,19 +1,27 @@
 import * as THREE from 'three';
 import {
   createRoboticAngelModel,
+  createScientistModel,
   createTransformerTruckModel,
   createWitchModel,
 } from './characters';
 import {
+  addGroundLawn,
+  buildConcreteTardigrade,
   disposeGroup,
   makeHitProxy,
   type BuiltScene,
 } from './scenes';
 import {
   addAmbientDust,
+  addColorfulRoadRibbon,
+  addPanoramicBackdrop,
+  addRoadStrip,
+  createClockworkOwl,
   createCuteFirePortal,
   createDetailedLever,
   createPickupPedestal,
+  createSparklyPath,
 } from './scenery';
 import type { TextureBundle } from './textures';
 
@@ -146,6 +154,13 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
     // Cute Portal of Fire ("kids sequel to Event Horizon") opens beside the reactor/arch once Angel + Transformer merge!
     const cuteFirePortal = createCuteFirePortal(root, 4.6, 3.5, -10.4, 1.15);
 
+    // Visible 5-Way Origami Fairground Crossroads + Animated Sparkly Path back to the Laboratory Outside!
+    addRoadStrip(root, 0, -2.2, -14, -4.5, { width: 4.2, colorHex: 0xffe4b5, kerbHex: 0xffd54f, y: 0.04 });
+    addRoadStrip(root, 0, -2.2, 14, -4.5, { width: 4.2, colorHex: 0xffe4b5, kerbHex: 0x80d8ff, y: 0.04 });
+    addRoadStrip(root, 0, -2.2, -3.2, -12, { width: 3.8, colorHex: 0xc8f7dc, kerbHex: 0x69f0ae, y: 0.04 });
+    addRoadStrip(root, 0, -2.2, 4.8, -11, { width: 3.8, colorHex: 0xffccb8, kerbHex: 0xff7043, y: 0.04 });
+    const sparklyReturn = createSparklyPath(root, 0, -2.0, 0, 18.0, 4.4);
+
     const dust = addAmbientDust(root, 44, 0xffe082, 30, 12);
 
     return {
@@ -204,6 +219,15 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
           anchor: new THREE.Vector3(4.6, 3.8, -9.8),
           drivePath: [new THREE.Vector3(2.2, 0, -2.5), new THREE.Vector3(4.6, 0, -9.4)],
         },
+        {
+          id: 'paper_to_lab_ext',
+          label: 'Sparkly Path to Lab Outside',
+          sublabel: 'See Tardigrade & Paper Scenery',
+          direction: 'down',
+          targetScene: 'DIM4_EXTERIOR',
+          anchor: new THREE.Vector3(0, 1.2, 9.4),
+          drivePath: [new THREE.Vector3(0, 0, 11.8)],
+        },
       ],
       hotspots: [
         {
@@ -257,12 +281,191 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
         }
 
         cuteFirePortal.update(dt, p.cutePortalOpen, elapsed);
+        sparklyReturn.update(dt, elapsed);
 
         portalRing.rotation.z += dt * (inv ? 2.4 : 0.3);
         portalRingMat.emissiveIntensity = inv ? 1.55 : 0.2;
         dust.rotation.y = elapsed * 0.04;
       },
       dispose: () => {
+        disposeGroup(root);
+      },
+    };
+  }
+
+  // =========================================================================
+  // DIM4_EXTERIOR: Outside Tardigrade Lab on the Sparkly Paper Horizon Path!
+  // =========================================================================
+  if (id === 'DIM4_EXTERIOR') {
+    const root = new THREE.Group();
+    addGroundLawn(root, textures, 0xf2e7d0);
+    addPanoramicBackdrop(root, textures, './assets/aistudio/dim4_road_panorama.jpg', {
+      width: 118,
+      height: 46,
+      y: 18,
+      z: -48,
+      opacity: 0.94,
+    });
+
+    // Origami mountains & floating fair kites surrounding the outside Tardigrade Lab
+    const coneMat = new THREE.MeshStandardMaterial({
+      map: textures.parchmentGridTex,
+      color: 0xfff6e5,
+      roughness: 0.72,
+      flatShading: true,
+    });
+    [
+      [-18, -18, 5.2, 11.5],
+      [18, -19, 5.6, 12.2],
+      [-26, -6, 4.4, 8.8],
+      [25, -5, 4.6, 9.2],
+      [0, -34, 8.5, 16.0],
+    ].forEach(([cx, cz, r, h]) => {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 4), coneMat);
+      m.position.set(cx, h / 2, cz);
+      m.rotation.y = Math.PI * 0.25;
+      root.add(m);
+    });
+
+    const tardigrade = buildConcreteTardigrade(textures, { withSteam: true });
+    tardigrade.group.position.set(0, 0, -10.5);
+    root.add(tardigrade.group);
+    const buildingHit = makeHitProxy(13.5, 9.2, 13.5, 0, 4.6, -9.5, root);
+
+    // Colorful pastel shoulder borders + Sparkly starlight path out toward the 5-Way Paper Hub!
+    addColorfulRoadRibbon(root, 0, -2.5, 0, 22.0, {
+      width: 6.2,
+      roadHex: 0xffe4b5,
+      leftBandHex: 0xff80ab,
+      rightBandHex: 0x80f0ff,
+      stripeHex: 0xffd54f,
+      glowHex: 0xb9f6ca,
+      y: 0.032,
+    });
+    const sparklyPath = createSparklyPath(root, 0, -2.5, 0, 22.0, 4.4);
+
+    const petrov = createScientistModel(textures);
+    petrov.group.position.set(-5.8, 0, -1.8);
+    petrov.group.rotation.y = 0.6;
+    root.add(petrov.group);
+    const petrovHit = makeHitProxy(2.2, 3.4, 2.2, -5.8, 1.7, -1.8, root);
+
+    // Roadside Origami Archimedes Owl & Interactive Starlight Rainbow Chime!
+    const origamiOwl = createClockworkOwl(0xffd54f, 0xff80ab);
+    origamiOwl.group.position.set(5.4, 0, 2.2);
+    origamiOwl.group.rotation.y = -0.55;
+    root.add(origamiOwl.group);
+    const owlHit = makeHitProxy(2.2, 3.2, 2.2, 5.4, 1.4, 2.2, root);
+
+    const chimeStand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.24, 3.4, 8),
+      new THREE.MeshStandardMaterial({ color: 0xffb74d, roughness: 0.4 }),
+    );
+    chimeStand.position.set(-5.2, 1.7, 2.6);
+    root.add(chimeStand);
+    const chimeMat = new THREE.MeshStandardMaterial({
+      color: 0xff80ab,
+      emissive: 0xff4081,
+      emissiveIntensity: 0.4,
+      metalness: 0.4,
+    });
+    const chimeStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), chimeMat);
+    chimeStar.position.set(-5.2, 3.7, 2.6);
+    root.add(chimeStar);
+    const chimeHit = makeHitProxy(2.4, 4.2, 2.4, -5.2, 2.2, 2.6, root);
+
+    const kiteL = createOrigamiKite(root, -9.5, 8.2, -9.0, 0x80f0ff, 1.15);
+    const kiteR = createOrigamiKite(root, 9.8, 8.6, -9.2, 0xff80ab, 1.2);
+    const dust = addAmbientDust(root, 56, 0xffe082, 32, 14);
+
+    return {
+      id: 'DIM4_EXTERIOR',
+      root,
+      skyColor: 0xf6efdf,
+      fogColor: 0xefe5d2,
+      fogNear: 26,
+      fogFar: 82,
+      hemiSky: 0xfff8e1,
+      hemiGround: 0xd7ccc8,
+      hemiIntensity: 1.55,
+      keyColor: 0xffffff,
+      keyIntensity: 1.9,
+      keyPos: new THREE.Vector3(12, 24, 16),
+      cameraPos: new THREE.Vector3(0, 7.2, 24.8),
+      cameraLookAt: new THREE.Vector3(0, 1.6, -7.0),
+      carSpawn: new THREE.Vector3(-0.3, 0, 6.2),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 1.0,
+      arrows: [
+        {
+          id: 'dim4_ext_enter',
+          label: 'Enter Tardigrade Lab',
+          sublabel: 'Step back inside Bay',
+          direction: 'enter',
+          targetScene: 'DIM3_INTERIOR',
+          anchor: new THREE.Vector3(0, 3.6, -2.6),
+          drivePath: [new THREE.Vector3(0, 0, 3.8), new THREE.Vector3(0, 0, -4.4)],
+        },
+        {
+          id: 'dim4_ext_to_hub',
+          label: '5-Way Fair Crossroads',
+          sublabel: 'Follow Sparkly Starlight Path',
+          direction: 'down',
+          targetScene: 'PAPER_HUB',
+          anchor: new THREE.Vector3(5.2, 1.5, 8.2),
+          drivePath: [new THREE.Vector3(2.0, 0, 8.8), new THREE.Vector3(0, 0, 13.0)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'dim4_tardigrade_outside',
+          label: 'Concrete Tardigrade (Outside)',
+          anchor: new THREE.Vector3(0, 7.5, -5.2),
+          hitObject: buildingHit,
+          accent: '#FFD54F',
+        },
+        {
+          id: 'dim4_petrov_outside',
+          label: 'Dr. Marina Petrov',
+          anchor: new THREE.Vector3(-5.8, 3.6, -1.8),
+          hitObject: petrovHit,
+          accent: '#69F0AE',
+        },
+        {
+          id: 'origami_owl',
+          label: 'Origami Archimedes',
+          anchor: new THREE.Vector3(5.4, 3.0, 2.2),
+          hitObject: owlHit,
+          accent: '#FFD54F',
+        },
+        {
+          id: 'paper_bridge_chime',
+          label: 'Ring Starlight Rainbow Chime',
+          anchor: new THREE.Vector3(-5.2, 4.7, 2.6),
+          hitObject: chimeHit,
+          accent: '#FF80AB',
+          isCompleted: (p) => p.paperBridgeChimes,
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        const chimed = state.puzzle.paperBridgeChimes;
+        tardigrade.steam?.update(dt, 0.75);
+        tardigrade.beaconMat.color.setHex(state.puzzle.cutePortalOpen ? 0xff8a65 : 0xffe082);
+        tardigrade.beaconMat.emissive.setHex(state.puzzle.cutePortalOpen ? 0xff5722 : 0xffb300);
+        sparklyPath.update(dt, elapsed);
+        petrov.waveArm.rotation.z = -2.35 + Math.sin(elapsed * 3.4) * 0.25;
+        origamiOwl.update(elapsed, chimed);
+        chimeStar.rotation.y += dt * (chimed ? 4.2 : 0.9);
+        chimeStar.position.y = 3.7 + Math.sin(elapsed * 3.0) * (chimed ? 0.24 : 0.06);
+        chimeMat.color.setHex(chimed ? 0x80f0ff : 0xff80ab);
+        chimeMat.emissive.setHex(chimed ? 0x00e5ff : 0xff4081);
+        chimeMat.emissiveIntensity = chimed ? 1.35 : 0.4;
+        kiteL.position.y = 8.2 + Math.sin(elapsed * (chimed ? 3.2 : 1.7)) * 0.5;
+        kiteR.position.y = 8.6 + Math.cos(elapsed * (chimed ? 3.4 : 1.9)) * 0.5;
+        dust.rotation.y = elapsed * 0.03;
+      },
+      dispose: () => {
+        tardigrade.dispose();
         disposeGroup(root);
       },
     };

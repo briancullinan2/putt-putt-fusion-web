@@ -11,13 +11,17 @@ import {
 } from './scenes';
 import {
   addAmbientDust,
+  addColorfulRoadRibbon,
   addFloorConduit,
+  addPanoramicBackdrop,
+  addRoadStrip,
   addSciFiConsolePillar,
   addStreetLamp,
   addWardenclyffeTower,
   createDetailedLever,
   createDetailedVaultDoor,
   createPickupPedestal,
+  createRoadsideAutomaton,
 } from './scenery';
 import type { TextureBundle } from './textures';
 
@@ -165,40 +169,137 @@ function addRingedPlanetSky(parent: THREE.Group) {
 
 // ===========================================================================
 // Cinematic Scene: ZPE_TELEPORT_OUT — Elevated Concrete Tardigrade Jump!
+// Matches the sky, ground, props, and lightning aura of the dimension being left (1, 2, or 3).
 // ===========================================================================
-function buildZpeTeleportOut(textures: TextureBundle): BuiltScene {
+function buildZpeTeleportOut(textures: TextureBundle, fromDim: 1 | 2 | 3 = 1): BuiltScene {
   const root = new THREE.Group();
-  // Slightly faded afternoon lawn so the depressed footprint pops!
-  addGroundLawn(root, textures, 0x93a884);
 
-  // Subtle perimeter distant hills
-  const hillMat = new THREE.MeshStandardMaterial({ color: 0x7b9396, roughness: 0.96 });
-  [
-    [-36, -42, 24, 8],
-    [0, -52, 34, 11],
-    [34, -44, 26, 9],
-  ].forEach(([hx, hz, hr, hh]) => {
-    const hill = new THREE.Mesh(new THREE.SphereGeometry(hr, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), hillMat);
-    hill.scale.set(1.2, hh / hr, 0.72);
-    hill.position.set(hx, -0.4, hz);
-    root.add(hill);
-  });
+  const theme =
+    fromDim === 2
+      ? {
+          lawnHex: 0xd4a472,
+          roadHex: 0x5c4c48,
+          arcHex: 0xffd54f,
+          auraHex: 0x64ffda,
+          mistHex: 0xffe4b5,
+          skyColor: 0xe69f84,
+          fogColor: 0xe5b296,
+          hemiSky: 0xffd0b0,
+          hemiGround: 0x7c5440,
+          keyColor: 0xffe4bc,
+          keyIntensity: 2.2,
+        }
+      : fromDim === 3
+        ? {
+            lawnHex: 0x352554,
+            roadHex: 0x261c3d,
+            arcHex: 0xf48fb1,
+            auraHex: 0xb388ff,
+            mistHex: 0xd1c4e9,
+            skyColor: 0x1b1130,
+            fogColor: 0x261844,
+            hemiSky: 0xd1c4e9,
+            hemiGround: 0x221738,
+            keyColor: 0xffd1ec,
+            keyIntensity: 1.9,
+          }
+        : {
+            lawnHex: 0x93a884,
+            roadHex: 0x3c434d,
+            arcHex: 0x8ae8ff,
+            auraHex: 0x9ceaff,
+            mistHex: 0xe8f6ff,
+            skyColor: 0x7eaac8,
+            fogColor: 0xbfd4e2,
+            hemiSky: 0xb7dcf7,
+            hemiGround: 0x5c6252,
+            keyColor: 0xfff0d4,
+            keyIntensity: 2.0,
+          };
+
+  addGroundLawn(root, textures, theme.lawnHex);
+
+  if (fromDim === 2) {
+    // New Bedrock Spaceport desert horizon: ringed planet, sandstone mesas, Googie pods, alien palms!
+    addRingedPlanetSky(root);
+    addSandstoneMesa(root, textures, -28, -32, 12, 12);
+    addSandstoneMesa(root, textures, 26, -34, 14, 15);
+    addSandstoneMesa(root, textures, 0, -44, 18, 10);
+    addGoogieStonePod(root, textures, -15.5, -8.5, 1.0, 0x4ecdc4);
+    addGoogieStonePod(root, textures, 15.5, -9.5, 1.05, 0xff8a65);
+    addAlienPalm(root, -11.5, 4.5, 1.1);
+    addAlienPalm(root, 12.2, 2.5, 1.15);
+  } else if (fromDim === 3) {
+    // Arcane Quantum Spire: misty floor overlay + jagged obsidian crystal spires!
+    const mistGround = new THREE.Mesh(
+      new THREE.PlaneGeometry(76, 76),
+      new THREE.MeshStandardMaterial({
+        map: textures.coherenceMistTex,
+        transparent: true,
+        opacity: 0.65,
+        roughness: 0.78,
+      }),
+    );
+    mistGround.rotation.x = -Math.PI / 2;
+    mistGround.position.y = 0.015;
+    root.add(mistGround);
+
+    const obsidianMat = new THREE.MeshStandardMaterial({
+      color: 0x1b152a,
+      roughness: 0.35,
+      metalness: 0.55,
+      flatShading: true,
+    });
+    const tipMat = new THREE.MeshBasicMaterial({ color: 0xf48fb1 });
+    [
+      [-18, -14, 2.2, 13],
+      [18, -15, 2.4, 14],
+      [-26, -28, 3.2, 18],
+      [25, -30, 3.4, 19],
+      [0, -38, 4.2, 22],
+    ].forEach(([sx, sz, sr, sh]) => {
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(sr, sh, 6), obsidianMat);
+      spire.position.set(sx, sh / 2 - 0.3, sz);
+      root.add(spire);
+      const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), tipMat);
+      tip.position.set(sx, sh + 0.3, sz);
+      root.add(tip);
+    });
+  } else {
+    // Dimension 1 sunny Earth perimeter distant hills
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x7b9396, roughness: 0.96 });
+    [
+      [-36, -42, 24, 8],
+      [0, -52, 34, 11],
+      [34, -44, 26, 9],
+    ].forEach(([hx, hz, hr, hh]) => {
+      const hill = new THREE.Mesh(new THREE.SphereGeometry(hr, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), hillMat);
+      hill.scale.set(1.2, hh / hr, 0.72);
+      hill.position.set(hx, -0.4, hz);
+      root.add(hill);
+    });
+  }
 
   // Approach road right up to the concrete tardigrade pad
   const road = new THREE.Mesh(
     new THREE.PlaneGeometry(5.6, 40),
-    new THREE.MeshStandardMaterial({ map: textures.asphaltMap, roughness: 0.9 }),
+    new THREE.MeshStandardMaterial({
+      map: fromDim === 1 ? textures.asphaltMap : null,
+      color: theme.roadHex,
+      roughness: 0.9,
+    }),
   );
   road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.02, 16);
+  road.position.set(0, 0.025, 16);
   road.receiveShadow = true;
   root.add(road);
 
-  // Depressed couch-like footprint in faded grass + narrow spidery Lichtenberg scar!
+  // Depressed couch-like footprint in terrain + narrow spidery Lichtenberg scar!
   const footprintPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(17.5, 19.5),
     new THREE.MeshBasicMaterial({
       map: textures.footprintScarTex,
+      color: fromDim === 2 ? 0xffe4c4 : fromDim === 3 ? 0xf8bbd0 : 0xffffff,
       transparent: true,
       depthWrite: false,
       opacity: 0,
@@ -224,16 +325,16 @@ function buildZpeTeleportOut(textures: TextureBundle): BuiltScene {
       });
     });
   });
-  const legMist = createSteamSystem(root, textures.steamTex, legEmitters, 8, 0xe8f6ff);
+  const legMist = createSteamSystem(root, textures.steamTex, legEmitters, 8, theme.mistHex);
 
   // Expanding Lichtenberg / Tesla coil lightning arcs + electric bubble engulfing building!
   const arcGroup = new THREE.Group();
   arcGroup.position.set(0, 3.8, -1.8);
   root.add(arcGroup);
-  const arcs = createLightningRig(arcGroup, 20, 0x8ae8ff);
+  const arcs = createLightningRig(arcGroup, 20, theme.arcHex);
 
   const auraMat = new THREE.MeshBasicMaterial({
-    color: 0x9ceaff,
+    color: theme.auraHex,
     transparent: true,
     opacity: 0,
     wireframe: true,
@@ -243,7 +344,7 @@ function buildZpeTeleportOut(textures: TextureBundle): BuiltScene {
   root.add(auraSphere);
 
   const auraGlowMat = new THREE.MeshBasicMaterial({
-    color: 0x67e0ff,
+    color: theme.arcHex,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -253,22 +354,22 @@ function buildZpeTeleportOut(textures: TextureBundle): BuiltScene {
   auraShell.position.set(0, 4.0, -1.8);
   root.add(auraShell);
 
-  const flashLight = new THREE.PointLight(0x88f0ff, 0, 52, 1.2);
+  const flashLight = new THREE.PointLight(theme.arcHex, 0, 52, 1.2);
   flashLight.position.set(0, 7.5, 4);
   root.add(flashLight);
 
   return {
     id: 'ZPE_TELEPORT_OUT',
     root,
-    skyColor: 0x7eaac8,
-    fogColor: 0xbfd4e2,
+    skyColor: theme.skyColor,
+    fogColor: theme.fogColor,
     fogNear: 30,
     fogFar: 96,
-    hemiSky: 0xb7dcf7,
-    hemiGround: 0x5c6252,
-    hemiIntensity: 0.9,
-    keyColor: 0xfff0d4,
-    keyIntensity: 2.0,
+    hemiSky: theme.hemiSky,
+    hemiGround: theme.hemiGround,
+    hemiIntensity: fromDim === 3 ? 1.15 : 0.95,
+    keyColor: theme.keyColor,
+    keyIntensity: theme.keyIntensity,
     keyPos: new THREE.Vector3(20, 30, 22),
     cameraPos: new THREE.Vector3(14.5, 13.8, 22.5),
     cameraLookAt: new THREE.Vector3(0, 3.2, -2.0),
@@ -689,11 +790,11 @@ function buildDim2Exterior(textures: TextureBundle): BuiltScene {
         drivePath: [new THREE.Vector3(0, 0, 4.2), new THREE.Vector3(0, 0, -4.4)],
       },
       {
-        id: 'dim2_to_fork',
-        label: 'Skypath & Quarry Fork',
-        sublabel: 'Explore New Bedrock',
+        id: 'dim2_to_speedway',
+        label: 'Bedrock Mesa Speedway',
+        sublabel: 'Straight road to Skypath Fork',
         direction: 'right',
-        targetScene: 'DIM2_FORK',
+        targetScene: 'DIM2_SPEEDWAY',
         anchor: new THREE.Vector3(9.6, 2.2, 6.2),
         drivePath: [new THREE.Vector3(4.0, 0, 6.2), new THREE.Vector3(10.8, 0, 6.2)],
       },
@@ -849,10 +950,10 @@ function buildDim2Fork(textures: TextureBundle): BuiltScene {
       },
       {
         id: 'd2fork_back',
-        label: 'Spaceport Lab',
-        sublabel: 'Back to tardigrade',
+        label: 'Mesa Speedway',
+        sublabel: 'Straight road to Spaceport',
         direction: 'down',
-        targetScene: 'DIM2_EXTERIOR',
+        targetScene: 'DIM2_SPEEDWAY',
         anchor: new THREE.Vector3(0, 1.4, 9.6),
         drivePath: [new THREE.Vector3(0, 0, 11.8)],
       },
@@ -916,6 +1017,7 @@ function buildArchiveQuarry(textures: TextureBundle): BuiltScene {
   archApron.rotation.x = -Math.PI / 2;
   archApron.position.set(0, 0.02, -0.8);
   root.add(archApron);
+  addRoadStrip(root, 0, 4.6, 16, 4.6, { width: 4.5, colorHex: 0x5c4b47, stripeHex: 0xffab91 });
   addSciFiConsolePillar(root, textures, 6.8, -2.5, -0.4, 0xffab91);
   addStreetLamp(root, -8.5, 2.2, 0xffd54f, 4.8);
   addStreetLamp(root, 8.5, 2.2, 0xffd54f, 4.8);
@@ -1121,6 +1223,7 @@ function buildFusionLaunchpad(textures: TextureBundle): BuiltScene {
   );
   moonDisk.position.set(14.5, 16.5, -24);
   root.add(moonDisk);
+  addRoadStrip(root, -16, 4.8, 0, 4.8, { width: 4.5, colorHex: 0x5c4b47, stripeHex: 0x4fc3f7 });
   addStreetLamp(root, -7.8, 2.4, 0x64ffda, 5.0);
   addStreetLamp(root, 7.8, 2.4, 0xffd54f, 5.0);
   addFloorConduit(root, 5.4, -1.5, 0, -4.5, 0x4fc3f7);
@@ -1441,14 +1544,166 @@ function buildChronoObservatory(textures: TextureBundle): BuiltScene {
   };
 }
 
-export function buildDim2Scene(id: BuiltScene['id'], textures: TextureBundle): BuiltScene | null {
+// ===========================================================================
+// Dimension 2 Connector: DIM2_SPEEDWAY — Colorful Googie Stone Speedway
+// ===========================================================================
+function buildDim2Speedway(textures: TextureBundle): BuiltScene {
+  const root = new THREE.Group();
+  addGroundLawn(root, textures, 0xd4a172);
+  addRingedPlanetSky(root);
+  addPanoramicBackdrop(root, textures, './assets/aistudio/dim2_road_panorama.jpg', {
+    width: 118,
+    height: 46,
+    y: 18,
+    z: -50,
+    opacity: 0.95,
+  });
+
+  addColorfulRoadRibbon(root, 0, 20, 0, -34, {
+    width: 6.2,
+    roadHex: 0x5c4b47,
+    leftBandHex: 0x4ecdc4,
+    rightBandHex: 0xff8a65,
+    stripeHex: 0xffd54f,
+    glowHex: 0x64ffda,
+  });
+
+  // Hovering Googie chrome arches & sandstone mesas framing the straight highway
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6eff6, metalness: 0.88, roughness: 0.18 });
+  const orbMat = new THREE.MeshStandardMaterial({
+    color: 0xff8a65,
+    emissive: 0xd84315,
+    emissiveIntensity: 0.45,
+  });
+  const archOrbs: THREE.Mesh[] = [];
+  [-16, -6, 4].forEach((az) => {
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(4.8, 0.24, 10, 28, Math.PI), chromeMat);
+    arch.position.set(0, 0.2, az);
+    root.add(arch);
+    const crownOrb = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 12), orbMat);
+    crownOrb.position.set(0, 5.05, az);
+    root.add(crownOrb);
+    archOrbs.push(crownOrb);
+  });
+
+  // Roadside Automaton Traffic Bot ("Bamm-Bot") + Interactive Googie Gyro Gate Pylon!
+  const bammBot = createRoadsideAutomaton(0xff8a65, 0x4ecdc4, 0xffd54f);
+  bammBot.group.position.set(-4.8, 0, -1.6);
+  bammBot.group.rotation.y = 0.45;
+  root.add(bammBot.group);
+  const bammHit = makeHitProxy(2.2, 3.0, 2.2, -4.8, 1.4, -1.6, root);
+
+  const gyroPedestal = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.7, 0.9, 1.6, 10),
+    new THREE.MeshStandardMaterial({ map: textures.sandstoneMap, roughness: 0.88 }),
+  );
+  gyroPedestal.position.set(4.8, 0.8, -2.2);
+  root.add(gyroPedestal);
+  const gyroRingMat = new THREE.MeshStandardMaterial({
+    color: 0x64ffda,
+    emissive: 0x00bfa5,
+    emissiveIntensity: 0.45,
+    metalness: 0.82,
+  });
+  const gyroRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 10, 24), gyroRingMat);
+  gyroRing.position.set(4.8, 2.7, -2.2);
+  root.add(gyroRing);
+  const archHit = makeHitProxy(2.8, 3.8, 2.8, 4.8, 2.0, -2.2, root);
+
+  addSandstoneMesa(root, textures, -18, -24, 8, 11);
+  addSandstoneMesa(root, textures, 19, -20, 9, 10);
+  addAlienPalm(root, -8.8, 2.0, 1.1);
+  addAlienPalm(root, 8.8, -4.0, 1.15);
+  addStreetLamp(root, -5.2, 6.0, 0x64ffda, 4.8);
+  addStreetLamp(root, 5.2, -10.0, 0xffab91, 4.8);
+  addAmbientDust(root, 38, 0xffe0b2, 26, 8);
+
+  return {
+    id: 'DIM2_SPEEDWAY',
+    root,
+    skyColor: 0xe69f84,
+    fogColor: 0xe5b296,
+    fogNear: 28,
+    fogFar: 96,
+    hemiSky: 0xffd0b0,
+    hemiGround: 0x7c5440,
+    hemiIntensity: 1.0,
+    keyColor: 0xffe4bc,
+    keyIntensity: 2.2,
+    keyPos: new THREE.Vector3(14, 26, 18),
+    cameraPos: new THREE.Vector3(0, 6.4, 20.6),
+    cameraLookAt: new THREE.Vector3(0, 1.6, -8.5),
+    carSpawn: new THREE.Vector3(0, 0, 5.2),
+    carSpawnYaw: Math.PI,
+    carBaseScale: 0.96,
+    arrows: [
+      {
+        id: 'd2road_forward',
+        label: 'Skypath & Quarry Fork',
+        sublabel: 'Straight ahead to Fork',
+        direction: 'up',
+        targetScene: 'DIM2_FORK',
+        anchor: new THREE.Vector3(0, 2.1, -11.2),
+        drivePath: [new THREE.Vector3(0, 0, -13.0)],
+      },
+      {
+        id: 'd2road_back',
+        label: 'New Bedrock Spaceport',
+        sublabel: 'Back to Tardigrade Lab',
+        direction: 'down',
+        targetScene: 'DIM2_EXTERIOR',
+        anchor: new THREE.Vector3(0, 1.3, 9.6),
+        drivePath: [new THREE.Vector3(0, 0, 12.0)],
+      },
+    ],
+    hotspots: [
+      {
+        id: 'bamm_bot',
+        label: 'Bamm-Bot Flagman',
+        anchor: new THREE.Vector3(-4.8, 3.0, -1.6),
+        hitObject: bammHit,
+        accent: '#4ECDC4',
+      },
+      {
+        id: 'speedway_arch',
+        label: 'Charge Googie Gyro Arch',
+        anchor: new THREE.Vector3(4.8, 4.1, -2.2),
+        hitObject: archHit,
+        accent: '#64FFDA',
+        isCompleted: (p) => p.speedwayArchLit,
+      },
+    ],
+    update: (dt, elapsed, state) => {
+      const lit = state.puzzle.speedwayArchLit;
+      bammBot.update(elapsed, lit);
+      gyroRing.rotation.y += dt * (lit ? 3.8 : 0.9);
+      gyroRing.rotation.x = Math.sin(elapsed * 1.4) * 0.3;
+      gyroRingMat.emissiveIntensity = lit ? 1.35 : 0.4;
+      orbMat.color.setHex(lit ? 0x64ffda : 0xff8a65);
+      orbMat.emissive.setHex(lit ? 0x00e5ff : 0xd84315);
+      orbMat.emissiveIntensity = lit ? 1.3 + Math.sin(elapsed * 6) * 0.3 : 0.35;
+      archOrbs.forEach((o, i) => {
+        o.scale.setScalar(lit ? 1.2 + Math.sin(elapsed * 5 + i) * 0.15 : 0.9);
+      });
+    },
+    dispose: () => disposeGroup(root),
+  };
+}
+
+export function buildDim2Scene(
+  id: BuiltScene['id'],
+  textures: TextureBundle,
+  teleportFromDim: 1 | 2 | 3 = 1,
+): BuiltScene | null {
   switch (id) {
     case 'ZPE_TELEPORT_OUT':
-      return buildZpeTeleportOut(textures);
+      return buildZpeTeleportOut(textures, teleportFromDim);
     case 'DIM2_INTERIOR':
       return buildDim2Interior(textures);
     case 'DIM2_EXTERIOR':
       return buildDim2Exterior(textures);
+    case 'DIM2_SPEEDWAY':
+      return buildDim2Speedway(textures);
     case 'DIM2_FORK':
       return buildDim2Fork(textures);
     case 'ARCHIVE_QUARRY':

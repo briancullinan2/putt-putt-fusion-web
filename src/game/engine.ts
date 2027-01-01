@@ -98,6 +98,12 @@ function freshPuzzleFlags(): PuzzleFlags {
     timeNoodleCollected: false,
     timeAntikytheraCollected: false,
     timeMachineBuilt: false,
+    causewaySignalTuned: false,
+    speedwayArchLit: false,
+    troadPrismAligned: false,
+    paperBridgeChimes: false,
+    infernoBeaconLit: false,
+    epochDialSynced: false,
   };
 }
 
@@ -185,6 +191,7 @@ export class GameEngine {
   private teleportTimer = 0;
   private teleportProgress = 0;
   private pendingTeleportTarget: SceneId = 'DIM2_INTERIOR';
+  private teleportFromDim: 1 | 2 | 3 = 1;
   private snapFlash = 0;
   private lastArcSound = 0;
   private spaghettifyActive = false;
@@ -431,7 +438,11 @@ export class GameEngine {
           sfx.teleportSnap();
           this.setDialogue(
             'NARRATOR',
-            'SNAP! The entire concrete tardigrade pops out of the scene — leaving only a depressed couch-like footprint in the faded grass and a narrow spidery Lichtenberg scar.',
+            this.teleportFromDim === 2
+              ? 'SNAP! The concrete tardigrade pops out of New Bedrock — leaving a depressed couch-like footprint in the desert sand and a spidery Lichtenberg scar.'
+              : this.teleportFromDim === 3
+                ? 'SNAP! The concrete tardigrade vanishes from the Arcane Spire — leaving a depressed footprint in the violet mist floor and a glowing Lichtenberg scar.'
+                : 'SNAP! The entire concrete tardigrade pops out of the scene — leaving only a depressed couch-like footprint in the faded grass and a narrow spidery Lichtenberg scar.',
           );
           this.emitSnapshot(true);
         }
@@ -468,13 +479,15 @@ export class GameEngine {
       const stretch = 1 + t * 3.8;
       const pinch = Math.max(0.28, 1 - t * 0.68);
       this.sparky.group.scale.set(pinch, stretch, pinch);
-      this.sparky.group.position.z = THREE.MathUtils.lerp(4.0, -6.2, t);
+      this.sparky.group.position.z = THREE.MathUtils.lerp(-4.6, -6.6, t);
       this.sparky.group.position.y = Math.sin(t * Math.PI) * 2.4;
       this.sparkyYaw += dt * (4 + t * 14);
       shakeAmt = Math.max(shakeAmt, 0.14 * t);
       if (this.spaghettifyTimer >= 2.2) {
         this.spaghettifyActive = false;
         this.spaghettifyTimer = 0;
+        this.isTransitioning = false;
+        this.driveJob = null;
         this.snapFlash = 1.0;
         sfx.teleportSnap();
         this.puzzle.spaghettifiedHome = true;
@@ -609,12 +622,14 @@ export class GameEngine {
       this.scene.remove(this.activeScene.root);
       this.activeScene.dispose();
     }
+    this.spaghettifyActive = false;
+    this.spaghettifyTimer = 0;
 
     const built =
       buildDim5And6Scene(id, this.textures) ??
       buildDim4Scene(id, this.textures) ??
       buildDim3Scene(id, this.textures) ??
-      buildDim2Scene(id, this.textures) ??
+      buildDim2Scene(id, this.textures, this.teleportFromDim) ??
       buildScene(id, this.textures);
     this.activeScene = built;
     this.currentSceneId = id;
@@ -727,6 +742,14 @@ export class GameEngine {
       return;
     }
 
+    if (id === 'DIM1_CAUSEWAY') {
+      this.setDialogue(
+        'NARRATOR',
+        'A straight one-way campus causeway stretches between the Tesla pylons — linking the Concrete Tardigrade Courtyard directly to Research Parkway Fork.',
+      );
+      return;
+    }
+
     if (id === 'TOWN_FORK') {
       this.setDialogueSequence([
         {
@@ -834,6 +857,14 @@ export class GameEngine {
       return;
     }
 
+    if (id === 'DIM2_SPEEDWAY') {
+      this.setDialogue(
+        'NARRATOR',
+        'Googie chrome arches frame a straight prehistoric sandstone highway linking New Bedrock’s Tardigrade Spaceport to Skypath Fork!',
+      );
+      return;
+    }
+
     if (id === 'DIM2_FORK') {
       this.setDialogue(
         'SIGNPOST',
@@ -883,6 +914,22 @@ export class GameEngine {
           text: 'Let us head down to the Mist Crossroads and check all four weird wings!',
         },
       ]);
+      return;
+    }
+
+    if (id === 'DIM3_EXTERIOR') {
+      this.setDialogue(
+        'NARRATOR',
+        'Violet mist swirls around the Obsidian Concrete Tardigrade Spire outside! Follow the right lane to reach the Coherence T-Junction.',
+      );
+      return;
+    }
+
+    if (id === 'DIM3_T_ROAD') {
+      this.setDialogue(
+        'SIGNPOST',
+        '90° T-Junction ahead! Turn left for Mist Crossroads Fork (Spider Vatican, Anti-Timer, Stability Island) or right for Reptilian Cryo Med.',
+      );
       return;
     }
 
@@ -938,6 +985,14 @@ export class GameEngine {
       return;
     }
 
+    if (id === 'DIM4_EXTERIOR') {
+      this.setDialogue(
+        'SPARKY',
+        'Whoa — look at all those origami mountains and kites surrounding our Concrete Tardigrade outside! Follow the sparkly starlight road back to the 5-way Fair Hub anytime!',
+      );
+      return;
+    }
+
     if (id === 'CONTEXT_SIM_LAB') {
       this.setDialogue(
         'NARRATOR',
@@ -970,6 +1025,22 @@ export class GameEngine {
       return;
     }
 
+    if (id === 'DIM5_EXTERIOR') {
+      this.setDialogue(
+        'NARRATOR',
+        'A warm pastel Portal aurora rings our restored Concrete Tardigrade outside! Drive right onto the Horizon T-Junction.',
+      );
+      return;
+    }
+
+    if (id === 'DIM5_T_ROAD') {
+      this.setDialogue(
+        'SIGNPOST',
+        'Horizon T-Road: Left leads to USS Event Horizon, right leads to the Zeta Greys Saucer, and straight ahead runs to the Spaghettification Funnel!',
+      );
+      return;
+    }
+
     if (id === 'EVENT_HORIZON_SHIP') {
       this.setDialogue(
         'CAPTAIN_EVENT',
@@ -998,6 +1069,22 @@ export class GameEngine {
       this.setDialogue(
         'DR_PETROV',
         'Welcome home! Now collect Crow Bones (1680), Android New Noodle (3099), and Antikythera (100 BCE) — notice the entire scenery shifts every epoch!',
+      );
+      return;
+    }
+
+    if (id === 'DIM6_EXTERIOR') {
+      this.setDialogue(
+        'NARRATOR',
+        'Back home in daylight outside the Concrete Tardigrade Time Lab! Follow the road right to the Chrono-Epoch Crossroads.',
+      );
+      return;
+    }
+
+    if (id === 'DIM6_EPOCH_ROAD') {
+      this.setDialogue(
+        'SIGNPOST',
+        'Three eras branch from one asphalt road: 1680 Vampire Crypt (up-left), 100 BCE Antikythera Temple (ahead), and 3099 Ramen City (up-right)!',
       );
       return;
     }
@@ -1091,6 +1178,7 @@ export class GameEngine {
     this.moonFlightActive = false;
     this.moonFlightTimer = 0;
     this.pendingTeleportTarget = 'DIM2_INTERIOR';
+    this.teleportFromDim = 1;
     this.teleportStage = 'none';
     this.teleportTimer = 0;
     this.teleportProgress = 0;
@@ -1413,6 +1501,7 @@ export class GameEngine {
     this.isTransitioning = false;
     this.victoryShown = false;
     this.pendingTeleportTarget = targetScene;
+    this.teleportFromDim = targetScene === 'DIM3_INTERIOR' ? 2 : targetScene === 'PAPER_HUB' ? 3 : 1;
     this.teleportStage = 'interior_spin';
     this.teleportTimer = 0;
     this.teleportProgress = 0;
@@ -1453,11 +1542,55 @@ export class GameEngine {
     this.emitSnapshot(true);
   }
 
+  private startSpaghettification() {
+    const p = this.puzzle;
+    const hasDarkEnergy = p.eventHorizonFixed || this.collected.has('DARK_ENERGY_REFILL');
+    const hasQuantumFoam = p.greysFoamCollected || this.collected.has('QUANTUM_FOAM_CORE');
+    if (!(hasDarkEnergy && hasQuantumFoam)) {
+      sfx.tap();
+      this.setDialogue(
+        'WITCH',
+        'Grab BOTH the Dark Energy Refill (Event Horizon) and Pure Quantum Foam (Zeta Greys) before I stretch you into cosmic spaghetti!',
+      );
+      return;
+    }
+    if (this.spaghettifyActive || this.isTransitioning || !this.sparky) return;
+    this.isTransitioning = true;
+    sfx.drive();
+    this.driveJob = {
+      path: [new THREE.Vector3(0, 0, -1.6), new THREE.Vector3(0, 0, -4.6)],
+      index: 0,
+      speed: 8.6,
+      doorOpen: false,
+      onComplete: () => {
+        this.isTransitioning = false;
+        this.spaghettifyActive = true;
+        this.spaghettifyTimer = 0;
+        sfx.rocketLaunch();
+        this.setDialogue(
+          'WITCH',
+          'Hang onto your fenders — SPAGHETTIFYING Sparky straight home across all epochs into Dimension 6!',
+        );
+        this.emitSnapshot(true);
+      },
+    };
+    this.emitSnapshot(true);
+  }
+
   public navigateViaArrow(arrowId: string) {
-    if (!this.activeScene || this.isTransitioning || this.showTitle || this.teleportStage !== 'none') return;
+    if (!this.activeScene || this.isTransitioning || this.showTitle || this.teleportStage !== 'none' || this.spaghettifyActive) return;
     if (arrowId === 'paper_to_dim5' && !this.puzzle.cutePortalOpen) {
       sfx.tap();
       this.setDialogue('WITCH', 'Bring Quantum Entanglement and Helium-3 to Astrid on the right to open the Cute Fire Portal first!');
+      return;
+    }
+    if (arrowId === 'dim3_to_dim4_ext' && !this.puzzle.dimension4Reached) {
+      sfx.tap();
+      this.setDialogue('DR_PETROV', 'Install all four Dimension 3 components and pull the Paper Jump Lever first!');
+      return;
+    }
+    if (arrowId === 'spag_to_dim6') {
+      this.startSpaghettification();
       return;
     }
     const arrow = this.activeScene.arrows.find((a) => a.id === arrowId);
@@ -1465,11 +1598,17 @@ export class GameEngine {
     if (arrow.targetScene === 'DIM5_LAB') {
       this.puzzle.dimension5Reached = true;
     }
-    this.triggerDriveToScene(arrow.targetScene, arrow.drivePath, arrow.targetScene === 'ZPE_INTERIOR' || arrow.targetScene === 'DIM2_INTERIOR');
+    const opensAirlock =
+      arrow.targetScene === 'ZPE_INTERIOR' ||
+      arrow.targetScene === 'DIM2_INTERIOR' ||
+      arrow.targetScene === 'DIM3_INTERIOR' ||
+      arrow.targetScene === 'DIM5_LAB' ||
+      arrow.targetScene === 'DIM6_TIME_LAB';
+    this.triggerDriveToScene(arrow.targetScene, arrow.drivePath, opensAirlock);
   }
 
   public fastTravel(sceneId: SceneId) {
-    if (this.isTransitioning || this.teleportStage !== 'none') return;
+    if (this.isTransitioning || this.teleportStage !== 'none' || this.spaghettifyActive) return;
     sfx.drive();
     this.showTitle = false;
     this.loadScene(sceneId, true);
@@ -1494,7 +1633,7 @@ export class GameEngine {
   }
 
   public interactWithHotspot(hotspotId: string) {
-    if (!this.activeScene || this.isTransitioning || this.showTitle) return;
+    if (!this.activeScene || this.isTransitioning || this.showTitle || this.spaghettifyActive) return;
     const p = this.puzzle;
 
     switch (hotspotId) {
@@ -2565,22 +2704,23 @@ export class GameEngine {
         break;
       }
 
-      case 'spaghettify_launch': {
-        if (!(p.eventHorizonFixed && p.greysFoamCollected)) {
-          sfx.tap();
-          this.setDialogue('WITCH', 'Grab BOTH the Dark Energy Refill and Pure Quantum Foam before I stretch you into cosmic spaghetti!');
-          break;
-        }
-        if (!this.spaghettifyActive) {
-          this.spaghettifyActive = true;
-          this.spaghettifyTimer = 0;
-          sfx.rocketLaunch();
-          this.setDialogue(
-            'WITCH',
-            'Hang onto your fenders — SPAGHETTIFYING Sparky straight home across all epochs!',
-          );
-        }
+      case 'spag_witch': {
+        sfx.tap();
+        const ready =
+          (p.eventHorizonFixed || this.collected.has('DARK_ENERGY_REFILL')) &&
+          (p.greysFoamCollected || this.collected.has('QUANTUM_FOAM_CORE'));
+        this.setDialogue(
+          'WITCH',
+          ready
+            ? 'Your Dark Energy Refill and Quantum Foam are shimmering! Tap the Enter Vortex → Dim 6 arrow to slingshot straight home!'
+            : 'Bring BOTH the Dark Energy Refill (Event Horizon) and Pure Quantum Foam (Zeta Greys) before riding my spaghettification funnel!',
+        );
         break;
+      }
+
+      case 'spaghettify_launch': {
+        this.startSpaghettification();
+        return;
       }
 
       // ---- Dimension 6: Zero-Point Time Machine (Shifting Epochs!) ----
@@ -2710,6 +2850,174 @@ export class GameEngine {
         ]);
         break;
       }
+
+      case 'dim3_tardigrade_shell': {
+        const enterArrow = this.activeScene.arrows.find((a) => a.id === 'enter_dim3_lab');
+        if (enterArrow) {
+          this.triggerDriveToScene('DIM3_INTERIOR', enterArrow.drivePath, true);
+        }
+        break;
+      }
+
+      case 'dim4_tardigrade_outside': {
+        const enterArrow = this.activeScene.arrows.find((a) => a.id === 'dim4_ext_enter');
+        if (enterArrow) {
+          this.triggerDriveToScene('DIM3_INTERIOR', enterArrow.drivePath, true);
+        }
+        break;
+      }
+
+      case 'dim4_petrov_outside': {
+        sfx.tap();
+        this.setDialogue(
+          'DR_PETROV',
+          'Look at those giant origami peaks around the Tardigrade outside, Sparky! Follow the sparkly starlight road back down to the 5-way Fair Hub whenever you are ready.',
+        );
+        break;
+      }
+
+      case 'dim5_tardigrade_shell': {
+        const enterArrow = this.activeScene.arrows.find((a) => a.id === 'enter_dim5_lab');
+        if (enterArrow) {
+          this.triggerDriveToScene('DIM5_LAB', enterArrow.drivePath, true);
+        }
+        break;
+      }
+
+      case 'dim6_tardigrade_shell': {
+        const enterArrow = this.activeScene.arrows.find((a) => a.id === 'enter_dim6_lab');
+        if (enterArrow) {
+          this.triggerDriveToScene('DIM6_TIME_LAB', enterArrow.drivePath, true);
+        }
+        break;
+      }
+
+      // ---- Roadside Corridor NPCs & Mini-Puzzles (Dimensions 1–6) ----
+      case 'prof_volt': {
+        sfx.tap();
+        this.setDialogue(
+          'PROF_VOLT',
+          p.causewaySignalTuned
+            ? 'Voltage steady along Research Causeway! Watch out for stray cosmic ions near the fork.'
+            : 'Howdy, Sparky! Tap the Tesla Magnetron Toll Signal across the road to calibrate our campus grid!',
+        );
+        break;
+      }
+
+      case 'causeway_signal': {
+        sfx.laser();
+        p.causewaySignalTuned = true;
+        this.setDialogue(
+          'PROF_VOLT',
+          'Bzz-ting! Campus Toll Signal synchronized at 1.21 gigavolts — green waves straight to Research Parkway Fork!',
+        );
+        break;
+      }
+
+      case 'bamm_bot': {
+        sfx.tap();
+        this.setDialogue(
+          'BAMM_BOT',
+          p.speedwayArchLit
+            ? 'Yabba-dabba turbo charge! New Bedrock Speedway arches are glowing like retro neon.'
+            : 'Beep-clunk! Give that Googie Gyro Arch on the right a tap to fire up Bedrock’s space-age highway lights!',
+        );
+        break;
+      }
+
+      case 'speedway_arch': {
+        sfx.teslaArc(0.95);
+        p.speedwayArchLit = true;
+        this.setDialogue(
+          'BAMM_BOT',
+          'WOO-HOO! Every Googie chrome arch on the Mesa Speedway just lit up in teal and coral!',
+        );
+        break;
+      }
+
+      case 'brother_weaver': {
+        sfx.tap();
+        this.setDialogue(
+          'BROTHER_WEAVER',
+          p.troadPrismAligned
+            ? 'Coherence restored along both arms of the T-Road. Choose Mist Crossroads or Cryo Med ahead.'
+            : 'Peace upon your spark plugs! Align the Phase-Prism Waystone across the road to clear the coherence fog.',
+        );
+        break;
+      }
+
+      case 'troad_prism': {
+        sfx.laser();
+        p.troadPrismAligned = true;
+        this.setDialogue(
+          'BROTHER_WEAVER',
+          'The Phase-Prism sings in bright aquamarine! Both T-junction branches now shimmer cleanly.',
+        );
+        break;
+      }
+
+      case 'origami_owl': {
+        sfx.tap();
+        this.setDialogue(
+          'ORIGAMI_OWL',
+          p.paperBridgeChimes
+            ? 'Hoo-fold! Every kite above the sparkly path remembers its symmetry!'
+            : 'Hoo-hoo! Tap the Starlight Rainbow Chime across the sparkly road to make the origami kites dance!',
+        );
+        break;
+      }
+
+      case 'paper_bridge_chime': {
+        sfx.celebrate();
+        p.paperBridgeChimes = true;
+        this.setDialogue(
+          'ORIGAMI_OWL',
+          'Chimes of starlight echo down the sparkly path! Follow it straight back to the 5-Way Fair Hub.',
+        );
+        break;
+      }
+
+      case 'emberling_npc': {
+        sfx.tap();
+        this.setDialogue(
+          'EMBERLING',
+          p.infernoBeaconLit
+            ? 'Toasty! Want a marshmallow? The Event Horizon and Zeta Greys lanes are super cozy now!'
+            : 'Hi purple truck! Light our Cozy Signal Beacon on the right — even Event Horizon gets spooky without fairy lights!',
+        );
+        break;
+      }
+
+      case 'inferno_beacon': {
+        sfx.install();
+        p.infernoBeaconLit = true;
+        this.setDialogue(
+          'EMBERLING',
+          'Yay! Cozy amber glow across the entire Horizon T-Junction — grab your parts and ride the Spaghetti Funnel!',
+        );
+        break;
+      }
+
+      case 'chronos_owl': {
+        sfx.tap();
+        this.setDialogue(
+          'CHRONOS_OWL',
+          p.epochDialSynced
+            ? 'All three centuries tick in perfect phase! Collect Crow Bones, New Noodle, and Antikythera!'
+            : 'Tick-tock, traveler! Sync the Temporal Bifrost Sundial across the lane before turning down an epoch road.',
+        );
+        break;
+      }
+
+      case 'epoch_dial': {
+        sfx.install();
+        p.epochDialSynced = true;
+        this.setDialogue(
+          'CHRONOS_OWL',
+          'Bifrost Sundial calibrated across 1680, 3099, and 100 BCE! Pick any highway branch to gather your final parts.',
+        );
+        break;
+      }
     }
 
     if (this.currentSceneId !== 'ZPE_TELEPORT_OUT') {
@@ -2808,7 +3116,7 @@ export class GameEngine {
       this.suppressNextClick = false;
       return;
     }
-    if (!this.activeScene || this.showTitle || this.isTransitioning || this.teleportStage !== 'none') return;
+    if (!this.activeScene || this.showTitle || this.isTransitioning || this.teleportStage !== 'none' || this.spaghettifyActive) return;
     const hits = this.getPointerIntersections(e.clientX, e.clientY);
     if (hits.length > 0) {
       const hitObj = hits[0].object;
@@ -2851,9 +3159,10 @@ export class GameEngine {
     const projectedHotspots: ProjectedHotspot[] = [];
     const h = Math.max(1, this.container.clientHeight);
 
-    if (this.activeScene && !this.showTitle && this.teleportStage === 'none') {
+    if (this.activeScene && !this.showTitle && this.teleportStage === 'none' && !this.spaghettifyActive) {
       this.activeScene.arrows.forEach((a) => {
         if (a.id === 'paper_to_dim5' && !this.puzzle.cutePortalOpen) return;
+        if (a.id === 'dim3_to_dim4_ext' && !this.puzzle.dimension4Reached) return;
         const pt = this.projectToScreen(a.anchor, 60, 82, 174);
         projectedArrows.push({
           id: a.id,

@@ -710,3 +710,402 @@ export function createCuteFirePortal(
   return { group: g, update };
 }
 
+/**
+ * Reusable 3D paved/stone/energy road strip between world (x1,z1) and (x2,z2)
+ * with subtle kerbs and optional center dashes so straight paths, T-junctions,
+ * and crossroads connect clearly to surrounding scenery.
+ */
+export function addRoadStrip(
+  parent: THREE.Group,
+  x1: number,
+  z1: number,
+  x2: number,
+  z2: number,
+  options: {
+    width?: number;
+    colorHex?: number;
+    kerbHex?: number;
+    stripeHex?: number;
+    map?: THREE.Texture;
+    y?: number;
+  } = {},
+) {
+  const width = options.width ?? 4.8;
+  const y = options.y ?? 0.03;
+  const dx = x2 - x1;
+  const dz = z2 - z1;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.05) return;
+
+  const g = new THREE.Group();
+  g.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+  g.rotation.y = Math.atan2(dx, dz);
+
+  const surfaceMat = new THREE.MeshStandardMaterial({
+    map: options.map ?? null,
+    color: options.colorHex ?? 0x3f4752,
+    roughness: 0.88,
+    metalness: 0.06,
+  });
+  const slab = new THREE.Mesh(new THREE.PlaneGeometry(width, len), surfaceMat);
+  slab.rotation.x = -Math.PI / 2;
+  slab.receiveShadow = true;
+  g.add(slab);
+
+  if (options.kerbHex !== undefined) {
+    const kerbMat = new THREE.MeshStandardMaterial({ color: options.kerbHex, roughness: 0.72 });
+    [-width / 2 - 0.16, width / 2 + 0.16].forEach((kx) => {
+      const k = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, len), kerbMat);
+      k.position.set(kx, 0.04, 0);
+      g.add(k);
+    });
+  }
+
+  if (options.stripeHex !== undefined) {
+    const dashMat = new THREE.MeshBasicMaterial({ color: options.stripeHex });
+    const count = Math.max(2, Math.floor(len / 3.4));
+    for (let i = 0; i < count; i++) {
+      const dzPos = -len / 2 + (i + 0.5) * (len / count);
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 1.5), dashMat);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.set(0, 0.015, dzPos);
+      g.add(dash);
+    }
+  }
+
+  parent.add(g);
+  return g;
+}
+
+/**
+ * Animated Sparkly Starlight Path (used in Dimension 4's 5-way Fair Crossroads
+ * and outside DIM4_EXTERIOR so players see the shimmering trail back to the Tardigrade Lab).
+ */
+export function createSparklyPath(
+  parent: THREE.Group,
+  x1: number,
+  z1: number,
+  x2: number,
+  z2: number,
+  width = 4.2,
+) {
+  const dx = x2 - x1;
+  const dz = z2 - z1;
+  const len = Math.max(1, Math.hypot(dx, dz));
+  const g = new THREE.Group();
+  g.position.set((x1 + x2) / 2, 0.045, (z1 + z2) / 2);
+  g.rotation.y = Math.atan2(dx, dz);
+
+  const ribbon = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, len),
+    new THREE.MeshStandardMaterial({
+      color: 0xffe0b2,
+      emissive: 0xffb74d,
+      emissiveIntensity: 0.42,
+      roughness: 0.28,
+      metalness: 0.25,
+    }),
+  );
+  ribbon.rotation.x = -Math.PI / 2;
+  g.add(ribbon);
+
+  const glowEdgeMat = new THREE.MeshBasicMaterial({ color: 0x80f0ff, transparent: true, opacity: 0.75 });
+  [-width / 2, width / 2].forEach((ex) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, len), glowEdgeMat);
+    rail.position.set(ex, 0.04, 0);
+    g.add(rail);
+  });
+
+  // Animated floating sparkle diamonds & fairy orbs along the edges and center
+  const sparkles: { mesh: THREE.Mesh; baseX: number; baseZ: number; phase: number }[] = [];
+  const colors = [0xffd54f, 0x80f0ff, 0xff80ab, 0xb9f6ca];
+  const stepCount = Math.max(8, Math.floor(len * 1.1));
+  for (let i = 0; i < stepCount; i++) {
+    const frac = (i + 0.5) / stepCount - 0.5;
+    const bz = frac * len;
+    const side = i % 3 === 0 ? 0 : i % 2 === 0 ? width * 0.46 : -width * 0.46;
+    const mesh = new THREE.Mesh(
+      new THREE.OctahedronGeometry(i % 3 === 0 ? 0.2 : 0.26, 0),
+      new THREE.MeshBasicMaterial({ color: colors[i % colors.length] }),
+    );
+    mesh.position.set(side, 0.5 + (i % 3) * 0.25, bz);
+    g.add(mesh);
+    sparkles.push({ mesh, baseX: side, baseZ: bz, phase: i * 0.75 });
+  }
+
+  parent.add(g);
+
+  const update = (dt: number, elapsed: number) => {
+    glowEdgeMat.opacity = 0.6 + Math.sin(elapsed * 3.5) * 0.22;
+    sparkles.forEach((s) => {
+      s.mesh.rotation.y += dt * 2.4;
+      s.mesh.position.y = 0.48 + Math.sin(elapsed * 3.2 + s.phase) * 0.28;
+      s.mesh.position.x = s.baseX + Math.cos(elapsed * 2.0 + s.phase) * 0.12;
+      const sc = 0.78 + Math.sin(elapsed * 4.5 + s.phase) * 0.3;
+      s.mesh.scale.setScalar(sc);
+    });
+  };
+
+  return { group: g, update };
+}
+
+/**
+ * Curved / wide panoramic HD backdrop mural positioned gracefully behind outdoor roads and hills.
+ */
+export function addPanoramicBackdrop(
+  parent: THREE.Group,
+  textures: TextureBundle,
+  artPath: string,
+  options: { width?: number; height?: number; y?: number; z?: number; opacity?: number } = {},
+) {
+  const tex = textures.loadArtTexture(artPath);
+  const w = options.width ?? 116;
+  const h = options.height ?? 44;
+  const y = options.y ?? 16.5;
+  const z = options.z ?? -48;
+  // Slightly curved cylindrical arc so the panorama wraps naturally around peripheral edges!
+  const geo = new THREE.CylinderGeometry(72, 72, h, 32, 1, true, Math.PI * 0.72, Math.PI * 0.56);
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    side: THREE.BackSide,
+    transparent: options.opacity !== undefined && options.opacity < 1,
+    opacity: options.opacity ?? 1,
+    fog: false,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(0, y, z + 52);
+  mesh.scale.set(w / 82, 1, 0.85);
+  parent.add(mesh);
+  return mesh;
+}
+
+/**
+ * Multi-band colorful road highway with bright rainbow/neon border rails, painted asphalt bed,
+ * and glowing dashed centerline so every road between activities feels playful and alive.
+ */
+export function addColorfulRoadRibbon(
+  parent: THREE.Group,
+  x1: number,
+  z1: number,
+  x2: number,
+  z2: number,
+  options: {
+    width?: number;
+    roadHex?: number;
+    leftBandHex?: number;
+    rightBandHex?: number;
+    stripeHex?: number;
+    glowHex?: number;
+    map?: THREE.Texture;
+    y?: number;
+  } = {},
+) {
+  const width = options.width ?? 5.6;
+  const y = options.y ?? 0.035;
+  const dx = x2 - x1;
+  const dz = z2 - z1;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.05) return;
+
+  const g = new THREE.Group();
+  g.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+  g.rotation.y = Math.atan2(dx, dz);
+
+  // Main textured surface
+  const mainMat = new THREE.MeshStandardMaterial({
+    map: options.map ?? null,
+    color: options.roadHex ?? 0x354354,
+    roughness: 0.72,
+    metalness: 0.14,
+  });
+  const main = new THREE.Mesh(new THREE.PlaneGeometry(width, len), mainMat);
+  main.rotation.x = -Math.PI / 2;
+  main.receiveShadow = true;
+  g.add(main);
+
+  // Colorful shoulder racing ribbons + raised neon curb bumpers
+  const leftBand = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.62, len),
+    new THREE.MeshBasicMaterial({ color: options.leftBandHex ?? 0x00e5ff }),
+  );
+  leftBand.rotation.x = -Math.PI / 2;
+  leftBand.position.set(-width / 2 + 0.34, 0.01, 0);
+  g.add(leftBand);
+
+  const rightBand = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.62, len),
+    new THREE.MeshBasicMaterial({ color: options.rightBandHex ?? 0xff80ab }),
+  );
+  rightBand.rotation.x = -Math.PI / 2;
+  rightBand.position.set(width / 2 - 0.34, 0.01, 0);
+  g.add(rightBand);
+
+  const railMat = new THREE.MeshStandardMaterial({
+    color: options.glowHex ?? 0xffd54f,
+    emissive: options.glowHex ?? 0xffd54f,
+    emissiveIntensity: 0.45,
+    roughness: 0.35,
+  });
+  [-width / 2 - 0.15, width / 2 + 0.15].forEach((kx) => {
+    const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, len), railMat);
+    kerb.position.set(kx, 0.05, 0);
+    g.add(kerb);
+  });
+
+  // Glowing dashed center markers + alternating roadside studs
+  const dashMat = new THREE.MeshBasicMaterial({ color: options.stripeHex ?? 0xffe082 });
+  const count = Math.max(3, Math.floor(len / 3.0));
+  for (let i = 0; i < count; i++) {
+    const bz = -len / 2 + (i + 0.5) * (len / count);
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 1.5), dashMat);
+    dash.rotation.x = -Math.PI / 2;
+    dash.position.set(0, 0.016, bz);
+    g.add(dash);
+  }
+
+  parent.add(g);
+  return g;
+}
+
+/**
+ * Cheerful roadside brass/chrome automaton engineer (Dim 1 Prof. Volt / Dim 2 Bamm-Bot).
+ */
+export function createRoadsideAutomaton(
+  bodyHex = 0x4fc3f7,
+  trimHex = 0xffd54f,
+  flagHex = 0xff7043,
+) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, metalness: 0.72, roughness: 0.25 });
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: trimHex,
+    emissive: trimHex,
+    emissiveIntensity: 0.35,
+    metalness: 0.8,
+    roughness: 0.22,
+  });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.68, 0.36, 12), trimMat);
+  base.position.y = 0.18;
+  g.add(base);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 1.15, 10), bodyMat);
+  torso.position.y = 0.92;
+  torso.castShadow = true;
+  g.add(torso);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.58, 0.62), trimMat);
+  head.position.y = 1.84;
+  head.castShadow = true;
+  g.add(head);
+  [-0.18, 0.18].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    eye.position.set(ex, 1.88, 0.32);
+    g.add(eye);
+  });
+  const armGroup = new THREE.Group();
+  armGroup.position.set(0.56, 1.38, 0);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.85, 8), trimMat);
+  arm.position.y = 0.38;
+  armGroup.add(arm);
+  const flag = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.24, 0),
+    new THREE.MeshBasicMaterial({ color: flagHex }),
+  );
+  flag.position.y = 0.86;
+  armGroup.add(flag);
+  g.add(armGroup);
+
+  const update = (elapsed: number, active: boolean) => {
+    armGroup.rotation.z = -0.35 + Math.sin(elapsed * (active ? 5.5 : 2.6)) * 0.4;
+    head.rotation.y = Math.sin(elapsed * 1.4) * 0.2;
+  };
+  return { group: g, update };
+}
+
+/**
+ * Adorable goggle-wearing Cartoon Fire Imp ("Emberling") for Dimension 5's Cozy Inferno T-Road!
+ */
+export function createCuteFireImp() {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0xff7043,
+    emissive: 0xff5722,
+    emissiveIntensity: 0.45,
+    roughness: 0.32,
+  });
+  const hornMat = new THREE.MeshStandardMaterial({ color: 0xffe082, roughness: 0.3 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 14), bodyMat);
+  body.scale.set(1.0, 1.18, 0.92);
+  body.position.y = 0.86;
+  body.castShadow = true;
+  g.add(body);
+  [-0.28, 0.28].forEach((hx) => {
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 8), hornMat);
+    horn.position.set(hx, 1.72, 0.04);
+    horn.rotation.z = -hx * 0.7;
+    g.add(horn);
+    const goggle = new THREE.Mesh(
+      new THREE.TorusGeometry(0.16, 0.045, 8, 14),
+      new THREE.MeshStandardMaterial({ color: 0x80f0ff, emissive: 0x00e5ff, emissiveIntensity: 0.65 }),
+    );
+    goggle.position.set(hx * 0.75, 1.12, 0.56);
+    g.add(goggle);
+  });
+  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8), hornMat);
+  staff.position.set(0.75, 0.95, 0.2);
+  g.add(staff);
+  const marshmallow = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.16, 0.24, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfff8e1 }),
+  );
+  marshmallow.position.set(0.75, 1.72, 0.2);
+  g.add(marshmallow);
+
+  const update = (elapsed: number, active: boolean) => {
+    g.position.y = Math.abs(Math.sin(elapsed * (active ? 5.2 : 2.8))) * 0.22;
+    staff.rotation.z = Math.sin(elapsed * 3.0) * 0.18;
+  };
+  return { group: g, update };
+}
+
+/**
+ * Geometric Origami / Clockwork Owl guide (used for Dim 4 Origami Archimedes & Dim 6 Chronos Owl).
+ */
+export function createClockworkOwl(bodyHex = 0xffd54f, eyeHex = 0x80f0ff) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: bodyHex,
+    emissive: bodyHex,
+    emissiveIntensity: 0.22,
+    metalness: 0.52,
+    roughness: 0.35,
+    flatShading: true,
+  });
+  const torso = new THREE.Mesh(new THREE.OctahedronGeometry(0.78, 0), mat);
+  torso.scale.set(0.9, 1.25, 0.85);
+  torso.position.y = 1.1;
+  g.add(torso);
+  const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), mat);
+  head.position.y = 2.05;
+  g.add(head);
+  [-0.18, 0.18].forEach((ex) => {
+    const eye = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 10, 10),
+      new THREE.MeshBasicMaterial({ color: eyeHex }),
+    );
+    eye.position.set(ex, 2.08, 0.38);
+    g.add(eye);
+  });
+  const wingMat = new THREE.MeshStandardMaterial({ color: eyeHex, metalness: 0.65, roughness: 0.25 });
+  const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.52), wingMat);
+  wingL.position.set(-0.78, 1.22, 0);
+  const wingR = wingL.clone();
+  wingR.position.x = 0.78;
+  g.add(wingL, wingR);
+
+  const update = (elapsed: number, active: boolean) => {
+    const flap = Math.sin(elapsed * (active ? 6.5 : 3.2)) * 0.38;
+    wingL.rotation.z = flap;
+    wingR.rotation.z = -flap;
+    head.rotation.y = Math.sin(elapsed * 1.8) * 0.25;
+  };
+  return { group: g, update };
+}

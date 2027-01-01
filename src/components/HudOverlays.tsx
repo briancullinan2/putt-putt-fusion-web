@@ -781,10 +781,8 @@ export function PatentGuideModal({
 
 export function VictoryBanner({
   onContinue,
-  onReplay,
 }: {
   onContinue: () => void;
-  onReplay: () => void;
 }) {
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
@@ -797,22 +795,15 @@ export function VictoryBanner({
         </h2>
         <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
           You repaired the cracked Regressive Reasoner with a new Ceramic Plate and Electroflux Vial.
-          The concrete tardigrade facility is humming peacefully again!
+          The concrete tardigrade facility is humming cleanly!
         </p>
-        <div className="mt-5 flex items-center justify-center gap-3">
+        <div className="mt-5 flex items-center justify-center">
           <button
             type="button"
             onClick={onContinue}
-            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] text-sm font-semibold border border-[#8d6e32]/60 cursor-pointer"
+            className="px-6 py-2.5 rounded-lg bg-[#69f0ae] hover:bg-[#8cf7c2] text-[#0e223d] text-sm font-bold cursor-pointer"
           >
-            Keep Exploring
-          </button>
-          <button
-            type="button"
-            onClick={onReplay}
-            className="px-5 py-2.5 rounded-lg bg-[#ff6e40] hover:bg-[#ff855c] text-[#141c24] text-sm font-bold cursor-pointer"
-          >
-            Play Again
+            Continue Adventure
           </button>
         </div>
       </div>
@@ -852,10 +843,8 @@ export function TeleportOverlay({
 
 export function VictoryDim2Banner({
   onContinue,
-  onReplay,
 }: {
   onContinue: () => void;
-  onReplay: () => void;
 }) {
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
@@ -864,26 +853,19 @@ export function VictoryDim2Banner({
           <Sparkles className="w-6 h-6 text-[#ce93d8]" />
         </div>
         <h2 className="font-display text-2xl font-bold text-[#ffd54f]">
-          Orion Wormhole Untangled!
+          Orion Sync &amp; Helium-3 Ready!
         </h2>
         <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
-          With the Arrow of Time Module locked, Ceramic Storage restored, and Fresh Plasma refilled,
-          the marooned Orion vessel breaks free and New Bedrock’s fusion space program ignites!
+          The Orion wormhole knots are untangled and the lunar Helium-3 barrel is safe in your HUD.
+          Head back to the Tardigrade Lab to jump into Dimension 3!
         </p>
-        <div className="mt-5 flex items-center justify-center gap-3">
+        <div className="mt-5 flex items-center justify-center">
           <button
             type="button"
             onClick={onContinue}
-            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] text-sm font-semibold border border-[#8d6e32]/60 cursor-pointer"
+            className="px-6 py-2.5 rounded-lg bg-[#ce93d8] hover:bg-[#e1b4ea] text-[#0e223d] text-sm font-bold cursor-pointer"
           >
-            Keep Exploring
-          </button>
-          <button
-            type="button"
-            onClick={onReplay}
-            className="px-5 py-2.5 rounded-lg bg-[#ff6e40] hover:bg-[#ff855c] text-[#141c24] text-sm font-bold cursor-pointer"
-          >
-            Play Again
+            Continue to Teleport
           </button>
         </div>
       </div>
@@ -893,10 +875,8 @@ export function VictoryDim2Banner({
 
 export function VictoryFinaleBanner({
   onContinue,
-  onReplay,
 }: {
   onContinue: () => void;
-  onReplay: () => void;
 }) {
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-4">
@@ -905,26 +885,19 @@ export function VictoryFinaleBanner({
           <Sparkles className="w-6 h-6 text-[#b9f6ca]" />
         </div>
         <h2 className="font-display text-2xl font-bold text-[#ffd54f]">
-          Wetware Aeon B-Tree Complete!
+          Aeon Wetware B-Tree Grown!
         </h2>
         <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
-          From the concrete tardigrade and New Bedrock to the Spider Queen&apos;s Vatican, Reptilian
-          Cryo Med, and Paper Fairy Conservatory — now meet Astrid back in Paper Hub with Helium-3!
+          Living memories are anchored across the balanced Aeon B-Tree! Return to Paper Hub and talk
+          to Astrid with Quantum Entanglement + Helium-3 to open Dimension 5&apos;s Cute Fire Portal.
         </p>
-        <div className="mt-5 flex items-center justify-center gap-3">
+        <div className="mt-5 flex items-center justify-center">
           <button
             type="button"
             onClick={onContinue}
-            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] text-sm font-semibold border border-[#8d6e32]/60 cursor-pointer"
+            className="px-6 py-2.5 rounded-lg bg-[#b9f6ca] hover:bg-[#d2fbe0] text-[#0e223d] text-sm font-bold cursor-pointer"
           >
-            Back to Paper Hub
-          </button>
-          <button
-            type="button"
-            onClick={onReplay}
-            className="px-5 py-2.5 rounded-lg bg-[#ff6e40] hover:bg-[#ff855c] text-[#141c24] text-sm font-bold cursor-pointer"
-          >
-            Play Again
+            Continue Adventure
           </button>
         </div>
       </div>
@@ -950,23 +923,23 @@ export function Dim6VictoryBanner({
         </h2>
         <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
           With Bones of Crow (1680), Android New Noodle (3099), and the Witch&apos;s Antikythera
-          Mechanism (100 BCE) united inside the Concrete Tardigrade Lab, Sparky can now travel to any
+          Mechanism (100 BCE) united inside the Concrete Tardigrade Lab, Sparky can travel to any
           epoch in all of existence!
         </p>
         <div className="mt-5 flex items-center justify-center gap-3">
           <button
             type="button"
             onClick={onContinue}
-            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] text-sm font-semibold border border-[#8d6e32]/60 cursor-pointer"
+            className="px-5 py-2.5 rounded-lg bg-[#ffd54f] hover:bg-[#ffe17a] text-[#0e223d] text-sm font-bold cursor-pointer"
           >
             Shift Epochs Anytime
           </button>
           <button
             type="button"
             onClick={onReplay}
-            className="px-5 py-2.5 rounded-lg bg-[#ff6e40] hover:bg-[#ff855c] text-[#141c24] text-sm font-bold cursor-pointer"
+            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#d6e6f5] text-xs font-semibold border border-[#8d6e32]/50 cursor-pointer"
           >
-            Play Again
+            Restart New Run
           </button>
         </div>
       </div>
