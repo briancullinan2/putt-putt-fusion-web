@@ -2,8 +2,9 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Dim6VictoryBanner,
   NarrationAndDock,
   PatentGuideModal,
   SceneMarkersLayer,
@@ -16,6 +17,7 @@ import {
   VictoryFinaleBanner,
 } from './components/HudOverlays';
 import {
+  AngelMergeModal,
   ItemWikiModal,
   MoonFlightOverlay,
   WitchPopupModal,
@@ -82,6 +84,19 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
     fourierPillarsAligned: 0,
     paperInverted: false,
     wetwareBuilt: false,
+    entanglementUnlocked: false,
+    heliumGivenToWitch: false,
+    angelMerged: false,
+    cutePortalOpen: false,
+    dimension5Reached: false,
+    eventHorizonFixed: false,
+    greysFoamCollected: false,
+    spaghettifiedHome: false,
+    dimension6Reached: false,
+    timeCrowCollected: false,
+    timeNoodleCollected: false,
+    timeAntikytheraCollected: false,
+    timeMachineBuilt: false,
   },
   dialogue: {
     speaker: 'NARRATOR',
@@ -95,7 +110,10 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
   victoryShown: false,
   victoryDim2Shown: false,
   victoryFinaleShown: false,
+  dim6VictoryShown: false,
   witchPopupOpen: false,
+  witchAnimPhase: 'hidden',
+  angelMergePopupOpen: false,
   moonFlightActive: false,
   teleportStage: 'none',
   snapFlash: 0,
@@ -106,14 +124,45 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
 };
 
 export default function App() {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<GameEngine | null>(null);
+  const lastTapRef = useRef(0);
 
   const [snap, setSnap] = useState<GameSnapshot>(INITIAL_SNAPSHOT);
   const [mapOpen, setMapOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [wikiItem, setWikiItem] = useState<ItemId | null>(null);
   const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [fullscreenZen, setFullscreenZen] = useState(false);
+  const [fsHintVisible, setFsHintVisible] = useState(false);
+
+  const exitFullscreenMode = useCallback(() => {
+    setFullscreenZen(false);
+    setFsHintVisible(false);
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    }
+  }, []);
+
+  const toggleFullscreenMode = useCallback(() => {
+    if (fullscreenZen) {
+      exitFullscreenMode();
+      return;
+    }
+    setFullscreenZen(true);
+    setFsHintVisible(true);
+    const el = rootRef.current;
+    if (el && typeof el.requestFullscreen === 'function' && !document.fullscreenElement) {
+      void el.requestFullscreen().catch(() => {});
+    }
+  }, [fullscreenZen, exitFullscreenMode]);
+
+  useEffect(() => {
+    if (!fsHintVisible) return;
+    const t = window.setTimeout(() => setFsHintVisible(false), 3200);
+    return () => window.clearTimeout(t);
+  }, [fsHintVisible]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -127,10 +176,13 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'h' || e.key === 'H') {
         setDockCollapsed((prev) => !prev);
+      } else if (e.key === 'f' || e.key === 'F') {
+        setFullscreenZen((prev) => !prev);
       } else if (e.key === 'Escape') {
         setMapOpen(false);
         setGuideOpen(false);
         setWikiItem(null);
+        exitFullscreenMode();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -140,14 +192,34 @@ export default function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, []);
+  }, [exitFullscreenMode]);
+
+  // Rapid double-tap anywhere restores toolbars when in Fullscreen Zen mode
+  const handleGlobalPointerDown = () => {
+    if (!fullscreenZen) return;
+    const now = performance.now();
+    if (now - lastTapRef.current < 340) {
+      lastTapRef.current = 0;
+      exitFullscreenMode();
+    } else {
+      lastTapRef.current = now;
+    }
+  };
 
   // Android WebView Back-button contract (kept compatible with MainActivity.kt)
   useEffect(() => {
     const win = window as unknown as { __sparkyHandleBack?: () => boolean };
     win.__sparkyHandleBack = () => {
+      if (fullscreenZen) {
+        exitFullscreenMode();
+        return true;
+      }
       if (wikiItem) {
         setWikiItem(null);
+        return true;
+      }
+      if (snap.angelMergePopupOpen) {
+        engineRef.current?.dismissAngelMergePopup();
         return true;
       }
       if (snap.witchPopupOpen) {
@@ -174,15 +246,35 @@ export default function App() {
         engineRef.current?.dismissVictoryFinale();
         return true;
       }
+      if (snap.dim6VictoryShown) {
+        engineRef.current?.dismissDim6Victory();
+        return true;
+      }
       return false;
     };
     return () => {
       delete win.__sparkyHandleBack;
     };
-  }, [mapOpen, guideOpen, wikiItem, snap.witchPopupOpen, snap.victoryShown, snap.victoryDim2Shown, snap.victoryFinaleShown]);
+  }, [
+    fullscreenZen,
+    exitFullscreenMode,
+    mapOpen,
+    guideOpen,
+    wikiItem,
+    snap.witchPopupOpen,
+    snap.angelMergePopupOpen,
+    snap.victoryShown,
+    snap.victoryDim2Shown,
+    snap.victoryFinaleShown,
+    snap.dim6VictoryShown,
+  ]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#0e223d]">
+    <div
+      ref={rootRef}
+      onPointerDownCapture={handleGlobalPointerDown}
+      className="relative w-full h-full overflow-hidden bg-[#0e223d] select-none"
+    >
       {/* Dedicated WebGL Mount Container (never unmounts on React UI state changes) */}
       <div ref={mountRef} className="absolute inset-0 z-0" />
 
@@ -198,11 +290,12 @@ export default function App() {
         </div>
       )}
 
-      {/* Top Minimal HUD Bar */}
-      {!snap.showTitle && (
+      {/* Top Minimal HUD Bar (hidden during Fullscreen Zen mode until rapid double-tap) */}
+      {!snap.showTitle && !fullscreenZen && (
         <div className="pointer-events-none fixed top-0 left-0 right-0 z-20">
           <TopHudBar
             snap={snap}
+            isFullscreen={fullscreenZen}
             onOpenMap={() => {
               setGuideOpen(false);
               setMapOpen(true);
@@ -212,9 +305,17 @@ export default function App() {
               setGuideOpen(true);
             }}
             onToggleSound={() => engineRef.current?.toggleSound()}
+            onToggleFullscreen={toggleFullscreenMode}
             onHonk={() => engineRef.current?.honkAndHint()}
             onReset={() => engineRef.current?.resetGame()}
           />
+        </div>
+      )}
+
+      {/* Subtle corner notice when entering Fullscreen Zen mode */}
+      {fullscreenZen && fsHintVisible && (
+        <div className="pointer-events-none fixed top-3 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-[#0e223d]/90 border border-[#80f0ff]/60 text-[11px] font-medium text-[#e0f7fa] shadow-lg">
+          Fullscreen mode — double-tap anywhere (or Esc) to restore toolbars
         </div>
       )}
 
@@ -225,19 +326,21 @@ export default function App() {
         onTapHotspot={(hotspotId) => engineRef.current?.interactWithHotspot(hotspotId)}
       />
 
-      {/* Narration / Dialogue Box + Collapsible Inventory Dock */}
-      <NarrationAndDock
-        snap={snap}
-        dockCollapsed={dockCollapsed}
-        onToggleDock={() => setDockCollapsed((c) => !c)}
-        onAdvanceDialogue={() => engineRef.current?.advanceDialogue()}
-        onSelectItem={(itemId) => {
-          setWikiItem(itemId);
-          if (snap.collectedItems.includes(itemId)) {
-            engineRef.current?.selectItem(itemId);
-          }
-        }}
-      />
+      {/* Narrow Narration Box + Collapsible Inventory Dock (hidden in Fullscreen Zen mode) */}
+      {!fullscreenZen && (
+        <NarrationAndDock
+          snap={snap}
+          dockCollapsed={dockCollapsed}
+          onToggleDock={() => setDockCollapsed((c) => !c)}
+          onAdvanceDialogue={() => engineRef.current?.advanceDialogue()}
+          onSelectItem={(itemId) => {
+            setWikiItem(itemId);
+            if (snap.collectedItems.includes(itemId)) {
+              engineRef.current?.selectItem(itemId);
+            }
+          }}
+        />
+      )}
 
       {/* Live Title Overlay */}
       {snap.showTitle && (
@@ -288,9 +391,22 @@ export default function App() {
         />
       )}
 
+      {snap.dim6VictoryShown && (
+        <Dim6VictoryBanner
+          onContinue={() => engineRef.current?.dismissDim6Victory()}
+          onReplay={() => engineRef.current?.resetGame()}
+        />
+      )}
+
       {snap.witchPopupOpen && (
         <WitchPopupModal
           onAccept={() => engineRef.current?.dismissWitchPopup()}
+        />
+      )}
+
+      {snap.angelMergePopupOpen && (
+        <AngelMergeModal
+          onContinue={() => engineRef.current?.dismissAngelMergePopup()}
         />
       )}
 

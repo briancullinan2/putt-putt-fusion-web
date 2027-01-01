@@ -41,6 +41,8 @@ export interface SceneRuntimeState {
   driveDoorOpen: number; // 0..1 when driving into tardigrade
   teleportStage: 'none' | 'interior_spin' | 'exterior_arc' | 'snapped' | 'arrived';
   teleportProgress: number; // 0..1 within current stage
+  witchAnimPhase?: 'hidden' | 'entering' | 'idle' | 'leaving';
+  witchAnimProgress?: number;
 }
 
 export interface BuiltScene {
@@ -946,7 +948,7 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
   const teslaArcs = createLightningRig(teslaGroup, 12, 0x80f0ff);
 
   // Unmistakable industrial Ignition Lever assembly (OFF -> PULL -> ON gauge + T-handle)
-  const leverRig = createDetailedLever(root, textures, -4.6, -2.6, { accentHex: 0xff7043, rotY: 0.28, scale: 1.05 });
+  const leverRig = createDetailedLever(root, textures, -3.8, -2.2, { accentHex: 0xff7043, rotY: 0.28, scale: 1.05 });
 
   // Warm interior point light attached to reactor core
   const coreLight = new THREE.PointLight(0xff9100, 3.5, 22, 1.6);
@@ -956,7 +958,7 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
   // Hit proxies
   const reasonerHit = makeHitProxy(4.6, 4.6, 3.8, 0, 3.2, -3.5, root);
   const petrovHit = makeHitProxy(2.2, 3.4, 2.2, 5.2, 1.7, -2.1, root);
-  const leverHit = makeHitProxy(1.8, 2.8, 1.8, -4.6, 1.8, -2.6, root);
+  const leverHit = makeHitProxy(2.0, 3.0, 2.0, -3.8, 1.8, -2.2, root);
 
   const arrows: SceneArrowDef[] = [
     {
@@ -965,8 +967,8 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
       sublabel: 'Back to Tardigrade Courtyard',
       direction: 'down',
       targetScene: 'ZPE_EXTERIOR',
-      anchor: new THREE.Vector3(-4.2, 1.4, 5.4),
-      drivePath: [new THREE.Vector3(-1.5, 0, 7.2)],
+      anchor: new THREE.Vector3(2.2, 0.9, 6.8),
+      drivePath: [new THREE.Vector3(1.2, 0, 7.4)],
     },
   ];
 
@@ -990,7 +992,7 @@ function buildZpeInterior(textures: TextureBundle): BuiltScene {
     {
       id: 'ignition_lever',
       label: 'Reactor Ignition Lever',
-      anchor: new THREE.Vector3(-4.6, 3.3, -2.6),
+      anchor: new THREE.Vector3(-3.8, 3.6, -2.2),
       hitObject: leverHit,
       accent: '#4FC3F7',
       isVisible: (p) => p.ceramicInstalled && p.electrofluxInstalled && !p.reactorIgnited,

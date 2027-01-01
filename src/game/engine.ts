@@ -7,6 +7,7 @@ import { buildScene, type BuiltScene } from './scenes';
 import { buildDim2Scene } from './scenes_dim2';
 import { buildDim3Scene } from './scenes_dim3';
 import { buildDim4Scene } from './scenes_dim4';
+import { buildDim5And6Scene } from './scenes_dim5_6';
 import {
   clearSave,
   getSaveSummarySync,
@@ -24,6 +25,7 @@ import type {
   PuzzleFlags,
   SceneId,
   TeleportStage,
+  WitchAnimPhase,
 } from './types';
 
 // Reusable scratch math objects (zero GC in render loop)
@@ -83,6 +85,19 @@ function freshPuzzleFlags(): PuzzleFlags {
     fourierPillarsAligned: 0,
     paperInverted: false,
     wetwareBuilt: false,
+    entanglementUnlocked: false,
+    heliumGivenToWitch: false,
+    angelMerged: false,
+    cutePortalOpen: false,
+    dimension5Reached: false,
+    eventHorizonFixed: false,
+    greysFoamCollected: false,
+    spaghettifiedHome: false,
+    dimension6Reached: false,
+    timeCrowCollected: false,
+    timeNoodleCollected: false,
+    timeAntikytheraCollected: false,
+    timeMachineBuilt: false,
   };
 }
 
@@ -152,7 +167,12 @@ export class GameEngine {
   private victoryShown = false;
   private victoryDim2Shown = false;
   private victoryFinaleShown = false;
+  private dim6VictoryShown = false;
   private witchPopupOpen = false;
+  private witchAnimPhase: WitchAnimPhase = 'hidden';
+  private witchAnimTimer = 0;
+  private witchAnimDuration = 1.6;
+  private angelMergePopupOpen = false;
   private moonFlightActive = false;
   private moonFlightTimer = 0;
   private webglError: string | null = null;
@@ -160,13 +180,15 @@ export class GameEngine {
   private hasSave = hasSavedGameSync();
   private lastSavedAt: number | null = getSaveSummarySync()?.savedAt ?? null;
 
-  // Teleportation cinematic state
+  // Teleportation & Spaghettification cinematic state
   private teleportStage: TeleportStage = 'none';
   private teleportTimer = 0;
   private teleportProgress = 0;
   private pendingTeleportTarget: SceneId = 'DIM2_INTERIOR';
   private snapFlash = 0;
   private lastArcSound = 0;
+  private spaghettifyActive = false;
+  private spaghettifyTimer = 0;
 
   // Sparky animation state
   private sparkyYaw = Math.PI;
@@ -181,6 +203,18 @@ export class GameEngine {
   private cameraLookGoal = new THREE.Vector3(0, 3.4, -7.5);
   private currentLook = new THREE.Vector3(0, 3.4, -7.5);
   private victoryConfettiTimer = 0;
+
+  // User 3D pan & zoom offsets (smoothly damped; reset cleanly on scene transitions)
+  private userZoom = 1.0;
+  private userZoomGoal = 1.0;
+  private userPanX = 0;
+  private userPanXGoal = 0;
+  private userPanY = 0;
+  private userPanYGoal = 0;
+  private activePointers = new Map<number, { x: number; y: number }>();
+  private dragStart: { x: number; y: number; moved: boolean } | null = null;
+  private lastPinchDist = 0;
+  private suppressNextClick = false;
 
   constructor(container: HTMLElement, onSnapshot: (snap: GameSnapshot) => void) {
     this.container = container;
@@ -249,8 +283,13 @@ export class GameEngine {
 
       renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost, false);
       renderer.domElement.addEventListener('webglcontextrestored', this.handleContextRestored, false);
+      renderer.domElement.addEventListener('pointerdown', this.handlePointerDown);
       renderer.domElement.addEventListener('pointermove', this.handlePointerMove);
+      renderer.domElement.addEventListener('pointerup', this.handlePointerUp);
+      renderer.domElement.addEventListener('pointercancel', this.handlePointerUp);
+      renderer.domElement.addEventListener('wheel', this.handleWheel, { passive: false });
       renderer.domElement.addEventListener('click', this.handleClick);
+      this.updateCameraProjection();
 
       const pmrem = new THREE.PMREMGenerator(renderer);
       this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -288,12 +327,26 @@ export class GameEngine {
     this.emitSnapshot(true);
   };
 
+  private updateCameraProjection() {
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    // Scale vertical FOV based on the smallest edge so narrow mobile portrait views zoom out to fit the scene width
+    const baseHalfFov = THREE.MathUtils.degToRad(23);
+    const portraitFov =
+      aspect < 1
+        ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(baseHalfFov) / Math.max(aspect, 0.44)))
+        : 46;
+    this.camera.fov = THREE.MathUtils.clamp(portraitFov, 46, 82);
+    this.camera.updateProjectionMatrix();
+  }
+
   private handleResize = () => {
     if (!this.renderer || this.disposed) return;
     const w = Math.max(1, this.container.clientWidth);
     const h = Math.max(1, this.container.clientHeight);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.updateCameraProjection();
     this.renderer.setSize(w, h);
     this.isTouchHint =
       window.matchMedia('(hover: none)').matches ||
@@ -392,21 +445,69 @@ export class GameEngine {
       }
     }
 
+    // Advance Witch reverse-teleport entrance/departure timing
+    let witchProgress = 1;
+    if (this.witchAnimPhase === 'entering' || this.witchAnimPhase === 'leaving') {
+      this.witchAnimTimer += dt;
+      witchProgress = Math.min(1, this.witchAnimTimer / this.witchAnimDuration);
+      if (witchProgress >= 1) {
+        if (this.witchAnimPhase === 'entering') {
+          this.witchAnimPhase = 'idle';
+        } else {
+          this.witchAnimPhase = 'hidden';
+        }
+        this.witchAnimTimer = 0;
+        this.emitSnapshot(true);
+      }
+    }
+
+    // Advance Sparky Spaghettification warp (Dimension 5 -> Dimension 6 Home Time Lab)
+    if (this.spaghettifyActive && this.sparky) {
+      this.spaghettifyTimer += dt;
+      const t = Math.min(1, this.spaghettifyTimer / 2.2);
+      const stretch = 1 + t * 3.8;
+      const pinch = Math.max(0.28, 1 - t * 0.68);
+      this.sparky.group.scale.set(pinch, stretch, pinch);
+      this.sparky.group.position.z = THREE.MathUtils.lerp(4.0, -6.2, t);
+      this.sparky.group.position.y = Math.sin(t * Math.PI) * 2.4;
+      this.sparkyYaw += dt * (4 + t * 14);
+      shakeAmt = Math.max(shakeAmt, 0.14 * t);
+      if (this.spaghettifyTimer >= 2.2) {
+        this.spaghettifyActive = false;
+        this.spaghettifyTimer = 0;
+        this.snapFlash = 1.0;
+        sfx.teleportSnap();
+        this.puzzle.spaghettifiedHome = true;
+        this.puzzle.dimension6Reached = true;
+        this.loadScene('DIM6_TIME_LAB', true);
+      }
+    }
+
     // Smoothly decay white snap flash
     if (this.snapFlash > 0) {
       this.snapFlash = THREE.MathUtils.damp(this.snapFlash, 0, 4.6, dt);
       if (this.snapFlash < 0.01) this.snapFlash = 0;
     }
 
-    // Update camera smoothly with subtle living breathing sway (+ cinematic shake)
+    // Smooth user pan & zoom
+    this.userZoom = THREE.MathUtils.damp(this.userZoom, this.userZoomGoal, 8, dt);
+    this.userPanX = THREE.MathUtils.damp(this.userPanX, this.userPanXGoal, 8, dt);
+    this.userPanY = THREE.MathUtils.damp(this.userPanY, this.userPanYGoal, 8, dt);
+
+    // Update camera smoothly with subtle living breathing sway (+ user pan/zoom + shake)
     const swayX = Math.sin(this.elapsed * 0.42) * 0.14 + (shakeAmt > 0 ? (Math.random() - 0.5) * shakeAmt : 0);
     const swayY = Math.cos(this.elapsed * 0.36) * 0.08 + (shakeAmt > 0 ? (Math.random() - 0.5) * shakeAmt : 0);
-    this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, this.cameraPosGoal.x + swayX, 3.5, dt);
-    this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, this.cameraPosGoal.y + swayY, 3.5, dt);
-    this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, this.cameraPosGoal.z, 3.5, dt);
-    this.currentLook.x = THREE.MathUtils.damp(this.currentLook.x, this.cameraLookGoal.x, 4.5, dt);
-    this.currentLook.y = THREE.MathUtils.damp(this.currentLook.y, this.cameraLookGoal.y, 4.5, dt);
-    this.currentLook.z = THREE.MathUtils.damp(this.currentLook.z, this.cameraLookGoal.z, 4.5, dt);
+    const zoomedZ =
+      this.cameraLookGoal.z + (this.cameraPosGoal.z - this.cameraLookGoal.z) * this.userZoom;
+    const zoomedY =
+      this.cameraLookGoal.y + (this.cameraPosGoal.y - this.cameraLookGoal.y) * this.userZoom;
+
+    this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, this.cameraPosGoal.x + this.userPanX + swayX, 4.5, dt);
+    this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, zoomedY + this.userPanY + swayY, 4.5, dt);
+    this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, zoomedZ, 4.5, dt);
+    this.currentLook.x = THREE.MathUtils.damp(this.currentLook.x, this.cameraLookGoal.x + this.userPanX * 0.85, 5.5, dt);
+    this.currentLook.y = THREE.MathUtils.damp(this.currentLook.y, this.cameraLookGoal.y + this.userPanY * 0.65, 5.5, dt);
+    this.currentLook.z = THREE.MathUtils.damp(this.currentLook.z, this.cameraLookGoal.z, 5.5, dt);
     this.camera.lookAt(this.currentLook);
 
     // Update Sparky drive choreography (2.5D depth scaling happens naturally via perspective!)
@@ -477,6 +578,8 @@ export class GameEngine {
         driveDoorOpen: this.driveDoorOpen,
         teleportStage: this.teleportStage,
         teleportProgress: this.teleportProgress,
+        witchAnimPhase: this.witchAnimPhase,
+        witchAnimProgress: witchProgress,
       });
     }
 
@@ -508,6 +611,7 @@ export class GameEngine {
     }
 
     const built =
+      buildDim5And6Scene(id, this.textures) ??
       buildDim4Scene(id, this.textures) ??
       buildDim3Scene(id, this.textures) ??
       buildDim2Scene(id, this.textures) ??
@@ -516,6 +620,14 @@ export class GameEngine {
     this.currentSceneId = id;
     this.visited.add(id);
     this.scene.add(built.root);
+
+    // Reset pan/zoom cleanly per scene
+    this.userZoom = 1.0;
+    this.userZoomGoal = 1.0;
+    this.userPanX = 0;
+    this.userPanXGoal = 0;
+    this.userPanY = 0;
+    this.userPanYGoal = 0;
 
     // Lighting & atmosphere tuning per scene
     this.scene.background = new THREE.Color(built.skyColor);
@@ -817,9 +929,11 @@ export class GameEngine {
     if (id === 'PAPER_HUB') {
       this.setDialogue(
         'FAIRY_QUEEN',
-        this.puzzle.paperInverted
-          ? 'The paper plane has turned inside out! Head straight north into the Wetware Aeon Conservatory to bloom the biological B-Tree!'
-          : 'Welcome to the Paper Fairy Dimension! Visit the 3D Context Sim Lab (left) and Titan Single-Electron Forge (right) to invert the plane!',
+        this.puzzle.cutePortalOpen
+          ? 'The Robotic Angel and translucent Transformer merged! Step into the Cute Portal of Fire on the right to enter Dimension 5!'
+          : this.puzzle.paperInverted
+            ? 'The paper plane turned inside out! Unlock Quantum Entanglement, meet Astrid with Helium-3, or visit the Wetware Aeon Core!'
+            : 'Welcome to the Fair Paper Dimension! Unlock Quantum Entanglement (left), bring Helium-3 to Astrid (right), or explore the labs!',
       );
       return;
     }
@@ -844,6 +958,70 @@ export class GameEngine {
       this.setDialogue(
         'FAIRY_QUEEN',
         'Everything turned inside out into a living glass conservatory! Pull the lever to grow the biological B-Tree of Aeons — living memories indexed forever!',
+      );
+      return;
+    }
+
+    if (id === 'DIM5_LAB') {
+      this.setDialogue(
+        'DR_PETROV',
+        'Our Concrete Tardigrade Lab is back beside that adorable Portal of Fire! Visit the USS Event Horizon (left) for a Dark Energy Refill and the Zeta Greys (right) for Pure Quantum Foam.',
+      );
+      return;
+    }
+
+    if (id === 'EVENT_HORIZON_SHIP') {
+      this.setDialogue(
+        'CAPTAIN_EVENT',
+        'Welcome aboard the USS Event Horizon — Cute Edition! Don’t mind the missing eyes, Sparky; spin the Gravity Drive lever to grab a Dark Energy Refill!',
+      );
+      return;
+    }
+
+    if (id === 'GREYS_OBSERVATORY') {
+      this.setDialogue(
+        'GREY_ALIEN',
+        'Greetings, purple pickup truck. Harmonize our Planck basin to stabilize Pure Quantum Foam before spaghettification.',
+      );
+      return;
+    }
+
+    if (id === 'SPAGHETTI_VORTEX') {
+      this.setDialogue(
+        'WITCH',
+        'Ready to go home? Once Dark Energy and Quantum Foam are aboard, tap the vortex to stretch like spaghetti back to your Zero-Point Time Machine!',
+      );
+      return;
+    }
+
+    if (id === 'DIM6_TIME_LAB') {
+      this.setDialogue(
+        'DR_PETROV',
+        'Welcome home! Now collect Crow Bones (1680), Android New Noodle (3099), and Antikythera (100 BCE) — notice the entire scenery shifts every epoch!',
+      );
+      return;
+    }
+
+    if (id === 'VAMPIRE_CRYPT') {
+      this.setDialogue(
+        'VAMPIRE',
+        'Ah, a nocturnal visitor from the future! Ring our acoustic crimson bell chime to earn the resonant Bones of Crow.',
+      );
+      return;
+    }
+
+    if (id === 'ANDROID_RAMEN_CITY') {
+      this.setDialogue(
+        'ANDROID_CHEF',
+        'Order up! Tap the Plasma Ramen Wok to simmer a superfluid Android New Noodle for your Zero-Point Time Machine!',
+      );
+      return;
+    }
+
+    if (id === 'ANTIKYTHERA_TEMPLE') {
+      this.setDialogue(
+        'WITCH',
+        'Here in sunlit 100 BCE, bronze epicyclic gears govern all of time. Turn the Antikythera gears to claim the Master Time Dial!',
       );
     }
   }
@@ -903,7 +1081,13 @@ export class GameEngine {
     this.victoryShown = false;
     this.victoryDim2Shown = false;
     this.victoryFinaleShown = false;
+    this.dim6VictoryShown = false;
     this.witchPopupOpen = false;
+    this.witchAnimPhase = 'hidden';
+    this.witchAnimTimer = 0;
+    this.angelMergePopupOpen = false;
+    this.spaghettifyActive = false;
+    this.spaghettifyTimer = 0;
     this.moonFlightActive = false;
     this.moonFlightTimer = 0;
     this.pendingTeleportTarget = 'DIM2_INTERIOR';
@@ -950,6 +1134,24 @@ export class GameEngine {
     }
   }
 
+  /** Resolves the Tardigrade Lab interior (or hub) for the active dimension */
+  private getLabSceneForDimension(dim: 1 | 2 | 3 | 4 | 5 | 6): SceneId {
+    switch (dim) {
+      case 1:
+        return 'ZPE_INTERIOR';
+      case 2:
+        return 'DIM2_INTERIOR';
+      case 3:
+        return 'DIM3_INTERIOR';
+      case 4:
+        return 'PAPER_HUB';
+      case 5:
+        return 'DIM5_LAB';
+      case 6:
+        return 'DIM6_TIME_LAB';
+    }
+  }
+
   public async continueSavedGame() {
     const data = await loadGame();
     if (!data) {
@@ -969,6 +1171,10 @@ export class GameEngine {
     this.victoryShown = false;
     this.victoryDim2Shown = false;
     this.victoryFinaleShown = false;
+    this.dim6VictoryShown = false;
+    this.angelMergePopupOpen = false;
+    this.spaghettifyActive = false;
+    this.spaghettifyTimer = 0;
     this.moonFlightActive = false;
     this.moonFlightTimer = 0;
     this.visited = new Set<SceneId>(data.visitedScenes);
@@ -977,14 +1183,22 @@ export class GameEngine {
     this.selectedItem = data.selectedItem ?? null;
     this.puzzle = { ...freshPuzzleFlags(), ...data.puzzle };
     this.witchPopupOpen = Boolean(data.witchPopupOpen && !this.puzzle.helium3Returned);
+    this.witchAnimPhase = this.witchPopupOpen ? 'idle' : 'hidden';
     sfx.enabled = data.soundEnabled ?? true;
     this.showTitle = false;
+
+    // Return consistently to the active dimension's Tardigrade Lab on resume!
+    const savedScene = data.currentScene === 'ZPE_TELEPORT_OUT' ? 'DIM2_INTERIOR' : data.currentScene;
+    const savedDim = SCENE_MAP[savedScene]?.dimension ?? 1;
     const targetScene: SceneId =
-      data.currentScene === 'ZPE_TELEPORT_OUT' ? 'DIM2_INTERIOR' : data.currentScene;
+      savedScene === 'ZPE_EXTERIOR' && !this.puzzle.metPetrov
+        ? 'ZPE_EXTERIOR'
+        : this.getLabSceneForDimension(savedDim);
+
     this.loadScene(targetScene, false);
-    this.dialogue = data.dialogue ?? {
+    this.dialogue = {
       speaker: 'SPARKY',
-      text: 'Welcome back! Right where we left off.',
+      text: `Welcome back to ${SCENE_MAP[targetScene]?.title ?? 'the Tardigrade Lab'}! All collected items and puzzles are preserved.`,
     };
     this.dialogueQueue = Array.isArray(data.dialogueQueue) ? [...data.dialogueQueue] : [];
     this.hasSave = true;
@@ -1109,12 +1323,33 @@ export class GameEngine {
     this.emitSnapshot(true);
   }
 
-  public dismissWitchPopup() {
-    this.witchPopupOpen = false;
+  public dismissDim6Victory() {
+    this.dim6VictoryShown = false;
+    void this.persistSave();
+    this.emitSnapshot(true);
+  }
+
+  public dismissAngelMergePopup() {
+    this.angelMergePopupOpen = false;
     sfx.tap();
     this.setDialogue(
       'SPARKY',
-      'Ooh, a Telescoping Spectrometer! Let us drive to the Fusion Launchpad and load it onto the rocket for a quick Helium-3 Moon run!',
+      'Whoa — a cheerful Portal of Fire just opened on the right! Let us drive through it into Dimension 5!',
+    );
+    void this.persistSave();
+    this.emitSnapshot(true);
+  }
+
+  public dismissWitchPopup() {
+    this.witchPopupOpen = false;
+    // Animate Astrid departing via reverse-out vortex immediately after dismissing narration!
+    this.witchAnimPhase = 'leaving';
+    this.witchAnimTimer = 0;
+    this.witchAnimDuration = 1.25;
+    sfx.teleportSnap();
+    this.setDialogue(
+      'SPARKY',
+      'Poof! Astrid vanished back into the vortex! Let us drive to the Fusion Launchpad and load the Telescoping Spectrometer onto the rocket!',
     );
     void this.persistSave();
     this.emitSnapshot(true);
@@ -1220,8 +1455,16 @@ export class GameEngine {
 
   public navigateViaArrow(arrowId: string) {
     if (!this.activeScene || this.isTransitioning || this.showTitle || this.teleportStage !== 'none') return;
+    if (arrowId === 'paper_to_dim5' && !this.puzzle.cutePortalOpen) {
+      sfx.tap();
+      this.setDialogue('WITCH', 'Bring Quantum Entanglement and Helium-3 to Astrid on the right to open the Cute Fire Portal first!');
+      return;
+    }
     const arrow = this.activeScene.arrows.find((a) => a.id === arrowId);
     if (!arrow) return;
+    if (arrow.targetScene === 'DIM5_LAB') {
+      this.puzzle.dimension5Reached = true;
+    }
     this.triggerDriveToScene(arrow.targetScene, arrow.drivePath, arrow.targetScene === 'ZPE_INTERIOR' || arrow.targetScene === 'DIM2_INTERIOR');
   }
 
@@ -1635,12 +1878,19 @@ export class GameEngine {
             p.witchVisited = true;
             this.collected.add('SPECTROMETER');
             this.witchPopupOpen = true;
+            this.witchAnimPhase = 'entering';
+            this.witchAnimTimer = 0;
+            this.witchAnimDuration = 1.75;
+            sfx.teslaArc(1.1);
             this.setDialogue(
               'WITCH',
-              'Wait right there before teleporting! I need Helium-3 from the Moon — take this Telescoping Spectrometer to the Launchpad rocket!',
+              'Wait right there before teleporting! I materialized in reverse-teleport to hand you a Telescoping Spectrometer — fetch Helium-3 from the Moon!',
             );
           } else if (!p.helium3Returned) {
             this.witchPopupOpen = true;
+            this.witchAnimPhase = 'entering';
+            this.witchAnimTimer = 0;
+            this.witchAnimDuration = 1.5;
             this.setDialogue(
               'WITCH',
               'Bring the Telescoping Spectrometer to the Fusion Launchpad rocket so it can fetch our Helium-3 barrel!',
@@ -2161,9 +2411,303 @@ export class GameEngine {
           sfx.celebrate();
           this.setDialogue(
             'FAIRY_QUEEN',
-            'Living memories bloom forever across every balanced branch! You completed Sparky’s entire interdimensional journey!',
+            'Living memories bloom forever across every balanced branch! Return to Paper Hub and talk to Astrid to open the Cute Fire Portal into Dimension 5!',
           );
         }
+        break;
+      }
+
+      // ---- Fair Dimension Entanglement + Witch -> Angel & Transformer Merge ----
+      case 'entanglement_secret': {
+        if (!p.entanglementUnlocked) {
+          p.entanglementUnlocked = true;
+          this.collected.add('QUANTUM_ENTANGLEMENT');
+          sfx.pickup();
+          this.setDialogue(
+            'FAIRY_QUEEN',
+            'You unlocked the Fair Dimension’s secret: Quantum Entanglement! Correlated Bell pairs stay linked across every universe — now bring your Helium-3 to Astrid!',
+          );
+        } else {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'Spinning Bell-pair photons hum instantaneously across the origami plane.');
+        }
+        break;
+      }
+
+      case 'fair_witch_shrine': {
+        if (!p.entanglementUnlocked) {
+          sfx.tap();
+          this.setDialogue('WITCH', 'First unlock the Quantum Entanglement Secret on the left bench before we settle our energy ledger!');
+          break;
+        }
+        if (!this.collected.has('HELIUM_3')) {
+          sfx.tap();
+          this.setDialogue('WITCH', 'Remember the lunar Helium-3 barrel from Dimension 2? We need it right here in the Fair Dimension!');
+          break;
+        }
+        if (!p.heliumGivenToWitch) {
+          p.heliumGivenToWitch = true;
+          sfx.install();
+          this.setDialogueSequence([
+            {
+              speaker: 'WITCH',
+              text: 'Thank you for bringing back the Helium-3, Sparky. Yet before you build your Zero-Point Time Machine, hear my warning: free energy isn’t really free — it always comes at a cost.',
+            },
+            {
+              speaker: 'SPARKY',
+              text: 'Wait… what does it cost?! (Tap Astrid again to witness her transformation!)',
+            },
+          ]);
+        } else if (!p.angelMerged) {
+          p.angelMerged = true;
+          p.cutePortalOpen = true;
+          p.dimension5Reached = true;
+          this.angelMergePopupOpen = true;
+          this.honkBounce = 1.0;
+          this.headlightFlash = 1.0;
+          sfx.celebrate();
+          sfx.teslaArc(1.2);
+          this.setDialogueSequence([
+            {
+              speaker: 'ROBOTIC_ANGEL',
+              text: 'Behold! You are free energy — Sparky! As Robotic Angel and translucent purple Transformer truck merge, the Zero-Point Reactor sparks an adorable Portal of Fire!',
+            },
+            {
+              speaker: 'NARRATOR',
+              text: 'Like a cozy Saturday-morning sequel to Event Horizon, the friendly fire portal invites Sparky straight into Dimension 5!',
+            },
+          ]);
+        } else {
+          sfx.tap();
+          this.setDialogue('ROBOTIC_ANGEL', 'Drive straight through the Cute Portal of Fire into Dimension 5!');
+        }
+        break;
+      }
+
+      // ---- Dimension 5: Cute Event Horizon & Zeta Greys & Spaghettification ----
+      case 'dim5_petrov': {
+        sfx.tap();
+        this.setDialogue(
+          'DR_PETROV',
+          'Our Tardigrade Lab is safe beside that surprisingly wholesome Portal of Fire! Grab a Dark Energy Refill (left) and Pure Quantum Foam (right), then jump into the Spaghettification Funnel!',
+        );
+        break;
+      }
+
+      case 'dim5_fire_portal': {
+        sfx.tap();
+        this.setDialogue(
+          'NARRATOR',
+          p.eventHorizonFixed && p.greysFoamCollected
+            ? 'Both Dark Energy Refill and Quantum Foam are onboard! Head up into the Spaghettification Funnel to slingshot home!'
+            : 'The cheerful cartoon Portal of Fire giggles warmly. Visit USS Event Horizon (left) and Zeta Greys (right)!',
+        );
+        break;
+      }
+
+      case 'captain_event': {
+        sfx.tap();
+        this.setDialogue(
+          'CAPTAIN_EVENT',
+          'Do I need eyes to see where we’re going? Nope! Just pull the Spin Cute Gravity Drive lever, Sparky, and grab your Dark Energy Refill!',
+        );
+        break;
+      }
+
+      case 'gravity_lever': {
+        sfx.laser();
+        p.eventHorizonFixed = true;
+        this.setDialogue(
+          'CAPTAIN_EVENT',
+          'Gravity rings singing in major fifths! The Dark Energy Refill pedestal is open on your right.',
+        );
+        break;
+      }
+
+      case 'dark_energy_refill_pickup': {
+        if (!p.eventHorizonFixed) {
+          sfx.tap();
+          this.setDialogue('CAPTAIN_EVENT', 'Pull the Cute Gravity Drive lever in the center first!');
+          break;
+        }
+        if (!this.collected.has('DARK_ENERGY_REFILL')) {
+          this.collected.add('DARK_ENERGY_REFILL');
+          sfx.pickup();
+          this.setDialogue('SPARKY', 'Got the Event Horizon Dark Energy Refill! Weirdly cozy ship, 10/10 would visit again.');
+        }
+        break;
+      }
+
+      case 'grey_archivist': {
+        sfx.tap();
+        this.setDialogue('GREY_ALIEN', 'Harmonize the Planck Basin in the center to crystallize Pure Quantum Foam.');
+        break;
+      }
+
+      case 'planck_basin': {
+        sfx.laser();
+        p.greysFoamCollected = true;
+        this.setDialogue('GREY_ALIEN', 'Planck scales stabilized! Claim your Pure Quantum Foam core on the right.');
+        break;
+      }
+
+      case 'quantum_foam_pickup': {
+        if (!p.greysFoamCollected) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Harmonize the Planck Basin first!');
+          break;
+        }
+        if (!this.collected.has('QUANTUM_FOAM_CORE')) {
+          this.collected.add('QUANTUM_FOAM_CORE');
+          sfx.pickup();
+          this.setDialogue('SPARKY', 'Pure Quantum Foam secured! Now we can survive spaghettification back to our own time!');
+        }
+        break;
+      }
+
+      case 'spaghettify_launch': {
+        if (!(p.eventHorizonFixed && p.greysFoamCollected)) {
+          sfx.tap();
+          this.setDialogue('WITCH', 'Grab BOTH the Dark Energy Refill and Pure Quantum Foam before I stretch you into cosmic spaghetti!');
+          break;
+        }
+        if (!this.spaghettifyActive) {
+          this.spaghettifyActive = true;
+          this.spaghettifyTimer = 0;
+          sfx.rocketLaunch();
+          this.setDialogue(
+            'WITCH',
+            'Hang onto your fenders — SPAGHETTIFYING Sparky straight home across all epochs!',
+          );
+        }
+        break;
+      }
+
+      // ---- Dimension 6: Zero-Point Time Machine (Shifting Epochs!) ----
+      case 'vampire_countess': {
+        sfx.tap();
+        this.setDialogue('VAMPIRE', 'Ring the Crimson Acoustic Chime in the center, brave pickup truck, and the Bones of Crow are yours.');
+        break;
+      }
+
+      case 'bone_chime': {
+        sfx.laser();
+        p.timeCrowCollected = true;
+        this.setDialogue('VAMPIRE', 'Magnificent resonance! Collect the Bones of Crow from the pedestal on the right.');
+        break;
+      }
+
+      case 'crow_bones_pickup': {
+        if (!p.timeCrowCollected) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Ring the Crimson Acoustic Chime first!');
+          break;
+        }
+        if (!this.collected.has('CROW_BONES')) {
+          this.collected.add('CROW_BONES');
+          sfx.pickup();
+          this.setDialogue('SPARKY', 'Got the Bones of Crow! Time-machine treble tuner complete.');
+        }
+        break;
+      }
+
+      case 'android_chef': {
+        sfx.tap();
+        this.setDialogue('ANDROID_CHEF', 'Beep-boop! Tap the Plasma Ramen Wok to cook an elastic topological New Noodle!');
+        break;
+      }
+
+      case 'plasma_wok': {
+        sfx.spring();
+        p.timeNoodleCollected = true;
+        this.setDialogue('ANDROID_CHEF', 'Al dente entanglement! Grab the Android New Noodle on the right.');
+        break;
+      }
+
+      case 'quantum_noodle_pickup': {
+        if (!p.timeNoodleCollected) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Simmer the Plasma Ramen Wok first!');
+          break;
+        }
+        if (!this.collected.has('QUANTUM_NOODLE')) {
+          this.collected.add('QUANTUM_NOODLE');
+          sfx.pickup();
+          this.setDialogue('SPARKY', 'Got the Android New Noodle! Temporal vibration damper ready.');
+        }
+        break;
+      }
+
+      case 'temple_witch': {
+        sfx.tap();
+        this.setDialogue('WITCH', 'Spin the Epicyclic Bronze Gears in the sunlit temple to complete the Antikythera Mechanism!');
+        break;
+      }
+
+      case 'bronze_gears': {
+        sfx.install();
+        p.timeAntikytheraCollected = true;
+        this.setDialogue('WITCH', 'Metonic and Saros cycles aligned! Take the Antikythera Mechanism back to your Time Machine.');
+        break;
+      }
+
+      case 'antikythera_pickup': {
+        if (!p.timeAntikytheraCollected) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Align the Bronze Epicyclic Gears first!');
+          break;
+        }
+        if (!this.collected.has('ANTIKYTHERA')) {
+          this.collected.add('ANTIKYTHERA');
+          sfx.pickup();
+          this.setDialogue('SPARKY', 'Got the Antikythera Mechanism! Return to the Time Lab to ignite the Zero-Point Time Machine!');
+        }
+        break;
+      }
+
+      case 'time_machine_core': {
+        sfx.tap();
+        const ready =
+          this.collected.has('CROW_BONES') &&
+          this.collected.has('QUANTUM_NOODLE') &&
+          this.collected.has('ANTIKYTHERA');
+        this.setDialogue(
+          'DR_PETROV',
+          ready
+            ? 'All three epoch artifacts are locked! Pull the Engage Time Machine lever on the left!'
+            : 'We still need Crow Bones (1680), Android New Noodle (3099), and Antikythera (100 BCE)!',
+        );
+        break;
+      }
+
+      case 'time_machine_lever': {
+        if (
+          !(
+            this.collected.has('CROW_BONES') &&
+            this.collected.has('QUANTUM_NOODLE') &&
+            this.collected.has('ANTIKYTHERA')
+          )
+        ) {
+          sfx.tap();
+          this.setDialogue('DR_PETROV', 'Collect Crow Bones, New Noodle, and Antikythera first!');
+          break;
+        }
+        p.timeMachineBuilt = true;
+        this.dim6VictoryShown = true;
+        this.victoryConfettiTimer = 10;
+        this.honkBounce = 1.0;
+        this.headlightFlash = 1.0;
+        sfx.celebrate();
+        this.setDialogueSequence([
+          {
+            speaker: 'DR_PETROV',
+            text: 'ZERO-POINT TIME MACHINE ONLINE! Every epoch in all of existence now shifts smoothly around the Concrete Tardigrade Lab!',
+          },
+          {
+            speaker: 'SPARKY',
+            text: 'Beep-beep! From cracked ceramics to Antikythera gears — we can visit any time and place forever!',
+          },
+        ]);
         break;
       }
     }
@@ -2188,16 +2732,82 @@ export class GameEngine {
     return this.raycaster.intersectObjects(targets, false);
   }
 
+  private handlePointerDown = (e: PointerEvent) => {
+    this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.activePointers.size === 1) {
+      this.dragStart = { x: e.clientX, y: e.clientY, moved: false };
+      this.lastPinchDist = 0;
+    } else if (this.activePointers.size === 2) {
+      const pts = Array.from(this.activePointers.values());
+      this.lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (this.dragStart) this.dragStart.moved = true;
+    }
+  };
+
   private handlePointerMove = (e: PointerEvent) => {
     if (!this.renderer || this.showTitle || this.isTransitioning || this.teleportStage !== 'none') return;
+
+    if (this.activePointers.has(e.pointerId)) {
+      const prev = this.activePointers.get(e.pointerId)!;
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (this.activePointers.size === 2) {
+        const pts = Array.from(this.activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (this.lastPinchDist > 4 && dist > 4) {
+          const factor = this.lastPinchDist / dist;
+          this.userZoomGoal = THREE.MathUtils.clamp(this.userZoomGoal * factor, 0.6, 1.65);
+        }
+        this.lastPinchDist = dist;
+        return;
+      }
+
+      if (this.dragStart) {
+        const totalMove = Math.hypot(e.clientX - this.dragStart.x, e.clientY - this.dragStart.y);
+        if (totalMove > 7) {
+          this.dragStart.moved = true;
+          this.userPanXGoal = THREE.MathUtils.clamp(this.userPanXGoal - dx * 0.018, -6.5, 6.5);
+          this.userPanYGoal = THREE.MathUtils.clamp(this.userPanYGoal + dy * 0.014, -2.5, 4.5);
+        }
+      }
+      return;
+    }
+
     const now = performance.now();
     if (now - this.lastHoverRaycast < 65) return;
     this.lastHoverRaycast = now;
     const hits = this.getPointerIntersections(e.clientX, e.clientY);
-    this.renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'default';
+    this.renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+  };
+
+  private handlePointerUp = (e: PointerEvent) => {
+    if (this.activePointers.size === 1 && this.dragStart?.moved) {
+      this.suppressNextClick = true;
+      window.setTimeout(() => {
+        this.suppressNextClick = false;
+      }, 60);
+    }
+    this.activePointers.delete(e.pointerId);
+    if (this.activePointers.size === 0) {
+      this.dragStart = null;
+      this.lastPinchDist = 0;
+    }
+  };
+
+  private handleWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    if (this.showTitle || this.teleportStage !== 'none') return;
+    const delta = Math.sign(e.deltaY) * 0.08;
+    this.userZoomGoal = THREE.MathUtils.clamp(this.userZoomGoal + delta, 0.6, 1.65);
   };
 
   private handleClick = (e: MouseEvent) => {
+    if (this.suppressNextClick) {
+      this.suppressNextClick = false;
+      return;
+    }
     if (!this.activeScene || this.showTitle || this.isTransitioning || this.teleportStage !== 'none') return;
     const hits = this.getPointerIntersections(e.clientX, e.clientY);
     if (hits.length > 0) {
@@ -2216,8 +2826,20 @@ export class GameEngine {
     const rawX = (_projVec.x * 0.5 + 0.5) * w;
     const rawY = (-_projVec.y * 0.5 + 0.5) * h;
     const inFront = _projVec.z < 1 && _projVec.z > -1;
-    const x = THREE.MathUtils.clamp(rawX, padX, Math.max(padX, w - padX));
-    const y = THREE.MathUtils.clamp(rawY, padTop, Math.max(padTop, h - padBottom));
+    let x = THREE.MathUtils.clamp(rawX, padX, Math.max(padX, w - padX));
+    let y = THREE.MathUtils.clamp(rawY, padTop, Math.max(padTop, h - 78));
+
+    // Keep projected buttons out of the compact centered bottom narrator/dock zone — float them cleanly left/right!
+    const dockHalfW = Math.min(w * 0.35, 255);
+    const dockTopY = h - padBottom;
+    if (y > dockTopY && Math.abs(x - w * 0.5) < dockHalfW + 34) {
+      const leftSpace = w * 0.5 - dockHalfW - padX;
+      if (leftSpace >= 36) {
+        x = x < w * 0.5 ? Math.max(padX, w * 0.5 - dockHalfW - 44) : Math.min(w - padX, w * 0.5 + dockHalfW + 44);
+      } else {
+        y = Math.max(padTop, dockTopY - 12);
+      }
+    }
     return { x, y, visible: inFront };
   }
 
@@ -2227,10 +2849,12 @@ export class GameEngine {
 
     const projectedArrows: ProjectedArrow[] = [];
     const projectedHotspots: ProjectedHotspot[] = [];
+    const h = Math.max(1, this.container.clientHeight);
 
     if (this.activeScene && !this.showTitle && this.teleportStage === 'none') {
       this.activeScene.arrows.forEach((a) => {
-        const pt = this.projectToScreen(a.anchor, 64, 86, 178);
+        if (a.id === 'paper_to_dim5' && !this.puzzle.cutePortalOpen) return;
+        const pt = this.projectToScreen(a.anchor, 60, 82, 174);
         projectedArrows.push({
           id: a.id,
           label: a.label,
@@ -2243,20 +2867,36 @@ export class GameEngine {
         });
       });
 
-      this.activeScene.hotspots.forEach((h) => {
-        if (h.isVisible && !h.isVisible(this.puzzle, this.collected)) return;
-        const pt = this.projectToScreen(h.anchor, 52, 86, 198);
+      this.activeScene.hotspots.forEach((hs) => {
+        if (hs.isVisible && !hs.isVisible(this.puzzle, this.collected)) return;
+        const pt = this.projectToScreen(hs.anchor, 52, 82, 182);
         projectedHotspots.push({
-          id: h.id,
-          label: h.label,
+          id: hs.id,
+          label: hs.label,
           x: pt.x,
           y: pt.y,
           visible: pt.visible,
-          accent: h.accent,
-          completed: h.isCompleted ? h.isCompleted(this.puzzle, this.collected) : false,
-          locked: h.isLocked ? h.isLocked(this.puzzle, this.collected) : false,
+          accent: hs.accent,
+          completed: hs.isCompleted ? hs.isCompleted(this.puzzle, this.collected) : false,
+          locked: hs.isLocked ? hs.isLocked(this.puzzle, this.collected) : false,
         });
       });
+
+      // Prevent any projected hotspots/arrows from overlapping each other vertically/horizontally
+      const placed: Array<{ x: number; y: number }> = [];
+      const separate = (item: { x: number; y: number; visible: boolean }) => {
+        if (!item.visible) return;
+        for (let pass = 0; pass < 3; pass++) {
+          for (const prev of placed) {
+            if (Math.abs(item.x - prev.x) < 76 && Math.abs(item.y - prev.y) < 38) {
+              item.y = Math.max(82, Math.min(h - 72, item.y - 42));
+            }
+          }
+        }
+        placed.push({ x: item.x, y: item.y });
+      };
+      projectedHotspots.forEach(separate);
+      projectedArrows.forEach(separate);
     }
 
     const sceneMeta = SCENE_MAP[this.currentSceneId];
@@ -2278,7 +2918,10 @@ export class GameEngine {
       victoryShown: this.victoryShown,
       victoryDim2Shown: this.victoryDim2Shown,
       victoryFinaleShown: this.victoryFinaleShown,
+      dim6VictoryShown: this.dim6VictoryShown,
       witchPopupOpen: this.witchPopupOpen,
+      witchAnimPhase: this.witchAnimPhase,
+      angelMergePopupOpen: this.angelMergePopupOpen,
       moonFlightActive: this.moonFlightActive,
       teleportStage: this.teleportStage,
       snapFlash: this.snapFlash,
@@ -2306,7 +2949,11 @@ export class GameEngine {
     if (this.renderer) {
       this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
       this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
+      this.renderer.domElement.removeEventListener('pointerdown', this.handlePointerDown);
       this.renderer.domElement.removeEventListener('pointermove', this.handlePointerMove);
+      this.renderer.domElement.removeEventListener('pointerup', this.handlePointerUp);
+      this.renderer.domElement.removeEventListener('pointercancel', this.handlePointerUp);
+      this.renderer.domElement.removeEventListener('wheel', this.handleWheel);
       this.renderer.domElement.removeEventListener('click', this.handleClick);
       this.renderer.dispose();
       if (this.renderer.domElement.parentElement === this.container) {

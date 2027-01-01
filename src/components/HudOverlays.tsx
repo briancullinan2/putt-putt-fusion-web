@@ -14,7 +14,9 @@ import {
   DoorOpen,
   Lock,
   Map as MapIcon,
+  Maximize2,
   Megaphone,
+  Minimize2,
   RotateCcw,
   Sparkles,
   Volume2,
@@ -90,6 +92,16 @@ const CONCEPT_PLATES = [
     title: 'Paper Fairy Vector Field & Origami Polyhedra',
     caption: 'Folded geometric kites floating across an iridescent cellular-automata plane.',
   },
+  {
+    src: './assets/aistudio/witch_entrance_vortex.jpg',
+    title: 'Astrid Reverse-Teleport Vortex Entrance',
+    caption: 'Inward converging cosmic sparks as Astrid the Lunar Witch materializes inside the Tardigrade Lab.',
+  },
+  {
+    src: './assets/aistudio/angel_transformer_portal.jpg',
+    title: 'Robotic Angel + Purple Transformer Merge & Cute Fire Portal',
+    caption: 'Astrid reveals "You are free energy" as chrome angel wings fuse with the translucent purple pickup beside a cheerful fire portal.',
+  },
 ];
 
 function ArrowIcon({ direction }: { direction: ArrowDirection }) {
@@ -114,32 +126,36 @@ function ArrowIcon({ direction }: { direction: ArrowDirection }) {
 
 export function TopHudBar({
   snap,
+  isFullscreen,
   onOpenMap,
   onOpenGuide,
   onToggleSound,
+  onToggleFullscreen,
   onHonk,
   onReset,
 }: {
   snap: GameSnapshot;
+  isFullscreen: boolean;
   onOpenMap: () => void;
   onOpenGuide: () => void;
   onToggleSound: () => void;
+  onToggleFullscreen: () => void;
   onHonk: () => void;
   onReset: () => void;
 }) {
   const meta = SCENE_MAP[snap.currentScene];
   return (
-    <header className="pointer-events-auto flex items-center justify-between gap-3 px-4 py-2.5 bg-[#0e223d]/90 border-b border-[#8d6e32]/55">
+    <header className="pointer-events-auto flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2 bg-[#0e223d]/90 border-b border-[#8d6e32]/55">
       <div className="min-w-0">
-        <h1 className="font-display text-base sm:text-lg font-semibold leading-tight text-[#ffd54f] truncate">
+        <h1 className="font-display text-sm sm:text-lg font-semibold leading-tight text-[#ffd54f] truncate">
           {meta.title}
         </h1>
-        <p className="font-mono-tech text-[11px] leading-tight text-[#b9d4ee] truncate">
+        <p className="font-mono-tech text-[10px] sm:text-[11px] leading-tight text-[#b9d4ee] truncate">
           {meta.sectorLabel} · {meta.patentLabel}
         </p>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <button
           type="button"
           onClick={onHonk}
@@ -184,6 +200,20 @@ export function TopHudBar({
             <Volume2 className="w-4 h-4 text-[#69f0ae]" />
           ) : (
             <VolumeX className="w-4 h-4 text-[#9cb3cc]" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleFullscreen}
+          title="Fullscreen mode (double-tap screen to restore toolbars)"
+          aria-label="Toggle fullscreen view"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] border border-[#8d6e32]/50 transition-colors shrink-0 cursor-pointer"
+        >
+          {isFullscreen ? (
+            <Minimize2 className="w-4 h-4 text-[#80f0ff]" />
+          ) : (
+            <Maximize2 className="w-4 h-4 text-[#80f0ff]" />
           )}
         </button>
 
@@ -321,24 +351,31 @@ export function NarrationAndDock({
     (snap.collectedItems.includes('SMART_DUST_EYE') ? 1 : 0) +
     (snap.collectedItems.includes('SECOND_ELECTRON') ? 1 : 0) +
     (snap.collectedItems.includes('AEON_BTREE') ? 1 : 0);
+  const dim5Count =
+    (snap.collectedItems.includes('DARK_ENERGY_REFILL') ? 1 : 0) +
+    (snap.collectedItems.includes('QUANTUM_FOAM_CORE') ? 1 : 0);
+  const dim6Count =
+    (snap.collectedItems.includes('CROW_BONES') ? 1 : 0) +
+    (snap.collectedItems.includes('QUANTUM_NOODLE') ? 1 : 0) +
+    (snap.collectedItems.includes('ANTIKYTHERA') ? 1 : 0);
 
   return (
-    <div className="pointer-events-none fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[min(94vw,760px)] flex flex-col items-center gap-2">
-      {/* Narration & Car Dialogue Box positioned above HUD near middle of screen */}
+    <div className="pointer-events-none fixed bottom-2.5 left-1/2 -translate-x-1/2 z-20 w-[min(70vw,500px)] flex flex-col items-center gap-1.5">
+      {/* Compact Narration & Car Dialogue Box positioned centrally so scene buttons float clear to either side */}
       <button
         type="button"
         onClick={onAdvanceDialogue}
-        className={`pointer-events-auto w-full text-left px-4 py-2.5 rounded-xl bg-[#0e223d]/93 border transition-colors shadow-[0_8px_24px_rgba(0,0,0,0.42)] ${
+        className={`pointer-events-auto w-full text-left px-3.5 py-2 rounded-xl bg-[#0e223d]/93 border transition-colors shadow-[0_8px_24px_rgba(0,0,0,0.42)] ${
           hasMore
             ? 'border-[#ffd54f]/80 hover:border-[#ffe57f] cursor-pointer'
             : 'border-[#8d6e32]/65 cursor-default'
         }`}
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2.5">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-0.5">
               <span
-                className="font-display text-xs font-semibold tracking-wide"
+                className="font-display text-[11px] sm:text-xs font-semibold tracking-wide"
                 style={{ color: speaker.color }}
               >
                 {speaker.label}
@@ -349,13 +386,13 @@ export function NarrationAndDock({
                 </span>
               )}
             </div>
-            <p className="text-sm leading-snug text-[#fff8eb] font-medium">
+            <p className="text-xs sm:text-sm leading-snug text-[#fff8eb] font-medium">
               {snap.dialogue.text}
             </p>
           </div>
 
           {hasMore && (
-            <span className="shrink-0 mt-1 inline-flex items-center gap-0.5 px-2 py-1 rounded-md bg-[#ffd54f] text-[#152030] text-[11px] font-bold whitespace-nowrap">
+            <span className="shrink-0 mt-0.5 inline-flex items-center gap-0.5 px-2 py-1 rounded-md bg-[#ffd54f] text-[#152030] text-[10px] font-bold whitespace-nowrap">
               Next
               <ChevronRight className="w-3.5 h-3.5" />
             </span>
@@ -368,15 +405,15 @@ export function NarrationAndDock({
         <button
           type="button"
           onClick={onToggleDock}
-          className="inline-flex items-center gap-1 px-3 py-1 rounded-t-lg bg-[#0e223d]/92 border border-b-0 border-[#8d6e32]/60 text-[11px] font-semibold text-[#d7e6f5] hover:text-[#ffd54f] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-3 py-0.5 rounded-t-lg bg-[#0e223d]/92 border border-b-0 border-[#8d6e32]/60 text-[10px] sm:text-[11px] font-semibold text-[#d7e6f5] hover:text-[#ffd54f] transition-colors cursor-pointer"
         >
           {dockCollapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           <span>{dockCollapsed ? 'Show Inventory' : 'Hide HUD'}</span>
         </button>
 
         {!dockCollapsed && snap.teleportStage === 'none' && (
-          <div className="w-full px-3 py-2 rounded-xl bg-[#0e223d]/94 border border-[#8d6e32]/65 shadow-[0_8px_28px_rgba(0,0,0,0.48)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+          <div className="w-full px-2.5 py-1.5 rounded-xl bg-[#0e223d]/94 border border-[#8d6e32]/65 shadow-[0_8px_28px_rgba(0,0,0,0.48)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0">
               {visibleItems.map((item) => {
                 const owned = snap.collectedItems.includes(item.id);
                 const selected = snap.selectedItem === item.id;
@@ -393,6 +430,7 @@ export function NarrationAndDock({
                   (item.id === 'HEAVIUM_H2O' && snap.puzzle.heaviumInstalled) ||
                   (item.id === 'ADRENOCHROME' && snap.puzzle.adrenochromeTaken) ||
                   (item.id === 'AEON_BTREE' && snap.puzzle.wetwareBuilt) ||
+                  (item.id === 'QUANTUM_ENTANGLEMENT' && snap.puzzle.entanglementUnlocked) ||
                   snap.installedBonusItems.includes(item.id);
 
                 return (
@@ -401,7 +439,7 @@ export function NarrationAndDock({
                     type="button"
                     onClick={() => onSelectItem(item.id)}
                     title={`Open science encyclopedia: ${item.name}`}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       owned
                         ? selected
                           ? 'bg-[#2a4d78] text-[#fff8eb] border border-[#ffd54f]'
@@ -410,7 +448,7 @@ export function NarrationAndDock({
                     }`}
                   >
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      className="w-2 h-2 rounded-full shrink-0"
                       style={{
                         backgroundColor: owned ? item.color : '#334b66',
                       }}
@@ -419,44 +457,32 @@ export function NarrationAndDock({
                     {installed ? (
                       <Check className="w-3 h-3 text-[#69f0ae]" />
                     ) : !item.requiredForCore ? (
-                      <span className="text-[10px] text-[#9eb6ce]">info</span>
+                      <span className="text-[9px] text-[#9eb6ce]">info</span>
                     ) : null}
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] font-mono-tech text-[#cfe1f2] shrink-0 justify-end">
+            <div className="flex items-center gap-1.5 text-[10px] font-mono-tech text-[#cfe1f2] shrink-0 justify-end">
               {snap.dimension === 1 ? (
-                <>
-                  <span>{snap.puzzle.reactorIgnited ? 'Online' : `${coreCount}/2 core`}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{bonusCount}/3 bonus</span>
-                </>
+                <span>{snap.puzzle.reactorIgnited ? 'Online' : `${coreCount}/2 · ${bonusCount}/3`}</span>
               ) : snap.dimension === 2 ? (
-                <>
-                  <span>
-                    {snap.puzzle.helium3Returned
-                      ? '³He Ready'
-                      : snap.puzzle.orionSynced
-                        ? 'Orion Synced'
-                        : `${dim2Count}/3 parts`}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>Tap item = Wiki</span>
-                </>
+                <span>
+                  {snap.puzzle.helium3Returned
+                    ? '³He Ready'
+                    : snap.puzzle.orionSynced
+                      ? 'Orion Synced'
+                      : `${dim2Count}/3 parts`}
+                </span>
               ) : snap.dimension === 3 ? (
-                <>
-                  <span>{snap.puzzle.dim3Refueled ? 'Ready to Jump' : `${dim3Count}/4 parts`}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Tap item = Wiki</span>
-                </>
+                <span>{snap.puzzle.dim3Refueled ? 'Ready' : `${dim3Count}/4 parts`}</span>
+              ) : snap.dimension === 4 ? (
+                <span>{snap.puzzle.cutePortalOpen ? 'Fire Portal' : `${dim4Count}/3 cores`}</span>
+              ) : snap.dimension === 5 ? (
+                <span>{snap.puzzle.spaghettifiedHome ? 'Home!' : `${dim5Count}/2 Horizon`}</span>
               ) : (
-                <>
-                  <span>{snap.puzzle.wetwareBuilt ? 'Aeon Bloomed' : `${dim4Count}/3 cores`}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Tap item = Wiki</span>
-                </>
+                <span>{snap.puzzle.timeMachineBuilt ? 'Time Ready' : `${dim6Count}/3 Epochs`}</span>
               )}
             </div>
           </div>
@@ -521,6 +547,8 @@ export function TownMapModal({
   const dim2Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 2);
   const dim3Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 3);
   const dim4Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 4);
+  const dim5Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 5);
+  const dim6Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 6);
 
   const renderGroup = (title: string, accent: string, scenes: typeof SCENES) => (
     <div key={title} className="space-y-2">
@@ -607,7 +635,11 @@ export function TownMapModal({
           {snap.puzzle.dimension3Reached &&
             renderGroup('Dimension 3 · Arcane Quantum Spire', '#F48FB1', dim3Scenes)}
           {snap.puzzle.dimension4Reached &&
-            renderGroup('Dimensions 4–5 · Paper Fairy & Wetware Aeons', '#B9F6CA', dim4Scenes)}
+            renderGroup('Dimension 4 · Fair Paper & Angel Merge', '#B9F6CA', dim4Scenes)}
+          {snap.puzzle.dimension5Reached &&
+            renderGroup('Dimension 5 · Cute Event Horizon & Restored Tardigrade', '#FF8A65', dim5Scenes)}
+          {snap.puzzle.dimension6Reached &&
+            renderGroup('Dimension 6 · Zero-Point Time Machine (Shifting Epochs)', '#FFD54F', dim6Scenes)}
         </div>
       </div>
     </div>
@@ -877,8 +909,7 @@ export function VictoryFinaleBanner({
         </h2>
         <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
           From the concrete tardigrade and New Bedrock to the Spider Queen&apos;s Vatican, Reptilian
-          Cryo Med, Paper Fairy Dimension, and inside-out Wetware Conservatory — Sparky helped bloom
-          the living biological B-Tree of Aeons!
+          Cryo Med, and Paper Fairy Conservatory — now meet Astrid back in Paper Hub with Helium-3!
         </p>
         <div className="mt-5 flex items-center justify-center gap-3">
           <button
@@ -886,7 +917,49 @@ export function VictoryFinaleBanner({
             onClick={onContinue}
             className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] text-sm font-semibold border border-[#8d6e32]/60 cursor-pointer"
           >
-            Keep Exploring
+            Back to Paper Hub
+          </button>
+          <button
+            type="button"
+            onClick={onReplay}
+            className="px-5 py-2.5 rounded-lg bg-[#ff6e40] hover:bg-[#ff855c] text-[#141c24] text-sm font-bold cursor-pointer"
+          >
+            Play Again
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Dim6VictoryBanner({
+  onContinue,
+  onReplay,
+}: {
+  onContinue: () => void;
+  onReplay: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
+      <div className="w-full max-w-md rounded-2xl bg-[#0e223d] border-2 border-[#ffd54f] p-6 text-center shadow-2xl">
+        <div className="mx-auto w-12 h-12 rounded-full bg-[#ffd54f]/20 flex items-center justify-center mb-3">
+          <Sparkles className="w-6 h-6 text-[#ffd54f]" />
+        </div>
+        <h2 className="font-display text-2xl font-bold text-[#ffd54f]">
+          Zero-Point Time Machine Complete!
+        </h2>
+        <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
+          With Bones of Crow (1680), Android New Noodle (3099), and the Witch&apos;s Antikythera
+          Mechanism (100 BCE) united inside the Concrete Tardigrade Lab, Sparky can now travel to any
+          epoch in all of existence!
+        </p>
+        <div className="mt-5 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onContinue}
+            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] text-sm font-semibold border border-[#8d6e32]/60 cursor-pointer"
+          >
+            Shift Epochs Anytime
           </button>
           <button
             type="button"

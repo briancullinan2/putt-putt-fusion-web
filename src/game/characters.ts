@@ -568,3 +568,296 @@ export function createScientistModel(textures: TextureBundle): ScientistRig {
 
   return { group, waveArm, head };
 }
+
+export interface WitchRig {
+  group: THREE.Group;
+  body: THREE.Group;
+  vortexRing: THREE.Mesh;
+  vortexHalo: THREE.Mesh;
+  update: (dt: number, elapsed: number, phase: 'hidden' | 'entering' | 'idle' | 'leaving', progress: number) => void;
+}
+
+/**
+ * Multi-part 3D Astrid the Lunar Witch with reverse-teleport Lichtenberg entrance/exit rings.
+ */
+export function createWitchModel(textures: TextureBundle): WitchRig {
+  const group = new THREE.Group();
+  const body = new THREE.Group();
+  group.add(body);
+
+  const cloakMat = new THREE.MeshStandardMaterial({ color: 0x3b1c6d, roughness: 0.45, metalness: 0.25 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, emissive: 0xffa726, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.8 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xeadbf8, roughness: 0.55 });
+  const cyanGlowMat = new THREE.MeshStandardMaterial({ color: 0x64ffda, emissive: 0x00e5ff, emissiveIntensity: 0.85, roughness: 0.2 });
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.7, 1.7),
+    new THREE.MeshBasicMaterial({ map: textures.shadowTex, transparent: true, depthWrite: false, opacity: 0.45 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.02;
+  group.add(shadow);
+
+  // Flowing starry cloak
+  const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.82, 2.0, 14), cloakMat);
+  skirt.position.y = 1.05;
+  skirt.castShadow = true;
+  body.add(skirt);
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.08, 8, 18), cyanGlowMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 1.98;
+  body.add(collar);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), skinMat);
+  head.position.y = 2.36;
+  body.add(head);
+
+  [-0.1, 0.1].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1a1030 }));
+    eye.position.set(ex, 2.38, 0.29);
+    body.add(eye);
+  });
+
+  // Cosmic Witch Hat
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.07, 18), cloakMat);
+  brim.position.y = 2.62;
+  body.add(brim);
+  const crown = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.92, 14), cloakMat);
+  crown.position.set(0, 3.08, -0.04);
+  crown.rotation.x = -0.14;
+  body.add(crown);
+  const hatBand = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.045, 8, 16), trimMat);
+  hatBand.rotation.x = Math.PI / 2;
+  hatBand.position.y = 2.67;
+  body.add(hatBand);
+
+  // Brass Telescoping Spectrometer wand in hand
+  const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.05, 10), trimMat);
+  wand.position.set(0.54, 1.78, 0.34);
+  wand.rotation.set(0.7, 0, -0.35);
+  body.add(wand);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), cyanGlowMat);
+  orb.position.set(0.68, 2.18, 0.64);
+  body.add(orb);
+
+  // Reverse-teleport swirling vortex rings
+  const vMat = new THREE.MeshBasicMaterial({ color: 0xb388ff, transparent: true, opacity: 0, side: THREE.DoubleSide });
+  const vortexRing = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.09, 10, 32), vMat);
+  vortexRing.rotation.x = Math.PI / 2;
+  vortexRing.position.y = 0.22;
+  group.add(vortexRing);
+
+  const hMat = new THREE.MeshBasicMaterial({ color: 0x64ffda, transparent: true, opacity: 0, wireframe: true });
+  const vortexHalo = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.55, 3.4, 16, 1, true), hMat);
+  vortexHalo.position.y = 1.7;
+  group.add(vortexHalo);
+
+  const update = (
+    dt: number,
+    elapsed: number,
+    phase: 'hidden' | 'entering' | 'idle' | 'leaving',
+    progress: number,
+  ) => {
+    group.visible = phase !== 'hidden';
+    if (phase === 'hidden') return;
+
+    if (phase === 'entering') {
+      // Opposite of teleport out: sparks converge -> snap materialize -> settle!
+      const s = THREE.MathUtils.clamp(progress * 1.25, 0.08, 1.0);
+      body.scale.setScalar(s);
+      body.position.y = (1 - progress) * 1.2 + Math.sin(elapsed * 4) * 0.08;
+      body.rotation.y = (1 - progress) * Math.PI * 3.0;
+      vMat.opacity = Math.sin(progress * Math.PI) * 0.9;
+      hMat.opacity = Math.sin(progress * Math.PI) * 0.55;
+      vortexRing.scale.setScalar(2.1 - progress * 1.15);
+      vortexHalo.rotation.y += dt * 4.5;
+    } else if (phase === 'leaving') {
+      const shrink = Math.max(0.02, 1 - progress);
+      body.scale.setScalar(shrink);
+      body.position.y = progress * 1.5;
+      body.rotation.y += dt * 10.0;
+      vMat.opacity = (1 - progress * 0.4) * 0.85;
+      hMat.opacity = Math.sin(progress * Math.PI) * 0.65;
+      vortexRing.scale.setScalar(0.9 + progress * 1.4);
+      vortexHalo.rotation.y -= dt * 5.2;
+    } else {
+      body.scale.setScalar(1);
+      body.position.y = Math.sin(elapsed * 2.4) * 0.1;
+      body.rotation.y = Math.sin(elapsed * 0.9) * 0.18;
+      vMat.opacity = 0.25 + Math.sin(elapsed * 3) * 0.1;
+      hMat.opacity = 0;
+      vortexRing.scale.setScalar(1.0);
+    }
+  };
+
+  return { group, body, vortexRing, vortexHalo, update };
+}
+
+export interface RoboticAngelRig {
+  group: THREE.Group;
+  leftWing: THREE.Group;
+  rightWing: THREE.Group;
+  halo: THREE.Mesh;
+  update: (dt: number, elapsed: number) => void;
+}
+
+/**
+ * Astrid's transformed Robotic Angel form — silver-white chrome armor, cyan holographic wings, and floating halo.
+ */
+export function createRoboticAngelModel(): RoboticAngelRig {
+  const group = new THREE.Group();
+  const armorMat = new THREE.MeshPhysicalMaterial({
+    color: 0xeaf2f8,
+    roughness: 0.16,
+    metalness: 0.88,
+    clearcoat: 0.9,
+  });
+  const cyanMat = new THREE.MeshStandardMaterial({
+    color: 0x80f0ff,
+    emissive: 0x00e5ff,
+    emissiveIntensity: 1.1,
+    transparent: true,
+    opacity: 0.82,
+    roughness: 0.1,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xffd54f,
+    emissive: 0xffa726,
+    emissiveIntensity: 0.65,
+    metalness: 0.85,
+    roughness: 0.22,
+  });
+
+  const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 1.55, 12), armorMat);
+  lower.position.y = 0.85;
+  group.add(lower);
+
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.98, 0.56), armorMat);
+  chest.position.y = 2.02;
+  group.add(chest);
+
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 1), cyanMat);
+  core.position.set(0, 2.04, 0.29);
+  group.add(core);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 14), armorMat);
+  head.position.y = 2.8;
+  group.add(head);
+
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.13, 0.22), cyanMat);
+  visor.position.set(0, 2.82, 0.22);
+  group.add(visor);
+
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.055, 10, 24), goldMat);
+  halo.rotation.x = Math.PI / 2;
+  halo.position.y = 3.35;
+  group.add(halo);
+
+  const makeWing = (side: -1 | 1) => {
+    const wg = new THREE.Group();
+    wg.position.set(side * 0.45, 2.25, -0.24);
+    for (let i = 0; i < 4; i++) {
+      const feather = new THREE.Mesh(new THREE.BoxGeometry(1.55 - i * 0.22, 0.26, 0.06), i % 2 === 0 ? cyanMat : armorMat);
+      feather.position.set(side * (0.85 - i * 0.08), 0.35 - i * 0.28, -0.05);
+      feather.rotation.z = side * (0.34 - i * 0.18);
+      wg.add(feather);
+    }
+    group.add(wg);
+    return wg;
+  };
+  const leftWing = makeWing(-1);
+  const rightWing = makeWing(1);
+
+  const update = (dt: number, elapsed: number) => {
+    const flap = Math.sin(elapsed * 3.8) * 0.18;
+    leftWing.rotation.y = 0.28 + flap;
+    rightWing.rotation.y = -0.28 - flap;
+    halo.rotation.z += dt * 1.4;
+    group.position.y = Math.sin(elapsed * 2.4) * 0.15;
+  };
+
+  return { group, leftWing, rightWing, halo, update };
+}
+
+/**
+ * Beautiful mechanical Purple Translucent Transformer Pickup Truck that merges with the Robotic Angel!
+ */
+export function createTransformerTruckModel(): {
+  group: THREE.Group;
+  chestCore: THREE.Mesh;
+  update: (dt: number, elapsed: number) => void;
+} {
+  const group = new THREE.Group();
+
+  const purpleGlassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xb366ff,
+    emissive: 0x6a1b9a,
+    emissiveIntensity: 0.45,
+    transparent: true,
+    opacity: 0.68,
+    roughness: 0.12,
+    metalness: 0.28,
+    clearcoat: 1.0,
+  });
+  const energonMat = new THREE.MeshStandardMaterial({
+    color: 0x80f0ff,
+    emissive: 0x00e5ff,
+    emissiveIntensity: 1.2,
+    roughness: 0.18,
+  });
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0x2c2246,
+    metalness: 0.86,
+    roughness: 0.26,
+  });
+
+  // Ground chassis + mechanical truck grille bumper
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.72, 3.2), purpleGlassMat);
+  chassis.position.y = 0.88;
+  group.add(chassis);
+
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.92, 1.55), purpleGlassMat);
+  cab.position.set(0, 1.62, 0.18);
+  group.add(cab);
+
+  // Transforming mecha shoulder pylons + glowing chest matrix
+  [-1.25, 1.25].forEach((sx) => {
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.35, 0.72), purpleGlassMat);
+    pylon.position.set(sx, 1.75, 0.1);
+    pylon.rotation.z = sx > 0 ? -0.18 : 0.18;
+    group.add(pylon);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 0.12), energonMat);
+    strip.position.set(sx * 1.04, 1.75, 0.46);
+    group.add(strip);
+  });
+
+  const chestCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 1), energonMat);
+  chestCore.position.set(0, 1.52, 1.05);
+  group.add(chestCore);
+
+  // Glowing purple-cyan wheels
+  [
+    [-1.08, 1.02],
+    [1.08, 1.02],
+    [-1.08, -1.02],
+    [1.08, -1.02],
+  ].forEach(([wx, wz]) => {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.34, 16), frameMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(wx, 0.46, wz);
+    group.add(wheel);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.05, 8, 16), energonMat);
+    rim.rotation.y = Math.PI / 2;
+    rim.position.set(wx + Math.sign(wx) * 0.18, 0.46, wz);
+    group.add(rim);
+  });
+
+  const update = (dt: number, elapsed: number) => {
+    chestCore.rotation.y += dt * 2.5;
+    group.position.y = Math.sin(elapsed * 2.6 + 1) * 0.09;
+  };
+
+  return { group, chestCore, update };
+}
+

@@ -618,3 +618,95 @@ export function createPickupPedestal(
 
   return { group: g, update };
 }
+
+/**
+ * Cute "Kids Sequel to Event Horizon" Portal of Fire — spinning stylized magma
+ * rings, warm golden-orange flame iris, and cheerful bouncing ember sparks.
+ */
+export function createCuteFirePortal(
+  parent: THREE.Group,
+  x: number,
+  y: number,
+  z: number,
+  scale = 1,
+) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.scale.setScalar(scale);
+
+  const ringMatA = new THREE.MeshStandardMaterial({
+    color: 0xff7043,
+    emissive: 0xff5722,
+    emissiveIntensity: 1.0,
+    metalness: 0.55,
+    roughness: 0.25,
+  });
+  const ringMatB = new THREE.MeshStandardMaterial({
+    color: 0xffd54f,
+    emissive: 0xffab00,
+    emissiveIntensity: 1.15,
+    metalness: 0.4,
+    roughness: 0.2,
+  });
+  const ringOuter = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.22, 12, 36), ringMatA);
+  const ringMid = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.14, 10, 32), ringMatB);
+  g.add(ringOuter, ringMid);
+
+  const vortexDisk = new THREE.Mesh(
+    new THREE.CircleGeometry(2.05, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0xff9100,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+    }),
+  );
+  g.add(vortexDisk);
+
+  // Cute friendly cartoon eyes & smile glowing in the fire center!
+  [-0.45, 0.45].forEach((ex) => {
+    const eye = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0x3e1208 }),
+    );
+    eye.position.set(ex, 0.25, 0.12);
+    g.add(eye);
+  });
+  const smile = new THREE.Mesh(
+    new THREE.TorusGeometry(0.32, 0.06, 8, 16, Math.PI),
+    new THREE.MeshBasicMaterial({ color: 0x3e1208 }),
+  );
+  smile.position.set(0, -0.08, 0.12);
+  smile.rotation.z = Math.PI;
+  g.add(smile);
+
+  const embers: THREE.Mesh[] = [];
+  for (let i = 0; i < 8; i++) {
+    const e = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.18, 0),
+      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffe082 : 0xff6e40 }),
+    );
+    const a = (i / 8) * Math.PI * 2;
+    e.position.set(Math.cos(a) * 2.55, Math.sin(a) * 2.55, 0.18);
+    g.add(e);
+    embers.push(e);
+  }
+
+  parent.add(g);
+
+  const update = (dt: number, active: boolean, elapsed: number) => {
+    g.visible = active;
+    if (!active) return;
+    ringOuter.rotation.z += dt * 1.4;
+    ringMid.rotation.z -= dt * 2.2;
+    vortexDisk.scale.setScalar(0.96 + Math.sin(elapsed * 5) * 0.05);
+    embers.forEach((em, idx) => {
+      const a = elapsed * 2.1 + (idx / embers.length) * Math.PI * 2;
+      em.position.set(Math.cos(a) * (2.5 + Math.sin(elapsed * 3 + idx) * 0.2), Math.sin(a) * 2.5, 0.22);
+      em.rotation.z += dt * 3;
+    });
+  };
+
+  return { group: g, update };
+}
+

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createScientistModel } from './characters';
+import { createScientistModel, createWitchModel, type WitchRig } from './characters';
 import {
   addGroundLawn,
   buildConcreteTardigrade,
@@ -459,6 +459,13 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
   petrov.group.rotation.y = -0.6;
   root.add(petrov.group);
 
+  // Astrid the Lunar Witch (reverse-teleport entrance & departure after popup dismissal!)
+  const witchRig: WitchRig = createWitchModel(textures);
+  witchRig.group.position.set(-4.4, 0, -0.8);
+  witchRig.group.rotation.y = 0.45;
+  witchRig.group.visible = false;
+  root.add(witchRig.group);
+
   const coreLight = new THREE.PointLight(0xff8a65, 3.0, 24, 1.4);
   coreLight.position.set(0, 4.5, -2.0);
   root.add(coreLight);
@@ -466,8 +473,8 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
   const reactorHit = makeHitProxy(5.0, 6.2, 4.0, 0, 3.4, -4.2, root);
   const petrovHit = makeHitProxy(2.2, 3.4, 2.2, 5.4, 1.7, -2.0, root);
   // Detailed Jump Lever unlocked once Helium-3 is retrieved from the Moon!
-  const jumpLever = createDetailedLever(root, textures, -7.2, -1.6, { accentHex: 0xffe082, rotY: 0.42, scale: 1.0 });
-  const jumpLeverHit = makeHitProxy(2.2, 3.4, 2.2, -7.2, 1.8, -1.6, root);
+  const jumpLever = createDetailedLever(root, textures, -3.8, -2.0, { accentHex: 0xffe082, rotY: 0.34, scale: 1.05 });
+  const jumpLeverHit = makeHitProxy(2.4, 3.6, 2.4, -3.8, 1.8, -2.0, root);
 
   // Sci-fi telemetry pillars, braided glowing conduits, crystalline wormhole side plate & ambient dust
   const wormholeTex = textures.loadArtTexture('./assets/aistudio/1797435672050_7c371a56.jpg');
@@ -509,8 +516,8 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
         sublabel: 'See the next dimension!',
         direction: 'down',
         targetScene: 'DIM2_EXTERIOR',
-        anchor: new THREE.Vector3(-4.2, 1.4, 5.4),
-        drivePath: [new THREE.Vector3(-1.5, 0, 7.2)],
+        anchor: new THREE.Vector3(2.2, 0.9, 6.8),
+        drivePath: [new THREE.Vector3(1.2, 0, 7.4)],
       },
     ],
     hotspots: [
@@ -533,7 +540,7 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
       {
         id: 'dim2_teleport_lever',
         label: 'Pull Teleport Lever (Dim 3)',
-        anchor: new THREE.Vector3(-7.2, 3.5, -1.6),
+        anchor: new THREE.Vector3(-3.8, 3.8, -2.0),
         hitObject: jumpLeverHit,
         accent: '#FFE082',
         isVisible: (p) => p.helium3Returned && !p.dimension3Reached,
@@ -542,6 +549,7 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
     update: (dt, elapsed, state) => {
       const p = state.puzzle;
       petrov.waveArm.rotation.z = -2.35 + Math.sin(elapsed * 3.4) * 0.25;
+      witchRig.update(dt, elapsed, state.witchAnimPhase ?? 'hidden', state.witchAnimProgress ?? 1);
       storageCrate.visible = p.storageInstalledDim2;
       jumpLever.update(dt, p.dimension3Reached, p.helium3Returned, elapsed);
       if (p.plasmaInstalledDim2) {

@@ -21,11 +21,21 @@ export type SceneId =
   | 'QUANTUM_TIMELAB'
   | 'STABILITY_ISLAND'
   | 'REPTILIAN_MED'
-  // Dimension 4: Paper Fairy Dimension & Dimension 5: Wetware Aeon Conservatory
+  // Dimension 4: Paper Fairy Dimension & Fair Merge
   | 'PAPER_HUB'
   | 'CONTEXT_SIM_LAB'
   | 'TITAN_ELECTRON_FORGE'
-  | 'AEON_WETWARE_CORE';
+  | 'AEON_WETWARE_CORE'
+  // Dimension 5: Cute Event Horizon & Tardigrade Lab Restored
+  | 'DIM5_LAB'
+  | 'EVENT_HORIZON_SHIP'
+  | 'GREYS_OBSERVATORY'
+  | 'SPAGHETTI_VORTEX'
+  // Dimension 6: Zero-Point Time Machine (Shifting Epochs)
+  | 'DIM6_TIME_LAB'
+  | 'VAMPIRE_CRYPT'
+  | 'ANDROID_RAMEN_CITY'
+  | 'ANTIKYTHERA_TEMPLE';
 
 export type ItemId =
   | 'CERAMIC_PLATE'
@@ -43,10 +53,18 @@ export type ItemId =
   | 'DARK_ENERGY'
   | 'HEAVIUM_H2O'
   | 'ADRENOCHROME'
-  // Dimension 4 & 5
+  // Dimension 4 & Fair Merge
   | 'SMART_DUST_EYE'
   | 'SECOND_ELECTRON'
-  | 'AEON_BTREE';
+  | 'AEON_BTREE'
+  | 'QUANTUM_ENTANGLEMENT'
+  // Dimension 5: Cute Event Horizon Sector
+  | 'DARK_ENERGY_REFILL'
+  | 'QUANTUM_FOAM_CORE'
+  // Dimension 6: Zero-Point Time Machine
+  | 'CROW_BONES'
+  | 'QUANTUM_NOODLE'
+  | 'ANTIKYTHERA';
 
 export type SpeakerId =
   | 'NARRATOR'
@@ -58,7 +76,12 @@ export type SpeakerId =
   | 'SPIDER_QUEEN'
   | 'REPTILE_DOC'
   | 'FAIRY_QUEEN'
-  | 'TITAN';
+  | 'TITAN'
+  | 'ROBOTIC_ANGEL'
+  | 'CAPTAIN_EVENT'
+  | 'GREY_ALIEN'
+  | 'VAMPIRE'
+  | 'ANDROID_CHEF';
 
 export type ArrowDirection = 'left' | 'right' | 'up' | 'down' | 'up-left' | 'up-right' | 'enter';
 
@@ -71,7 +94,7 @@ export interface ItemDef {
   id: ItemId;
   name: string;
   shortName: string;
-  dimension: 1 | 2 | 3 | 4;
+  dimension: 1 | 2 | 3 | 4 | 5 | 6;
   requiredForCore: boolean;
   foundAtScene: SceneId;
   patentNumber: string;
@@ -95,7 +118,7 @@ export interface SceneDef {
   shortLabel: string;
   sectorLabel: string;
   patentLabel: string;
-  dimension: 1 | 2 | 3 | 4;
+  dimension: 1 | 2 | 3 | 4 | 5 | 6;
   isInterior: boolean;
   hiddenFromMap?: boolean;
   mapX: number;
@@ -171,7 +194,7 @@ export interface PuzzleFlags {
   heaviumInstalled: boolean;
   adrenochromeTaken: boolean;
   dim3Refueled: boolean;
-  // Act IV: Paper Fairy Dimension & Inside-Out Aeons
+  // Act IV: Paper Fairy Dimension & Fair Merge
   dimension4Reached: boolean;
   babylonCandleLit: boolean;
   crystalEyeBuilt: boolean;
@@ -180,14 +203,30 @@ export interface PuzzleFlags {
   fourierPillarsAligned: number;
   paperInverted: boolean;
   wetwareBuilt: boolean;
+  entanglementUnlocked: boolean;
+  heliumGivenToWitch: boolean;
+  angelMerged: boolean;
+  cutePortalOpen: boolean;
+  // Act V: Cute Event Horizon Sector & Spaghettification
+  dimension5Reached: boolean;
+  eventHorizonFixed: boolean;
+  greysFoamCollected: boolean;
+  spaghettifiedHome: boolean;
+  // Act VI: Zero-Point Time Machine (Shifting Epochs)
+  dimension6Reached: boolean;
+  timeCrowCollected: boolean;
+  timeNoodleCollected: boolean;
+  timeAntikytheraCollected: boolean;
+  timeMachineBuilt: boolean;
 }
 
 export type TeleportStage = 'none' | 'interior_spin' | 'exterior_arc' | 'snapped' | 'arrived';
+export type WitchAnimPhase = 'hidden' | 'entering' | 'idle' | 'leaving';
 
 export interface GameSnapshot {
   showTitle: boolean;
   currentScene: SceneId;
-  dimension: 1 | 2 | 3 | 4;
+  dimension: 1 | 2 | 3 | 4 | 5 | 6;
   visitedScenes: SceneId[];
   collectedItems: ItemId[];
   installedBonusItems: ItemId[];
@@ -202,7 +241,10 @@ export interface GameSnapshot {
   victoryShown: boolean;
   victoryDim2Shown: boolean;
   victoryFinaleShown: boolean;
+  dim6VictoryShown: boolean;
   witchPopupOpen: boolean;
+  witchAnimPhase: WitchAnimPhase;
+  angelMergePopupOpen: boolean;
   moonFlightActive: boolean;
   teleportStage: TeleportStage;
   snapFlash: number; // 0..1 white flash right as the building pops out!

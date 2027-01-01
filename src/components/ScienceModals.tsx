@@ -10,51 +10,38 @@ import type { ItemId } from '../game/types';
 export function WitchPopupModal({ onAccept }: { onAccept: () => void }) {
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Astrid the Lunar Witch"
     >
-      <div className="w-full max-w-lg rounded-2xl bg-[#111936] border-2 border-[#b388ff] p-6 shadow-2xl text-center">
-        <div className="mx-auto w-28 h-28 rounded-full bg-gradient-to-b from-[#311b92] to-[#0e223d] border-2 border-[#ffd54f] flex items-center justify-center mb-4 overflow-hidden shadow-lg">
-          <svg viewBox="0 0 120 120" className="w-24 h-24" aria-hidden="true">
-            {/* Stars */}
-            <circle cx="22" cy="28" r="2.2" fill="#ffe082" />
-            <circle cx="96" cy="24" r="1.8" fill="#80f0ff" />
-            <circle cx="102" cy="56" r="1.5" fill="#ce93d8" />
-            {/* Cosmic Witch Hat */}
-            <polygon points="60,8 28,58 92,58" fill="#3f1e78" stroke="#ffd54f" strokeWidth="2.5" />
-            <ellipse cx="60" cy="58" rx="44" ry="9" fill="#4a248c" stroke="#ffd54f" strokeWidth="2.5" />
-            {/* Hatband moon crescent */}
-            <circle cx="60" cy="44" r="6" fill="#ffd54f" />
-            <circle cx="62.5" cy="42.5" r="5" fill="#3f1e78" />
-            {/* Face */}
-            <circle cx="60" cy="74" r="18" fill="#e6dcf8" />
-            <circle cx="54" cy="72" r="2.4" fill="#1a1230" />
-            <circle cx="66" cy="72" r="2.4" fill="#1a1230" />
-            <path d="M53 81 Q60 87 67 81" fill="none" stroke="#6a1b9a" strokeWidth="2.5" strokeLinecap="round" />
-            {/* Cloak shoulders */}
-            <path d="M26 116 Q60 86 94 116 Z" fill="#2c1654" stroke="#64ffda" strokeWidth="2" />
-          </svg>
+      <div className="w-full max-w-lg rounded-2xl bg-[#111936] border-2 border-[#b388ff] p-5 sm:p-6 shadow-2xl text-center animate-[fadeIn_0.35s_ease-out]">
+        <div className="relative mx-auto w-full max-w-xs h-44 rounded-xl bg-gradient-to-b from-[#311b92] to-[#0e223d] border-2 border-[#ffd54f] mb-4 overflow-hidden shadow-[0_0_28px_rgba(179,136,255,0.45)]">
+          <img
+            src="./assets/aistudio/witch_entrance_vortex.jpg"
+            alt="Astrid the Lunar Witch materializing in reverse-teleport starlight"
+            className="w-full h-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 border-2 border-dashed border-[#64ffda]/60 rounded-xl animate-pulse" />
         </div>
 
         <p className="font-mono-tech text-[11px] uppercase tracking-widest text-[#64ffda]">
-          Zero-Point Transit Hold
+          Reverse-Teleport Arrival · Transit Hold
         </p>
         <h2 className="mt-1 font-display text-2xl font-bold text-[#ffd54f]">
           Astrid the Lunar Witch
         </h2>
-        <p className="mt-3 text-sm text-[#e7e2f8] leading-relaxed">
-          Hold on before teleporting again, darling! Your repaired reactor hums beautifully,
-          but my next jump needs <strong className="text-[#ffe082]">Helium-3 from the Moon</strong>.
+        <p className="mt-2.5 text-sm text-[#e7e2f8] leading-relaxed">
+          Hold on before teleporting again, darling! I materialized back through the vortex because
+          my next jump requires <strong className="text-[#ffe082]">Helium-3 from the Moon</strong>.
         </p>
         <p className="mt-2 text-sm text-[#d4ecf7] leading-relaxed">
           Take this <strong className="text-[#64ffda]">Telescoping Spectrometer</strong> to the
-          heavy-lift rocket at the <strong>Fusion Launchpad</strong>. Let them launch, scan the
-          lunar dust, and toss a barrel of Helium-3 straight back into your HUD!
+          heavy-lift rocket at the <strong>Fusion Launchpad</strong>. Once they launch, a Helium-3
+          barrel will fly right into your HUD!
         </p>
 
-        <div className="mt-4 px-3 py-2 rounded-lg bg-[#1a2b52] border border-[#64ffda]/50 inline-flex items-center gap-2 text-xs font-semibold text-[#64ffda]">
+        <div className="mt-3.5 px-3 py-1.5 rounded-lg bg-[#1a2b52] border border-[#64ffda]/50 inline-flex items-center gap-2 text-xs font-semibold text-[#64ffda]">
           <Sparkles className="w-4 h-4" />
           <span>Added to inventory: Telescoping Spectrometer</span>
         </div>
@@ -65,7 +52,59 @@ export function WitchPopupModal({ onAccept }: { onAccept: () => void }) {
             onClick={onAccept}
             className="px-6 py-2.5 rounded-xl bg-[#b388ff] hover:bg-[#c6a6ff] text-[#11152c] font-display text-base font-bold transition-colors cursor-pointer"
           >
-            Got It — To the Launchpad!
+            Got It — Vanish &amp; Launch!
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Fair Dimension Transformation Modal: Astrid transforms into Robotic Angel,
+ * merges with the Translucent Purple Transformer Truck, and opens the Cute Fire Portal!
+ */
+export function AngelMergeModal({ onContinue }: { onContinue: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/78 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Robotic Angel and Transformer Merge"
+    >
+      <div className="w-full max-w-lg rounded-2xl bg-[#161229] border-2 border-[#80f0ff] p-5 sm:p-6 shadow-2xl text-center">
+        <div className="relative mx-auto w-full h-48 rounded-xl border-2 border-[#ff8a65] mb-4 overflow-hidden shadow-[0_0_32px_rgba(255,138,101,0.45)]">
+          <img
+            src="./assets/aistudio/angel_transformer_portal.jpg"
+            alt="Robotic Angel merging with a translucent purple Transformer truck beside a cute portal of fire"
+            className="w-full h-full object-cover"
+          />
+        </div>
+
+        <p className="font-mono-tech text-[11px] uppercase tracking-widest text-[#80f0ff]">
+          Fair Dimension · Quantum Entanglement Cost
+        </p>
+        <h2 className="mt-1 font-display text-2xl font-bold text-[#ffd54f]">
+          &ldquo;You Are Free Energy!&rdquo;
+        </h2>
+        <p className="mt-2.5 text-sm text-[#e7e2f8] leading-relaxed">
+          Free energy always comes at a cost — Astrid sheds her witch cloak, ascends as a shimmering{' '}
+          <strong className="text-[#80f0ff]">Robotic Angel</strong>, and merges directly with a
+          mechanical <strong className="text-[#ce93d8]">Translucent Purple Transformer</strong>!
+        </p>
+        <p className="mt-2 text-sm text-[#ffab91] leading-relaxed">
+          Their fusion turns the Zero-Point Reactor into an adorable{' '}
+          <strong>Cute Portal of Fire</strong> — like a kid-friendly sequel to{' '}
+          <em>Event Horizon</em> — opening the road to Dimension 5!
+        </p>
+
+        <div className="mt-5">
+          <button
+            type="button"
+            onClick={onContinue}
+            className="px-6 py-2.5 rounded-xl bg-[#ff8a65] hover:bg-[#ffa080] text-[#141422] font-display text-base font-bold transition-colors cursor-pointer"
+          >
+            Enter the Cute Fire Portal!
           </button>
         </div>
       </div>

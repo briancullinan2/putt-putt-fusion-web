@@ -1,11 +1,17 @@
 import * as THREE from 'three';
 import {
+  createRoboticAngelModel,
+  createTransformerTruckModel,
+  createWitchModel,
+} from './characters';
+import {
   disposeGroup,
   makeHitProxy,
   type BuiltScene,
 } from './scenes';
 import {
   addAmbientDust,
+  createCuteFirePortal,
   createDetailedLever,
   createPickupPedestal,
 } from './scenery';
@@ -32,8 +38,8 @@ function createOrigamiKite(parent: THREE.Group, x: number, y: number, z: number,
 }
 
 /**
- * Builds Dimension 4 (Paper Fairy Dimension) & Dimension 5 (Inside-Out Wetware Aeon Conservatory):
- * - PAPER_HUB: Origami grid plane with Fairy Queen orb & branching paths
+ * Builds Dimension 4 (Paper Fairy & Fair Merge Dimension):
+ * - PAPER_HUB: Origami fairground with Quantum Entanglement Bell bench, Astrid Witch -> Robotic Angel + Purple Transformer Merge & Cute Portal of Fire
  * - CONTEXT_SIM_LAB: Geodesic bridge with Babylon Candle, Crystalline Eyes, Smart Dust Emitter & 2D→3D Ship
  * - TITAN_ELECTRON_FORGE: Stone Titans + Single-Electron figure-8 wormhole + Observation/Logos/Velocity pillars
  * - AEON_WETWARE_CORE: Inside-out conservatory with luminous biological B-Tree of Aeons!
@@ -85,12 +91,47 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
 
     // Iridescent Fairy Queen kite spirit
     const fairy = createOrigamiKite(root, 0, 4.6, -5.0, 0xffe082, 1.35);
-    const fairyHit = makeHitProxy(3.2, 4.0, 2.8, 0, 4.6, -5.0, root);
+    const fairyHit = makeHitProxy(3.0, 4.0, 2.8, 0, 4.6, -5.0, root);
+
+    // Quantum Entanglement Bell-Pair station (left-center fairground booth!)
+    const entPed = createPickupPedestal(root, textures, -5.6, -3.2, 0xff80ab, 1.2);
+    const entOrbA = new THREE.Mesh(
+      new THREE.SphereGeometry(0.38, 16, 14),
+      new THREE.MeshStandardMaterial({ color: 0xff80ab, emissive: 0xff4081, emissiveIntensity: 1.0 }),
+    );
+    const entOrbB = new THREE.Mesh(
+      new THREE.SphereGeometry(0.38, 16, 14),
+      new THREE.MeshStandardMaterial({ color: 0x80f0ff, emissive: 0x00e5ff, emissiveIntensity: 1.0 }),
+    );
+    entOrbA.position.set(-6.1, 2.45, -3.2);
+    entOrbB.position.set(-5.1, 2.45, -3.2);
+    root.add(entOrbA, entOrbB);
+    const entHit = makeHitProxy(2.8, 3.6, 2.8, -5.6, 2.1, -3.2, root);
+
+    // Right-center Fair Dimension Witch -> Robotic Angel + Translucent Purple Transformer Merge Shrine!
+    const fairWitch = createWitchModel(textures);
+    fairWitch.group.position.set(5.4, 0, -3.2);
+    fairWitch.group.rotation.y = -0.45;
+    root.add(fairWitch.group);
+
+    const roboticAngel = createRoboticAngelModel();
+    roboticAngel.group.position.set(5.4, 0, -3.2);
+    roboticAngel.group.rotation.y = -0.45;
+    roboticAngel.group.visible = false;
+    root.add(roboticAngel.group);
+
+    const transformerTruck = createTransformerTruckModel();
+    transformerTruck.group.position.set(7.4, 0, -1.6);
+    transformerTruck.group.rotation.y = -0.75;
+    transformerTruck.group.visible = false;
+    root.add(transformerTruck.group);
+
+    const fairWitchHit = makeHitProxy(3.4, 4.4, 3.4, 5.6, 2.2, -3.0, root);
 
     const kiteA = createOrigamiKite(root, -7.2, 6.2, -7.5, 0x80d8ff, 0.9);
     const kiteB = createOrigamiKite(root, 7.2, 5.8, -7.2, 0xf48fb1, 0.95);
 
-    // Inside-out portal arch to the Wetware Aeon Conservatory (opens once paperInverted!)
+    // Inside-out portal arch to the Wetware Aeon Conservatory (back-left-ish / center-back)
     const portalRingMat = new THREE.MeshStandardMaterial({
       color: 0xb9f6ca,
       emissive: 0x00e676,
@@ -98,9 +139,12 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
       metalness: 0.65,
       roughness: 0.22,
     });
-    const portalRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.26, 12, 36), portalRingMat);
-    portalRing.position.set(0, 3.8, -11.5);
+    const portalRing = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.24, 12, 36), portalRingMat);
+    portalRing.position.set(-2.8, 3.6, -11.5);
     root.add(portalRing);
+
+    // Cute Portal of Fire ("kids sequel to Event Horizon") opens beside the reactor/arch once Angel + Transformer merge!
+    const cuteFirePortal = createCuteFirePortal(root, 4.6, 3.5, -10.4, 1.15);
 
     const dust = addAmbientDust(root, 44, 0xffe082, 30, 12);
 
@@ -145,11 +189,20 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
         {
           id: 'paper_to_aeon',
           label: 'Wetware Aeon Core',
-          sublabel: 'Inside-out B-Tree finale',
-          direction: 'up',
+          sublabel: 'Inside-out B-Tree chamber',
+          direction: 'up-left',
           targetScene: 'AEON_WETWARE_CORE',
-          anchor: new THREE.Vector3(0, 3.8, -10.8),
-          drivePath: [new THREE.Vector3(0, 0, -2.5), new THREE.Vector3(0, 0, -10.2)],
+          anchor: new THREE.Vector3(-3.0, 3.8, -10.8),
+          drivePath: [new THREE.Vector3(-1.4, 0, -2.5), new THREE.Vector3(-2.8, 0, -10.2)],
+        },
+        {
+          id: 'paper_to_dim5',
+          label: 'Cute Fire Portal (Dim 5)',
+          sublabel: 'Enter Tardigrade Horizon Lab',
+          direction: 'up-right',
+          targetScene: 'DIM5_LAB',
+          anchor: new THREE.Vector3(4.6, 3.8, -9.8),
+          drivePath: [new THREE.Vector3(2.2, 0, -2.5), new THREE.Vector3(4.6, 0, -9.4)],
         },
       ],
       hotspots: [
@@ -160,15 +213,51 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
           hitObject: fairyHit,
           accent: '#FFE082',
         },
+        {
+          id: 'entanglement_secret',
+          label: 'Quantum Entanglement Secret',
+          anchor: new THREE.Vector3(-5.6, 4.0, -3.2),
+          hitObject: entHit,
+          accent: '#FF80AB',
+          isCompleted: (p) => p.entanglementUnlocked,
+        },
+        {
+          id: 'fair_witch_shrine',
+          label: 'Astrid · Helium-3 & Merge',
+          anchor: new THREE.Vector3(5.6, 4.3, -3.0),
+          hitObject: fairWitchHit,
+          accent: '#80F0FF',
+          isCompleted: (p) => p.angelMerged,
+        },
       ],
       update: (dt, elapsed, state) => {
-        const inv = state.puzzle.paperInverted;
+        const p = state.puzzle;
+        const inv = p.paperInverted;
+        const merged = p.angelMerged;
         fairy.position.y = 4.6 + Math.sin(elapsed * 2.1) * 0.35;
         fairy.rotation.y += dt * 0.9;
         kiteA.position.y = 6.2 + Math.sin(elapsed * 1.8 + 1) * 0.4;
         kiteA.rotation.z = Math.sin(elapsed * 1.4) * 0.25;
         kiteB.position.y = 5.8 + Math.cos(elapsed * 1.6) * 0.4;
         kiteB.rotation.z = -Math.sin(elapsed * 1.3) * 0.22;
+
+        // Quantum Entanglement orbiting correlated Bell pairs
+        entPed.update(true, p.entanglementUnlocked, elapsed);
+        const orbitSpd = p.entanglementUnlocked ? 3.8 : 1.4;
+        entOrbA.position.set(-5.6 + Math.cos(elapsed * orbitSpd) * 0.55, 2.45 + Math.sin(elapsed * 2.4) * 0.14, -3.2 + Math.sin(elapsed * orbitSpd) * 0.55);
+        entOrbB.position.set(-5.6 - Math.cos(elapsed * orbitSpd) * 0.55, 2.45 - Math.sin(elapsed * 2.4) * 0.14, -3.2 - Math.sin(elapsed * orbitSpd) * 0.55);
+
+        // Witch transforms into Robotic Angel + Translucent Purple Transformer Truck and merges into Fire Portal!
+        fairWitch.update(dt, elapsed, merged ? 'hidden' : 'idle', 1);
+        roboticAngel.group.visible = merged;
+        transformerTruck.group.visible = merged;
+        if (merged) {
+          roboticAngel.update(dt, elapsed);
+          transformerTruck.update(dt, elapsed);
+        }
+
+        cuteFirePortal.update(dt, p.cutePortalOpen, elapsed);
+
         portalRing.rotation.z += dt * (inv ? 2.4 : 0.3);
         portalRingMat.emissiveIntensity = inv ? 1.55 : 0.2;
         dust.rotation.y = elapsed * 0.04;
