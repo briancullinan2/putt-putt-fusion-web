@@ -24,6 +24,7 @@ import {
   createCuteFirePortal,
   createDetailedLever,
   createPickupPedestal,
+  createTheoreticalSprite,
 } from './scenery';
 import type { TextureBundle } from './textures';
 
@@ -307,6 +308,7 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
     vial.position.set(5.2, 2.35, -3.2);
     root.add(vial);
     const pickHit = makeHitProxy(2.6, 3.4, 2.6, 5.2, 2.2, -3.2, root);
+    const ehSprite = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_dark_energy.jpg', 5.2, 4.3, -3.4, 1.85, 0xff8a65);
 
     addAmbientDust(root, 44, 0xff8a65, 22, 8);
 
@@ -376,6 +378,7 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
         ped.update(fixed, hasItem, elapsed);
         vial.visible = !hasItem;
         vial.rotation.y += dt * (fixed ? 3.0 : 0.5);
+        ehSprite.update(elapsed, fixed);
       },
       dispose: () => disposeGroup(root),
     };
@@ -426,6 +429,7 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
     foamOrb.position.set(5.2, 2.4, -3.0);
     root.add(foamOrb);
     const pickHit = makeHitProxy(2.6, 3.4, 2.6, 5.2, 2.1, -3.0, root);
+    const greyFoamSprite = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_quantum_foam.jpg', 5.2, 4.2, -3.2, 1.85, 0xb2ff59);
 
     addAmbientDust(root, 50, 0xb2ff59, 24, 9);
 
@@ -493,6 +497,7 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
         ped.update(ready, hasFoam, elapsed);
         foamOrb.visible = !hasFoam;
         foamOrb.rotation.y += dt * (ready ? 3.2 : 0.5);
+        greyFoamSprite.update(elapsed, ready);
       },
       dispose: () => disposeGroup(root),
     };
@@ -526,6 +531,16 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
     witch.group.position.set(4.8, 0, -3.5);
     witch.group.rotation.y = -0.5;
     root.add(witch.group);
+    const witchCastRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.5, 0.08, 8, 28),
+      new THREE.MeshBasicMaterial({ color: 0xb388ff, transparent: true, opacity: 0.72 }),
+    );
+    witchCastRing.rotation.x = Math.PI / 2;
+    witchCastRing.position.set(4.8, 1.6, -3.5);
+    root.add(witchCastRing);
+    const spagSprite = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_quantum_spaghetti.jpg', 0, 5.4, -6.5, 2.3, 0xb388ff);
+    const spagFoam = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_quantum_foam.jpg', -4.2, 4.1, -5.2, 1.6, 0xb2ff59);
+    const spagDE = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_dark_energy.jpg', 4.6, 4.5, -5.0, 1.6, 0xff8a65);
     const witchHit = makeHitProxy(2.4, 3.8, 2.4, 4.8, 1.8, -3.5, root);
     const launchHit = makeHitProxy(5.0, 5.4, 5.0, 0, 2.8, -6.5, root);
 
@@ -593,6 +608,12 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
       ],
       update: (dt, elapsed, state) => {
         witch.update(dt, elapsed, 'idle', 1);
+        witch.group.position.y = Math.sin(elapsed * 2.4) * 0.22;
+        witchCastRing.rotation.z += dt * 3.0;
+        witchCastRing.position.y = 1.6 + Math.sin(elapsed * 3.0) * 0.45;
+        spagSprite.update(elapsed, true);
+        spagFoam.update(elapsed, state.puzzle.greysFoamCollected);
+        spagDE.update(elapsed, state.puzzle.eventHorizonFixed);
         const speedBoost = state.puzzle.spaghettifiedHome ? 5.0 : 1.4;
         funnelRings.forEach((r, i) => {
           r.rotation.z += dt * speedBoost * (i % 2 === 0 ? 1 : -1.2);
@@ -643,8 +664,24 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
     const coreHit = makeHitProxy(4.6, 5.0, 3.0, 0, 4.0, -5.0, root);
     const leverHit = makeHitProxy(2.2, 3.4, 2.2, -4.0, 1.8, -2.2, root);
 
-    addSciFiConsolePillar(root, textures, -7.2, -4.0, 0.4, 0xffd54f);
-    addSciFiConsolePillar(root, textures, 7.2, -4.0, -0.4, 0x40c4ff);
+    // Station A: Quantum Computer Dilution Cryostat (Left bay)
+    const qcPed = createPickupPedestal(root, textures, -7.2, -2.4, 0x80f0ff, 1.2);
+    const qcSprite = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_quantum_computer.jpg', -7.2, 3.6, -2.4, 2.15, 0x80f0ff);
+    const qcHit = makeHitProxy(2.8, 4.0, 2.8, -7.2, 2.6, -2.4, root);
+
+    // Station B: Lunar Helium-3 Cryo Feed Dock (Back-left — from the ship teleported from Dim 4!)
+    const he3Ped = createPickupPedestal(root, textures, -3.4, -5.8, 0xffe082, 1.0);
+    const he3Sprite = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_helium3.jpg', -3.4, 3.1, -5.8, 1.65, 0xffe082);
+    const he3Hit = makeHitProxy(2.6, 3.4, 2.6, -3.4, 2.2, -5.8, root);
+
+    // Station C: Hominoid Cryo Biopods + Quantum Spaghetti Foam Infusion (Right bay)
+    const podPed = createPickupPedestal(root, textures, 7.2, -2.6, 0xb2ff59, 1.2);
+    const podSprite = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_hominoid_pod.jpg', 7.2, 3.6, -2.6, 2.1, 0xb2ff59);
+    const noodleSprite = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_quantum_spaghetti.jpg', 4.6, 4.3, -4.4, 1.55, 0x40c4ff);
+    const podHit = makeHitProxy(2.8, 4.0, 2.8, 7.2, 2.6, -2.6, root);
+
+    addSciFiConsolePillar(root, textures, -9.2, -4.8, 0.4, 0xffd54f);
+    addSciFiConsolePillar(root, textures, 9.2, -4.8, -0.4, 0x40c4ff);
     addAmbientDust(root, 58, 0xffd54f, 24, 10);
 
     return {
@@ -660,9 +697,9 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
       keyColor: 0xfff3d6,
       keyIntensity: 1.9,
       keyPos: new THREE.Vector3(6, 14, 10),
-      cameraPos: new THREE.Vector3(0, 6.0, 17.6),
-      cameraLookAt: new THREE.Vector3(0, 2.2, -4.4),
-      carSpawn: new THREE.Vector3(-2.4, 0, 3.2),
+      cameraPos: new THREE.Vector3(0, 6.2, 18.2),
+      cameraLookAt: new THREE.Vector3(0, 2.4, -4.4),
+      carSpawn: new THREE.Vector3(-1.8, 0, 3.6),
       carSpawnYaw: 2.35,
       carBaseScale: 0.94,
       arrows: [
@@ -675,23 +712,57 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
           anchor: new THREE.Vector3(2.2, 0.9, 6.8),
           drivePath: [new THREE.Vector3(1.2, 0, 5.2), new THREE.Vector3(2.0, 0, 8.0)],
         },
+        {
+          id: 'dim6_to_dim7',
+          label: 'Jump → Dim 7 Continuum',
+          sublabel: 'Timeless Quantum Crossroads',
+          direction: 'up',
+          targetScene: 'DIM7_HUB',
+          anchor: new THREE.Vector3(0, 5.6, -5.0),
+          drivePath: [new THREE.Vector3(0, 0, -1.6), new THREE.Vector3(0, 0, -4.8)],
+        },
       ],
       hotspots: [
         {
           id: 'time_machine_core',
           label: 'Time Machine Socket Core',
-          anchor: new THREE.Vector3(0, 6.2, -5.0),
+          anchor: new THREE.Vector3(0, 6.6, -5.0),
           hitObject: coreHit,
           accent: '#FFD54F',
           isCompleted: (p) => p.timeCrowCollected && p.timeNoodleCollected && p.timeAntikytheraCollected,
         },
         {
+          id: 'load_dim6_helium3',
+          label: 'Load Helium-3 (Cryo Cool)',
+          anchor: new THREE.Vector3(-3.4, 4.4, -5.8),
+          hitObject: he3Hit,
+          accent: '#FFE082',
+          isCompleted: (p) => p.dim6Helium3Loaded,
+        },
+        {
+          id: 'repair_quantum_computer',
+          label: 'Repair Quantum Computer',
+          anchor: new THREE.Vector3(-7.2, 5.0, -2.4),
+          hitObject: qcHit,
+          accent: '#80F0FF',
+          isCompleted: (p) => p.quantumComputerRepaired,
+        },
+        {
+          id: 'infuse_hominoids_foam',
+          label: 'Infuse Hominoids (Q-Spaghetti + Foam)',
+          anchor: new THREE.Vector3(7.2, 5.0, -2.6),
+          hitObject: podHit,
+          accent: '#B2FF59',
+          isCompleted: (p) => p.hominoidsFoamInfused,
+        },
+        {
           id: 'time_machine_lever',
-          label: 'Engage Time Machine',
+          label: 'Engage Jump → Dim 7',
           anchor: new THREE.Vector3(-4.0, 3.8, -2.2),
           hitObject: leverHit,
           accent: '#80F0FF',
-          isVisible: (p) => p.timeCrowCollected && p.timeNoodleCollected && p.timeAntikytheraCollected && !p.timeMachineBuilt,
+          isVisible: (p) =>
+            (p.timeCrowCollected && p.timeNoodleCollected && p.timeAntikytheraCollected) || p.quantumComputerRepaired,
           isCompleted: (p) => p.timeMachineBuilt,
         },
       ],
@@ -705,7 +776,14 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
         petrov.waveArm.rotation.z = -2.35 + Math.sin(elapsed * 3.4) * 0.25;
         timeWheel.rotation.z += dt * (built ? 3.5 : 0.7 + collectedCount * 0.6);
         timeCore.rotation.y += dt * (built ? 4.0 : 1.1);
-        dialLever.update(dt, built, collectedCount === 3, elapsed);
+        dialLever.update(dt, built, collectedCount === 3 || p.quantumComputerRepaired, elapsed);
+        qcPed.update(p.dim6Helium3Loaded, p.quantumComputerRepaired, elapsed);
+        qcSprite.update(elapsed, p.quantumComputerRepaired || p.dim6Helium3Loaded);
+        he3Ped.update(true, p.dim6Helium3Loaded, elapsed);
+        he3Sprite.update(elapsed, true);
+        podPed.update(p.timeNoodleCollected, p.hominoidsFoamInfused, elapsed);
+        podSprite.update(elapsed, p.hominoidsFoamInfused);
+        noodleSprite.update(elapsed, p.timeNoodleCollected);
         tardigrade.steam?.update(dt, 1);
       },
       dispose: () => {
@@ -983,6 +1061,13 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
     witch.group.position.set(-4.8, 0, -3.2);
     witch.group.rotation.y = 0.45;
     root.add(witch.group);
+    const witchHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(1.35, 0.08, 8, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.65 }),
+    );
+    witchHalo.rotation.x = Math.PI / 2;
+    witchHalo.position.set(-4.8, 1.5, -3.2);
+    root.add(witchHalo);
     const witchHit = makeHitProxy(2.4, 3.8, 2.4, -4.8, 1.8, -3.2, root);
 
     // Giant Bronze Antikythera Epicyclic Gears!
@@ -997,6 +1082,7 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
     const antiDevice = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.14, 10, 24), bronzeMat);
     antiDevice.position.set(5.2, 2.4, -3.2);
     root.add(antiDevice);
+    const antSprite = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_antikythera.jpg', 5.2, 4.3, -3.4, 1.85, 0xffd54f);
     const pickHit = makeHitProxy(2.6, 3.4, 2.6, 5.2, 2.1, -3.2, root);
 
     addAmbientDust(root, 40, 0xffe082, 26, 10);
@@ -1060,10 +1146,13 @@ export function buildDim5And6Scene(id: string, textures: TextureBundle): BuiltSc
         const ready = state.puzzle.timeAntikytheraCollected;
         const hasItem = state.collected.has('ANTIKYTHERA');
         witch.update(dt, elapsed, 'idle', 1);
+        witch.group.position.y = Math.sin(elapsed * 2.2) * 0.16;
+        witchHalo.rotation.z += dt * (ready ? 3.2 : 1.0);
         bigGear.rotation.y += dt * (ready ? 2.4 : 0.45);
         ped.update(ready, hasItem, elapsed);
         antiDevice.visible = !hasItem;
         antiDevice.rotation.y += dt * (ready ? 3.2 : 0.6);
+        antSprite.update(elapsed, ready);
       },
       dispose: () => disposeGroup(root),
     };

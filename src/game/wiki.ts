@@ -520,4 +520,132 @@ export const WIKI_ENTRIES: Record<ItemId, WikiEntry> = {
     wikiUrl: 'https://en.wikipedia.org/wiki/Antikythera_mechanism',
     wikiLabel: 'Antikythera mechanism — Wikipedia',
   },
+  QUANTUM_CRYOTUBE: {
+    itemId: 'QUANTUM_CRYOTUBE',
+    title: 'Dilution Refrigerators & Superconducting Qubit Cryostats',
+    classification: 'Quantum Computing · Millikelvin Cryogenics',
+    formula: 'T_mix ≈ 10 mK  |  |ψ⟩ = α|0⟩ + β|1⟩',
+    image: './assets/aistudio/sprite_quantum_computer.jpg',
+    imageAlt: 'Golden chandelier dilution refrigerator hosting superconducting qubits',
+    summary:
+      'Modern superconducting quantum computers suspend golden stacked dilution refrigerators inside vacuum cans cooled to ~10 millikelvin—colder than deep space. Mixing Helium-3 and Helium-4 isotopes absorbs heat down near absolute zero so fragile Josephson-junction qubits maintain quantum coherence long enough to compute.',
+    theoryPoints: [
+      'Gold-plated oxygen-free copper stages cascade down from 50 K → 4 K → 800 mK → 100 mK → ~10 mK.',
+      'Helium-3 dilution cooling requires zero moving parts in the coldest mixing chamber.',
+      'Suppressing thermal photons (k_B T ≪ hf) prevents accidental decoherence of microwave-controlled qubits.',
+    ],
+    sources: [
+      'F. Pobell, Matter and Methods at Low Temperatures (Springer)',
+      'M. Kjaergaard et al., Superconducting Qubits: Current State of Play (Annual Review of Condensed Matter Physics, 2020)',
+    ],
+    wikiUrl: 'https://en.wikipedia.org/wiki/Dilution_refrigerator',
+    wikiLabel: 'Dilution refrigerator — Wikipedia',
+  },
+  HOMINOID_FOAM_POD: {
+    itemId: 'HOMINOID_FOAM_POD',
+    title: 'Vitrification, Cryopreservation & Topological Encapsulation',
+    classification: 'Cryobiology & Soft Matter Biophysics',
+    formula: 'T_g ≈ −130 °C  (Glass Transition / Ice-Free Vitrification)',
+    image: './assets/aistudio/sprite_hominoid_pod.jpg',
+    imageAlt: 'Glowing bioluminescent cryo suspension pod',
+    summary:
+      'In real cryobiology, freezing delicate living tissue destroys cells via jagged ice crystal growth. Vitrification avoids crystals by cooling rapidly with cryoprotectants into an amorphous glass-like solid, while hydrogel and polymer matrices shield fragile structures during thermal cycling.',
+    theoryPoints: [
+      'Tardigrades (water bears) survive extreme cold and vacuum via cryptobiosis using bioglass trehalose matrices.',
+      'Polymer cross-linking stabilizes fragile payloads against shear forces—playfully echoed by Quantum Spaghetti foam injection.',
+      'High cooling rates prevent nucleation of hexagonal Ice Ih lattices.',
+    ],
+    sources: [
+      'G. M. Fahy et al., Vitrification as an Approach to Cryopreservation (Cryobiology, Elsevier)',
+      'T. C. Boothby et al., Tardigrades Use Intrinsically Disordered Proteins to Survive Desiccation (Molecular Cell, 2017)',
+    ],
+    wikiUrl: 'https://en.wikipedia.org/wiki/Vitrification',
+    wikiLabel: 'Vitrification — Wikipedia',
+  },
+  ESCHER_MIRROR: {
+    itemId: 'ESCHER_MIRROR',
+    title: 'Non-Euclidean Geometry & CPT Symmetry',
+    classification: 'Differential Geometry & Fundamental Symmetries',
+    formula: 'ds² = −c²dt² + a(t)² dΣ²  |  C · P · T = I',
+    image: './assets/aistudio/dim7_escher_backdrop.jpg',
+    imageAlt: 'Impossible pastel terracotta and cobalt Escher staircase gallery',
+    summary:
+      'M. C. Escher’s impossible architectures playfully echo curved manifolds and Penrose stairs where local geometry looks flat yet global loops return at a shifted elevation. In physics, CPT symmetry shows that flipping charge (C), parity/mirror-reflection (P), and time (T) leaves fundamental laws invariant.',
+    theoryPoints: [
+      'General Relativity replaces flat Euclidean space with curved Riemannian manifolds governed by the metric tensor g_μν.',
+      'Parity inversion (P) flips left and right coordinates like an ideal mirror.',
+      'The Penrose impossible staircase was published by Lionel and Roger Penrose in the British Journal of Psychology (1958).',
+    ],
+    sources: [
+      'L. S. Penrose & R. Penrose, Impossible Objects: A Special Type of Visual Illusion (1958)',
+      'S. Carroll, Spacetime and Geometry (Cambridge University Press)',
+    ],
+    wikiUrl: 'https://en.wikipedia.org/wiki/Penrose_stairs',
+    wikiLabel: 'Penrose stairs — Wikipedia',
+  },
+  BIOPHOTON_PEARL: {
+    itemId: 'BIOPHOTON_PEARL',
+    title: 'Bioluminescence & Single-Photon Quantum Entanglement',
+    classification: 'Photobiology & Quantum Optics',
+    formula: 'E_γ = h ν = h c / λ',
+    image: './assets/aistudio/dim7_reef_backdrop.jpg',
+    imageAlt: 'Bioluminescent deep-space coral reef glowing with jellyfish lanterns',
+    summary:
+      'Deep-sea jellyfish and coral generate cold light via luciferin-luciferase oxidation with nearly 100% quantum yield (almost zero wasted heat). In quantum optics, entangled single photons act as resilient flying qubits that distribute phase coherence across vast optical networks.',
+    theoryPoints: [
+      'Green Fluorescent Protein (GFP) from Aequorea victoria transformed modern cell imaging (2008 Nobel Prize in Chemistry).',
+      'Polarization-entangled photons preserve superposition across kilometers of fiber or free space.',
+      'Photon interference underlies Hong–Ou–Mandel experiments and quantum key distribution.',
+    ],
+    sources: [
+      'O. Shimomura, Bioluminescence: Chemical Principles and Methods (World Scientific)',
+      'A. Zeilinger, Experiment and the Foundations of Quantum Physics (Reviews of Modern Physics, 1999)',
+    ],
+    wikiUrl: 'https://en.wikipedia.org/wiki/Bioluminescence',
+    wikiLabel: 'Bioluminescence — Wikipedia',
+  },
+  TIMELESS_ASTROLABE: {
+    itemId: 'TIMELESS_ASTROLABE',
+    title: 'The Astrolabe & the Wheeler–DeWitt Timeless Equation',
+    classification: 'History of Astronomy & Quantum Cosmology',
+    formula: 'Ĥ |Ψ⟩ = 0  (Wheeler–DeWitt Equation)',
+    image: './assets/aistudio/dim7_library_backdrop.jpg',
+    imageAlt: 'Infinite amber candlelit clocktower library floating in eternity',
+    summary:
+      'Classical brass astrolabes projected the rotating celestial sphere onto flat engraved plates via stereographic projection to solve star positions by eye. In modern quantum gravity, the Wheeler–DeWitt equation famously drops the external time variable t completely—suggesting that at the deepest quantum level, the universe as a whole may be timeless.',
+    theoryPoints: [
+      'Stereographic projection preserves angles (conformal mapping), letting flat astrolabe rings measure altitude and azimuth accurately.',
+      'Carlo Rovelli and Julian Barbour explore "relational time," where time emerges from correlations between changing subsystems.',
+      'Quantum tunneling lets wavefunctions traverse classically forbidden barriers with probability proportional to e^(−2κd).',
+    ],
+    sources: [
+      'B. S. DeWitt, Quantum Theory of Gravity I (Physical Review 160, APS, 1967)',
+      'J. Barbour, The End of Time (Oxford University Press, 1999)',
+      'C. Rovelli, The Order of Time (Riverhead Books, 2018)',
+    ],
+    wikiUrl: 'https://en.wikipedia.org/wiki/Wheeler%E2%80%93DeWitt_equation',
+    wikiLabel: 'Wheeler–DeWitt equation — Wikipedia',
+  },
+  GODEL_CHORD_KEY: {
+    itemId: 'GODEL_CHORD_KEY',
+    title: 'Gödel’s Incompleteness Theorems, Strange Loops & Musical Canons',
+    classification: 'Mathematical Logic & Algorithmic Counterpoint',
+    formula: 'G  ↔  ¬Provable(⌜G⌝)  |  Canon per Tonos',
+    image: './assets/aistudio/dim8_godel_backdrop.jpg',
+    imageAlt: 'Cosmic musical boulevard with golden treble clefs and glowing Mobius arches',
+    summary:
+      'In 1931, logician Kurt Gödel proved that any consistent formal system rich enough to express basic arithmetic contains true statements that cannot be proved inside the system itself—a self-referential "strange loop" famously compared by Douglas Hofstadter to J. S. Bach’s endlessly rising musical canon (Canon per Tonos from The Musical Offering) and M. C. Escher’s looping drawings.',
+    theoryPoints: [
+      'Gödel numbering assigns every mathematical symbol and formula a unique integer via prime factorization, allowing arithmetic to talk about its own proofs.',
+      'Bach’s Canon per Tonos modulates upward a whole tone on each repetition, returning seamlessly to its home key one octave higher—a musical Möbius strip.',
+      'Self-reference bridges formal logic, theoretical computer science (Turing’s halting problem), and emergent cognition.',
+    ],
+    sources: [
+      'K. Gödel, Über formal unentscheidbare Sätze (Monatshefte für Mathematik und Physik, 1931)',
+      'D. R. Hofstadter, Gödel, Escher, Bach: an Eternal Golden Braid (Basic Books, 1979)',
+      'J. S. Bach, Musical Offering, BWV 1079 (Canon a 2 per Tonos, 1747)',
+    ],
+    wikiUrl: 'https://en.wikipedia.org/wiki/G%C3%B6del%27s_incompleteness_theorems',
+    wikiLabel: 'Gödel’s incompleteness theorems — Wikipedia',
+  },
 };

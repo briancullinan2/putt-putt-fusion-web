@@ -1109,3 +1109,58 @@ export function createClockworkOwl(bodyHex = 0xffd54f, eyeHex = 0x80f0ff) {
   };
   return { group: g, update };
 }
+
+/**
+ * Floating illustrated theoretical-part sprite billboard with subtle halo ring.
+ * Uses AdditiveBlending against dark-background generated artwork so sprites glow
+ * cleanly right inside 3D scenes without box seams.
+ */
+export function createTheoreticalSprite(
+  parent: THREE.Group,
+  textures: TextureBundle,
+  url: string,
+  x: number,
+  y: number,
+  z: number,
+  scale = 1.85,
+  haloHex = 0x80f0ff,
+) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+
+  const tex = textures.loadArtTexture(url);
+  const spriteMat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    opacity: 0.96,
+  });
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.scale.set(scale, scale, 1);
+  g.add(sprite);
+
+  // Soft backing glow plate for crisp readability against bright daylight scenes
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: haloHex,
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide,
+  });
+  const halo = new THREE.Mesh(new THREE.RingGeometry(scale * 0.42, scale * 0.54, 28), haloMat);
+  g.add(halo);
+
+  parent.add(g);
+
+  const baseY = y;
+  const update = (elapsed: number, active = true, pulseSpeed = 2.6) => {
+    g.position.y = baseY + Math.sin(elapsed * pulseSpeed + x * 0.5) * (active ? 0.16 : 0.05);
+    const s = scale * (active ? 1 + Math.sin(elapsed * 3.4) * 0.05 : 0.86);
+    sprite.scale.set(s, s, 1);
+    spriteMat.opacity = active ? 0.98 : 0.62;
+    haloMat.opacity = active ? 0.28 + Math.sin(elapsed * 4) * 0.12 : 0.1;
+    halo.rotation.z = elapsed * (active ? 1.1 : 0.35);
+  };
+  return { group: g, sprite, update };
+}
+

@@ -22,6 +22,7 @@ import {
   createDetailedVaultDoor,
   createPickupPedestal,
   createRoadsideAutomaton,
+  createTheoreticalSprite,
 } from './scenery';
 import type { TextureBundle } from './textures';
 
@@ -169,9 +170,9 @@ function addRingedPlanetSky(parent: THREE.Group) {
 
 // ===========================================================================
 // Cinematic Scene: ZPE_TELEPORT_OUT — Elevated Concrete Tardigrade Jump!
-// Matches the sky, ground, props, and lightning aura of the dimension being left (1, 2, or 3).
+// Matches the sky, ground, props, and lightning aura of the dimension being left (1..6).
 // ===========================================================================
-function buildZpeTeleportOut(textures: TextureBundle, fromDim: 1 | 2 | 3 = 1): BuiltScene {
+function buildZpeTeleportOut(textures: TextureBundle, fromDim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 = 1): BuiltScene {
   const root = new THREE.Group();
 
   const theme =
@@ -203,19 +204,61 @@ function buildZpeTeleportOut(textures: TextureBundle, fromDim: 1 | 2 | 3 = 1): B
             keyColor: 0xffd1ec,
             keyIntensity: 1.9,
           }
-        : {
-            lawnHex: 0x93a884,
-            roadHex: 0x3c434d,
-            arcHex: 0x8ae8ff,
-            auraHex: 0x9ceaff,
-            mistHex: 0xe8f6ff,
-            skyColor: 0x7eaac8,
-            fogColor: 0xbfd4e2,
-            hemiSky: 0xb7dcf7,
-            hemiGround: 0x5c6252,
-            keyColor: 0xfff0d4,
-            keyIntensity: 2.0,
-          };
+        : fromDim === 4
+          ? {
+              lawnHex: 0xf7e7da,
+              roadHex: 0xffdfc8,
+              arcHex: 0xff80ab,
+              auraHex: 0x80f0ff,
+              mistHex: 0xfff3e0,
+              skyColor: 0xf6dff0,
+              fogColor: 0xf8e7f4,
+              hemiSky: 0xfff8e1,
+              hemiGround: 0xe8cddc,
+              keyColor: 0xffffff,
+              keyIntensity: 2.15,
+            }
+          : fromDim === 5
+            ? {
+                lawnHex: 0x5c363e,
+                roadHex: 0x3b2832,
+                arcHex: 0xff8a65,
+                auraHex: 0xffd54f,
+                mistHex: 0xffccbc,
+                skyColor: 0x2d1822,
+                fogColor: 0x3c202c,
+                hemiSky: 0xffab91,
+                hemiGround: 0x2b1b22,
+                keyColor: 0xffe0c2,
+                keyIntensity: 2.0,
+              }
+            : fromDim === 6
+              ? {
+                  lawnHex: 0x8db58c,
+                  roadHex: 0x3b424c,
+                  arcHex: 0xffd54f,
+                  auraHex: 0x80f0ff,
+                  mistHex: 0xfff3d6,
+                  skyColor: 0x203552,
+                  fogColor: 0x2e4a6d,
+                  hemiSky: 0xffe082,
+                  hemiGround: 0x455a4c,
+                  keyColor: 0xfff5d6,
+                  keyIntensity: 2.1,
+                }
+              : {
+                  lawnHex: 0x93a884,
+                  roadHex: 0x3c434d,
+                  arcHex: 0x8ae8ff,
+                  auraHex: 0x9ceaff,
+                  mistHex: 0xe8f6ff,
+                  skyColor: 0x7eaac8,
+                  fogColor: 0xbfd4e2,
+                  hemiSky: 0xb7dcf7,
+                  hemiGround: 0x5c6252,
+                  keyColor: 0xfff0d4,
+                  keyIntensity: 2.0,
+                };
 
   addGroundLawn(root, textures, theme.lawnHex);
 
@@ -265,6 +308,52 @@ function buildZpeTeleportOut(textures: TextureBundle, fromDim: 1 | 2 | 3 = 1): B
       tip.position.set(sx, sh + 0.3, sz);
       root.add(tip);
     });
+  } else if (fromDim === 4) {
+    // Genuine Pastel Paper Fairy Sky + folded origami mountains & floating lanterns!
+    addPanoramicBackdrop(root, textures, './assets/aistudio/dim4_fairy_sky.jpg', {
+      width: 132,
+      height: 54,
+      y: 22,
+      z: -50,
+      opacity: 0.98,
+    });
+    const paperMat = new THREE.MeshStandardMaterial({
+      map: textures.parchmentGridTex,
+      color: 0xfff5f8,
+      roughness: 0.7,
+      flatShading: true,
+    });
+    [
+      [-18, -16, 4.8, 11.5],
+      [18, -17, 5.2, 12.2],
+      [-27, -28, 6.2, 15.0],
+      [26, -29, 6.4, 15.5],
+      [0, -38, 8.2, 16.5],
+    ].forEach(([cx, cz, r, h]) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 4), paperMat);
+      cone.position.set(cx, h / 2 - 0.2, cz);
+      cone.rotation.y = Math.PI * 0.25;
+      root.add(cone);
+    });
+    addAmbientDust(root, 64, 0xff80ab, 36, 16);
+  } else if (fromDim === 5) {
+    // Cute Event Horizon Fire-Aurora horizon
+    const cuteHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(22, 0.7, 12, 48, Math.PI),
+      new THREE.MeshBasicMaterial({ color: 0xff8a65, transparent: true, opacity: 0.5 }),
+    );
+    cuteHalo.position.set(0, 0, -28);
+    root.add(cuteHalo);
+    addAmbientDust(root, 56, 0xffd54f, 34, 14);
+  } else if (fromDim === 6) {
+    // Home Tardigrade Epoch Gold Chronometer Halo
+    const epochRing = new THREE.Mesh(
+      new THREE.TorusGeometry(20, 0.55, 12, 48, Math.PI),
+      new THREE.MeshBasicMaterial({ color: 0xffd54f, transparent: true, opacity: 0.6 }),
+    );
+    epochRing.position.set(0, 0, -26);
+    root.add(epochRing);
+    addAmbientDust(root, 56, 0x80f0ff, 34, 14);
   } else {
     // Dimension 1 sunny Earth perimeter distant hills
     const hillMat = new THREE.MeshStandardMaterial({ color: 0x7b9396, roughness: 0.96 });
@@ -299,7 +388,18 @@ function buildZpeTeleportOut(textures: TextureBundle, fromDim: 1 | 2 | 3 = 1): B
     new THREE.PlaneGeometry(17.5, 19.5),
     new THREE.MeshBasicMaterial({
       map: textures.footprintScarTex,
-      color: fromDim === 2 ? 0xffe4c4 : fromDim === 3 ? 0xf8bbd0 : 0xffffff,
+      color:
+        fromDim === 2
+          ? 0xffe4c4
+          : fromDim === 3
+            ? 0xf8bbd0
+            : fromDim === 4
+              ? 0xff80ab
+              : fromDim === 5
+                ? 0xffab91
+                : fromDim === 6
+                  ? 0xffe082
+                  : 0xffffff,
       transparent: true,
       depthWrite: false,
       opacity: 0,
@@ -590,6 +690,7 @@ function buildDim2Interior(textures: TextureBundle): BuiltScene {
   addSciFiConsolePillar(root, textures, 7.6, -2.6, -0.45, 0x64ffda);
   addFloorConduit(root, -4.6, -3.4, 0, -4.5, 0xffab91);
   addFloorConduit(root, 3.2, -3.4, 0, -4.5, 0x4fc3f7);
+  createTheoreticalSprite(root, textures, './assets/aistudio/sprite_helium3.jpg', -6.8, 4.8, -5.0, 2.0, 0xffe082);
   addAmbientDust(root, 56, 0xce93d8, 22, 8);
 
   return {
@@ -1693,7 +1794,7 @@ function buildDim2Speedway(textures: TextureBundle): BuiltScene {
 export function buildDim2Scene(
   id: BuiltScene['id'],
   textures: TextureBundle,
-  teleportFromDim: 1 | 2 | 3 = 1,
+  teleportFromDim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 = 1,
 ): BuiltScene | null {
   switch (id) {
     case 'ZPE_TELEPORT_OUT':

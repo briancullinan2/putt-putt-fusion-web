@@ -149,6 +149,17 @@ class SoundEngine {
     this.tone(85, 0.9, 0, 'sawtooth', 0.045, 190);
     this.tone(440, 0.3, 0.55, 'triangle', 0.08, 880);
   }
+
+  godelChord() {
+    // Ascending canon-inspired major-9th chime reminiscent of Bach's Musical Offering
+    const notes = [261.63, 329.63, 392.0, 493.88, 587.33, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      this.tone(freq, idx === notes.length - 1 ? 0.72 : 0.34, idx * 0.075, 'triangle', 0.075);
+      if (idx % 2 === 0) {
+        this.tone(freq * 2, 0.28, idx * 0.075 + 0.02, 'sine', 0.028);
+      }
+    });
+  }
 }
 
 export const sfx = new SoundEngine();

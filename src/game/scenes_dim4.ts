@@ -15,13 +15,16 @@ import {
 import {
   addAmbientDust,
   addColorfulRoadRibbon,
+  addFloorConduit,
   addPanoramicBackdrop,
   addRoadStrip,
+  addSciFiConsolePillar,
   createClockworkOwl,
   createCuteFirePortal,
   createDetailedLever,
   createPickupPedestal,
   createSparklyPath,
+  createTheoreticalSprite,
 } from './scenery';
 import type { TextureBundle } from './textures';
 
@@ -53,12 +56,235 @@ function createOrigamiKite(parent: THREE.Group, x: number, y: number, z: number,
  * - AEON_WETWARE_CORE: Inside-out conservatory with luminous biological B-Tree of Aeons!
  */
 export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene | null {
+  // =========================================================================
+  // DIM4_LAB: Fairy Origami Tardigrade Lab Interior (Proper Dim 4 Landing!)
+  // =========================================================================
+  if (id === 'DIM4_LAB') {
+    const root = new THREE.Group();
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(46, 36),
+      new THREE.MeshStandardMaterial({
+        map: textures.parchmentGridTex,
+        color: 0xfff5fa,
+        roughness: 0.42,
+        metalness: 0.14,
+      }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    root.add(floor);
+
+    // Pastel fairy sky visible behind sunlit origami arches
+    addPanoramicBackdrop(root, textures, './assets/aistudio/dim4_fairy_sky.jpg', {
+      width: 64,
+      height: 28,
+      y: 11.5,
+      z: -16.5,
+      opacity: 0.98,
+    });
+
+    const archMat = new THREE.MeshStandardMaterial({
+      color: 0xfce4ec,
+      roughness: 0.55,
+      metalness: 0.18,
+    });
+    [-8.5, 0, 8.5].forEach((ax) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 8.8, 10), archMat);
+      col.position.set(ax, 4.4, -10.8);
+      root.add(col);
+    });
+    const topArch = new THREE.Mesh(
+      new THREE.TorusGeometry(9.2, 0.48, 10, 36, Math.PI),
+      new THREE.MeshStandardMaterial({ color: 0xffd1e3, emissive: 0xff80ab, emissiveIntensity: 0.25 }),
+    );
+    topArch.position.set(0, 0.2, -10.8);
+    root.add(topArch);
+
+    // Back miniature Tardigrade frame shell framing the Fairy Lab bay
+    const labKiteL = createOrigamiKite(root, -7.8, 6.2, -6.2, 0x80f0ff, 1.0);
+    const labKiteR = createOrigamiKite(root, 7.8, 6.0, -6.2, 0xff80ab, 1.0);
+
+    // Glowing Entanglement Key Socket Pedestal (left-center — unmistakable slot!)
+    const socketPed = createPickupPedestal(root, textures, -5.2, -2.8, 0xff80ab, 1.25);
+    const socketRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.85, 0.12, 12, 28),
+      new THREE.MeshStandardMaterial({ color: 0xff80ab, emissive: 0xff4081, emissiveIntensity: 0.9 }),
+    );
+    socketRing.position.set(-5.2, 2.55, -2.8);
+    root.add(socketRing);
+    const keySprite = createTheoreticalSprite(
+      root,
+      textures,
+      './assets/aistudio/sprite_entanglement_key.jpg',
+      -5.2,
+      2.65,
+      -2.8,
+      2.05,
+      0xff80ab,
+    );
+    const socketHit = makeHitProxy(3.0, 3.8, 3.0, -5.2, 2.2, -2.8, root);
+
+    // Central Cute Portal of Fire opening straight to Dimension 5 Tardigrade Lab!
+    const cutePortal = createCuteFirePortal(root, 0, 3.6, -5.2, 1.22);
+    const portalHit = makeHitProxy(4.6, 5.2, 2.6, 0, 3.6, -5.2, root);
+
+    // Animated Astrid (Lunar Witch -> Robotic Angel + Purple Translucent Transformer Merge!) right inside the lab
+    const witch = createWitchModel(textures);
+    witch.group.position.set(5.2, 0, -2.6);
+    witch.group.rotation.y = -0.5;
+    root.add(witch.group);
+
+    const roboticAngel = createRoboticAngelModel();
+    roboticAngel.group.position.set(5.2, 0, -2.6);
+    roboticAngel.group.rotation.y = -0.5;
+    roboticAngel.group.visible = false;
+    root.add(roboticAngel.group);
+
+    const transformerTruck = createTransformerTruckModel();
+    transformerTruck.group.position.set(7.6, 0, -1.2);
+    transformerTruck.group.rotation.y = -0.78;
+    transformerTruck.group.visible = false;
+    root.add(transformerTruck.group);
+
+    const witchHit = makeHitProxy(3.4, 4.4, 3.4, 5.4, 2.2, -2.6, root);
+    const he3Sprite = createTheoreticalSprite(
+      root,
+      textures,
+      './assets/aistudio/sprite_helium3.jpg',
+      7.4,
+      4.4,
+      -3.8,
+      1.75,
+      0xffe082,
+    );
+
+    const petrov = createScientistModel(textures);
+    petrov.group.position.set(-8.2, 0, -1.6);
+    petrov.group.rotation.y = 0.65;
+    root.add(petrov.group);
+    const petrovHit = makeHitProxy(2.2, 3.4, 2.2, -8.2, 1.7, -1.6, root);
+
+    addSciFiConsolePillar(root, textures, -7.8, -5.4, 0.38, 0xff80ab);
+    addSciFiConsolePillar(root, textures, 7.8, -5.4, -0.38, 0x80f0ff);
+    addFloorConduit(root, -5.2, -2.8, 0, -5.2, 0xff80ab);
+    addFloorConduit(root, 5.2, -2.6, 0, -5.2, 0xff8a65);
+    const dust = addAmbientDust(root, 64, 0xff80ab, 28, 11);
+
+    return {
+      id: 'DIM4_LAB',
+      root,
+      skyColor: 0xf7e2f1,
+      fogColor: 0xf8e7f4,
+      fogNear: 24,
+      fogFar: 62,
+      hemiSky: 0xfff8e1,
+      hemiGround: 0xe8cddc,
+      hemiIntensity: 1.65,
+      keyColor: 0xffffff,
+      keyIntensity: 2.0,
+      keyPos: new THREE.Vector3(6, 16, 12),
+      cameraPos: new THREE.Vector3(0, 5.8, 14.8),
+      cameraLookAt: new THREE.Vector3(0, 2.7, -4.6),
+      carSpawn: new THREE.Vector3(-1.8, 0, 4.2),
+      carSpawnYaw: Math.PI,
+      carBaseScale: 0.96,
+      carZBounds: [-1.5, 6.4],
+      arrows: [
+        {
+          id: 'dim4_lab_to_ext',
+          label: 'Go Outside',
+          sublabel: 'Sparkly Paper Horizon & 5-Way Hub',
+          direction: 'down',
+          targetScene: 'DIM4_EXTERIOR',
+          anchor: new THREE.Vector3(0, 1.0, 7.6),
+          drivePath: [new THREE.Vector3(0, 0, 5.4), new THREE.Vector3(0, 0, 8.6)],
+        },
+        {
+          id: 'dim4_lab_to_dim3',
+          label: 'Return to Dim 3 Lab',
+          sublabel: 'Quantum Spire Interior',
+          direction: 'left',
+          targetScene: 'DIM3_INTERIOR',
+          anchor: new THREE.Vector3(-9.2, 2.0, -3.2),
+          drivePath: [new THREE.Vector3(-4.5, 0, 1.0), new THREE.Vector3(-9.4, 0, -3.4)],
+        },
+        {
+          id: 'dim4_lab_to_dim5',
+          label: 'Cute Fire Portal → Dim 5',
+          sublabel: 'Enter Dim 5 Tardigrade Lab',
+          direction: 'up',
+          targetScene: 'DIM5_LAB',
+          anchor: new THREE.Vector3(0, 4.4, -5.2),
+          drivePath: [new THREE.Vector3(0, 0, -1.2), new THREE.Vector3(0, 0, -4.8)],
+        },
+      ],
+      hotspots: [
+        {
+          id: 'petrov_dim4_lab',
+          label: 'Dr. Marina Petrov',
+          anchor: new THREE.Vector3(-8.2, 3.6, -1.6),
+          hitObject: petrovHit,
+          accent: '#69F0AE',
+        },
+        {
+          id: 'entanglement_key_socket',
+          label: 'Insert Entanglement Key (Open Dim 5)',
+          anchor: new THREE.Vector3(-5.2, 4.3, -2.8),
+          hitObject: socketHit,
+          accent: '#FF80AB',
+          isCompleted: (p) => p.entanglementKeyInserted,
+        },
+        {
+          id: 'dim4_witch_lab',
+          label: 'Astrid · Helium-3 & Angel Merge',
+          anchor: new THREE.Vector3(5.4, 4.3, -2.6),
+          hitObject: witchHit,
+          accent: '#80F0FF',
+          isCompleted: (p) => p.angelMerged,
+        },
+        {
+          id: 'dim4_lab_portal',
+          label: 'Cute Fire Portal → Dim 5',
+          anchor: new THREE.Vector3(0, 6.4, -5.2),
+          hitObject: portalHit,
+          accent: '#FF8A65',
+          isCompleted: (p) => p.cutePortalOpen,
+        },
+      ],
+      update: (dt, elapsed, state) => {
+        const p = state.puzzle;
+        const merged = p.angelMerged;
+        const keyIn = p.entanglementKeyInserted;
+        petrov.waveArm.rotation.z = -2.35 + Math.sin(elapsed * 3.4) * 0.25;
+        labKiteL.position.y = 6.2 + Math.sin(elapsed * 2.0) * 0.35;
+        labKiteR.position.y = 6.0 + Math.cos(elapsed * 1.9) * 0.35;
+        socketPed.update(p.entanglementUnlocked, keyIn, elapsed);
+        socketRing.rotation.y += dt * (keyIn ? 3.8 : 1.0);
+        keySprite.update(elapsed, p.entanglementUnlocked || keyIn);
+        he3Sprite.update(elapsed, p.helium3Returned || p.heliumGivenToWitch);
+        witch.update(dt, elapsed, merged ? 'hidden' : 'idle', 1);
+        roboticAngel.group.visible = merged;
+        transformerTruck.group.visible = merged;
+        if (merged) {
+          roboticAngel.update(dt, elapsed);
+          transformerTruck.update(dt, elapsed);
+        }
+        cutePortal.update(dt, p.cutePortalOpen, elapsed);
+        dust.rotation.y = elapsed * 0.04;
+      },
+      dispose: () => {
+        disposeGroup(root);
+      },
+    };
+  }
+
   if (id === 'PAPER_HUB') {
     const root = new THREE.Group();
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(76, 76),
       new THREE.MeshStandardMaterial({
         map: textures.parchmentGridTex,
+        color: 0xfff8f2,
         roughness: 0.85,
         metalness: 0.05,
       }),
@@ -67,16 +293,14 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
     ground.receiveShadow = true;
     root.add(ground);
 
-    // Uploaded folded paper / vector-field backdrop mural
-    const paperBgTex = textures.loadArtTexture(
-      './assets/aistudio/watermarked_img_18233112898421303-13a9a61f3287796b_403be876.jpg',
-    );
-    const skyBackdrop = new THREE.Mesh(
-      new THREE.PlaneGeometry(46, 22),
-      new THREE.MeshBasicMaterial({ map: paperBgTex }),
-    );
-    skyBackdrop.position.set(0, 10.5, -18.5);
-    root.add(skyBackdrop);
+    // Genuine pastel paper-fairy sky panoramic backdrop!
+    addPanoramicBackdrop(root, textures, './assets/aistudio/dim4_fairy_sky.jpg', {
+      width: 96,
+      height: 40,
+      y: 16.5,
+      z: -32,
+      opacity: 0.98,
+    });
 
     // Folded origami paper mountain cones flanking the hub
     const coneMat = new THREE.MeshStandardMaterial({
@@ -101,7 +325,7 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
     const fairy = createOrigamiKite(root, 0, 4.6, -5.0, 0xffe082, 1.35);
     const fairyHit = makeHitProxy(3.0, 4.0, 2.8, 0, 4.6, -5.0, root);
 
-    // Quantum Entanglement Bell-Pair station (left-center fairground booth!)
+    // Quantum Entanglement Bell-Pair station (left-center fairground booth!) with crisp floating sprite
     const entPed = createPickupPedestal(root, textures, -5.6, -3.2, 0xff80ab, 1.2);
     const entOrbA = new THREE.Mesh(
       new THREE.SphereGeometry(0.38, 16, 14),
@@ -114,7 +338,17 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
     entOrbA.position.set(-6.1, 2.45, -3.2);
     entOrbB.position.set(-5.1, 2.45, -3.2);
     root.add(entOrbA, entOrbB);
-    const entHit = makeHitProxy(2.8, 3.6, 2.8, -5.6, 2.1, -3.2, root);
+    const entSprite = createTheoreticalSprite(
+      root,
+      textures,
+      './assets/aistudio/sprite_entanglement_key.jpg',
+      -5.6,
+      3.45,
+      -3.2,
+      1.85,
+      0xff80ab,
+    );
+    const entHit = makeHitProxy(2.8, 3.8, 2.8, -5.6, 2.3, -3.2, root);
 
     // Right-center Fair Dimension Witch -> Robotic Angel + Translucent Purple Transformer Merge Shrine!
     const fairWitch = createWitchModel(textures);
@@ -134,6 +368,16 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
     transformerTruck.group.visible = false;
     root.add(transformerTruck.group);
 
+    const fairHe3Sprite = createTheoreticalSprite(
+      root,
+      textures,
+      './assets/aistudio/sprite_helium3.jpg',
+      7.4,
+      4.4,
+      -3.8,
+      1.7,
+      0xffe082,
+    );
     const fairWitchHit = makeHitProxy(3.4, 4.4, 3.4, 5.6, 2.2, -3.0, root);
 
     const kiteA = createOrigamiKite(root, -7.2, 6.2, -7.5, 0x80d8ff, 0.9);
@@ -151,8 +395,9 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
     portalRing.position.set(-2.8, 3.6, -11.5);
     root.add(portalRing);
 
-    // Cute Portal of Fire ("kids sequel to Event Horizon") opens beside the reactor/arch once Angel + Transformer merge!
+    // Cute Portal of Fire ("kids sequel to Event Horizon") opens once Angel + Transformer merge!
     const cuteFirePortal = createCuteFirePortal(root, 4.6, 3.5, -10.4, 1.15);
+    const hubSocketHit = makeHitProxy(2.8, 3.6, 2.8, 4.6, 2.2, -9.2, root);
 
     // Visible 5-Way Origami Fairground Crossroads + Animated Sparkly Path back to the Laboratory Outside!
     addRoadStrip(root, 0, -2.2, -14, -4.5, { width: 4.2, colorHex: 0xffe4b5, kerbHex: 0xffd54f, y: 0.04 });
@@ -161,7 +406,7 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
     addRoadStrip(root, 0, -2.2, 4.8, -11, { width: 3.8, colorHex: 0xffccb8, kerbHex: 0xff7043, y: 0.04 });
     const sparklyReturn = createSparklyPath(root, 0, -2.0, 0, 18.0, 4.4);
 
-    const dust = addAmbientDust(root, 44, 0xffe082, 30, 12);
+    const dust = addAmbientDust(root, 48, 0xffe082, 30, 12);
 
     return {
       id: 'PAPER_HUB',
@@ -253,6 +498,15 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
           accent: '#80F0FF',
           isCompleted: (p) => p.angelMerged,
         },
+        {
+          id: 'entanglement_key_socket',
+          label: 'Insert Entanglement Key (Open Dim 5)',
+          anchor: new THREE.Vector3(4.6, 5.2, -9.2),
+          hitObject: hubSocketHit,
+          accent: '#FF80AB',
+          isVisible: (p) => p.entanglementUnlocked && !p.entanglementKeyInserted,
+          isCompleted: (p) => p.entanglementKeyInserted,
+        },
       ],
       update: (dt, elapsed, state) => {
         const p = state.puzzle;
@@ -265,8 +519,10 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
         kiteB.position.y = 5.8 + Math.cos(elapsed * 1.6) * 0.4;
         kiteB.rotation.z = -Math.sin(elapsed * 1.3) * 0.22;
 
-        // Quantum Entanglement orbiting correlated Bell pairs
+        // Quantum Entanglement orbiting correlated Bell pairs + floating key sprite
         entPed.update(true, p.entanglementUnlocked, elapsed);
+        entSprite.update(elapsed, true);
+        fairHe3Sprite.update(elapsed, p.helium3Returned || p.heliumGivenToWitch);
         const orbitSpd = p.entanglementUnlocked ? 3.8 : 1.4;
         entOrbA.position.set(-5.6 + Math.cos(elapsed * orbitSpd) * 0.55, 2.45 + Math.sin(elapsed * 2.4) * 0.14, -3.2 + Math.sin(elapsed * orbitSpd) * 0.55);
         entOrbB.position.set(-5.6 - Math.cos(elapsed * orbitSpd) * 0.55, 2.45 - Math.sin(elapsed * 2.4) * 0.14, -3.2 - Math.sin(elapsed * orbitSpd) * 0.55);
@@ -298,13 +554,13 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
   // =========================================================================
   if (id === 'DIM4_EXTERIOR') {
     const root = new THREE.Group();
-    addGroundLawn(root, textures, 0xf2e7d0);
-    addPanoramicBackdrop(root, textures, './assets/aistudio/dim4_road_panorama.jpg', {
-      width: 118,
-      height: 46,
-      y: 18,
+    addGroundLawn(root, textures, 0xf7e7da);
+    addPanoramicBackdrop(root, textures, './assets/aistudio/dim4_fairy_sky.jpg', {
+      width: 126,
+      height: 50,
+      y: 19,
       z: -48,
-      opacity: 0.94,
+      opacity: 0.98,
     });
 
     // Origami mountains & floating fair kites surrounding the outside Tardigrade Lab
@@ -399,10 +655,10 @@ export function buildDim4Scene(id: string, textures: TextureBundle): BuiltScene 
       arrows: [
         {
           id: 'dim4_ext_enter',
-          label: 'Enter Tardigrade Lab',
-          sublabel: 'Step back inside Bay',
+          label: 'Enter Fairy Tardigrade Lab',
+          sublabel: 'Entanglement Key & Merge Bay',
           direction: 'enter',
-          targetScene: 'DIM3_INTERIOR',
+          targetScene: 'DIM4_LAB',
           anchor: new THREE.Vector3(0, 3.6, -2.6),
           drivePath: [new THREE.Vector3(0, 0, 3.8), new THREE.Vector3(0, 0, -4.4)],
         },

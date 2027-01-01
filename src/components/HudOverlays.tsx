@@ -170,11 +170,23 @@ export function TopHudBar({
         <button
           type="button"
           onClick={onOpenMap}
-          title="Open town map"
+          title={
+            snap.puzzle.timeMachineBuilt ||
+            snap.puzzle.quantumComputerRepaired ||
+            snap.puzzle.quantumTunnelOnline
+              ? 'Quantum Tunnel Map — jump freely to any dimension (1–9)'
+              : 'Open town map'
+          }
           aria-label="Open town map"
-          className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#fff8eb] border border-[#8d6e32]/50 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[#fff8eb] border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            snap.puzzle.timeMachineBuilt ||
+            snap.puzzle.quantumComputerRepaired ||
+            snap.puzzle.quantumTunnelOnline
+              ? 'bg-[#1a4061] hover:bg-[#24537c] border-[#80f0ff]/75'
+              : 'bg-[#1a3559] hover:bg-[#244675] border-[#8d6e32]/50'
+          }`}
         >
-          <MapIcon className="w-4 h-4 text-[#81d4fa]" />
+          <MapIcon className="w-4 h-4 text-[#80f0ff]" />
           <span className="hidden sm:inline">Map</span>
         </button>
 
@@ -358,6 +370,10 @@ export function NarrationAndDock({
     (snap.collectedItems.includes('CROW_BONES') ? 1 : 0) +
     (snap.collectedItems.includes('QUANTUM_NOODLE') ? 1 : 0) +
     (snap.collectedItems.includes('ANTIKYTHERA') ? 1 : 0);
+  const dim7Count =
+    (snap.collectedItems.includes('ESCHER_MIRROR') ? 1 : 0) +
+    (snap.collectedItems.includes('BIOPHOTON_PEARL') ? 1 : 0) +
+    (snap.collectedItems.includes('TIMELESS_ASTROLABE') ? 1 : 0);
 
   return (
     <div className="pointer-events-none fixed bottom-2.5 left-1/2 -translate-x-1/2 z-20 w-[min(70vw,500px)] flex flex-col items-center gap-1.5">
@@ -430,7 +446,13 @@ export function NarrationAndDock({
                   (item.id === 'HEAVIUM_H2O' && snap.puzzle.heaviumInstalled) ||
                   (item.id === 'ADRENOCHROME' && snap.puzzle.adrenochromeTaken) ||
                   (item.id === 'AEON_BTREE' && snap.puzzle.wetwareBuilt) ||
-                  (item.id === 'QUANTUM_ENTANGLEMENT' && snap.puzzle.entanglementUnlocked) ||
+                  (item.id === 'QUANTUM_ENTANGLEMENT' && snap.puzzle.entanglementKeyInserted) ||
+                  (item.id === 'QUANTUM_CRYOTUBE' && snap.puzzle.quantumComputerRepaired) ||
+                  (item.id === 'HOMINOID_FOAM_POD' && snap.puzzle.hominoidsFoamInfused) ||
+                  (item.id === 'ESCHER_MIRROR' && snap.puzzle.escherMirrorReversed) ||
+                  (item.id === 'BIOPHOTON_PEARL' && snap.puzzle.reefSymphonyPlayed) ||
+                  (item.id === 'TIMELESS_ASTROLABE' && snap.puzzle.libraryAstrolabeSet) ||
+                  (item.id === 'GODEL_CHORD_KEY' && snap.puzzle.godelChordPlayed) ||
                   snap.installedBonusItems.includes(item.id);
 
                 return (
@@ -439,7 +461,7 @@ export function NarrationAndDock({
                     type="button"
                     onClick={() => onSelectItem(item.id)}
                     title={`Open science encyclopedia: ${item.name}`}
-                    className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       owned
                         ? selected
                           ? 'bg-[#2a4d78] text-[#fff8eb] border border-[#ffd54f]'
@@ -447,12 +469,22 @@ export function NarrationAndDock({
                         : 'bg-[#10243d]/80 hover:bg-[#1a3559] text-[#9eb6ce] border border-[#2a415c]/80'
                     }`}
                   >
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{
-                        backgroundColor: owned ? item.color : '#334b66',
-                      }}
-                    />
+                    {item.sprite ? (
+                      <img
+                        src={item.sprite}
+                        alt=""
+                        className={`w-4 h-4 rounded-sm object-cover shrink-0 border border-white/25 ${
+                          owned ? 'opacity-100' : 'opacity-45 grayscale'
+                        }`}
+                      />
+                    ) : (
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{
+                          backgroundColor: owned ? item.color : '#334b66',
+                        }}
+                      />
+                    )}
                     <span>{item.shortName}</span>
                     {installed ? (
                       <Check className="w-3 h-3 text-[#69f0ae]" />
@@ -481,8 +513,20 @@ export function NarrationAndDock({
                 <span>{snap.puzzle.cutePortalOpen ? 'Fire Portal' : `${dim4Count}/3 cores`}</span>
               ) : snap.dimension === 5 ? (
                 <span>{snap.puzzle.spaghettifiedHome ? 'Home!' : `${dim5Count}/2 Horizon`}</span>
+              ) : snap.dimension === 6 ? (
+                <span>
+                  {snap.puzzle.quantumComputerRepaired ? 'Q-Core Ready' : `${dim6Count}/3 Epochs`}
+                </span>
+              ) : snap.dimension === 7 ? (
+                <span>
+                  {snap.puzzle.godelPathUnlocked || snap.puzzle.quantumTunnelOnline
+                    ? 'Dim 8 Open'
+                    : `${dim7Count}/3 Relics`}
+                </span>
+              ) : snap.dimension === 8 ? (
+                <span>{snap.puzzle.godelChordPlayed ? 'Canon Ready' : '7 Forks → Dim 9'}</span>
               ) : (
-                <span>{snap.puzzle.timeMachineBuilt ? 'Time Ready' : `${dim6Count}/3 Epochs`}</span>
+                <span>Dim 9 Horizon</span>
               )}
             </div>
           </div>
@@ -549,6 +593,17 @@ export function TownMapModal({
   const dim4Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 4);
   const dim5Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 5);
   const dim6Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 6);
+  const dim7Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 7);
+  const dim8Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 8);
+  const dim9Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 9);
+  // Unrestricted jumping between all dimensions unlocks as soon as Dimension 6 is completed!
+  const showAll =
+    snap.puzzle.timeMachineBuilt ||
+    snap.puzzle.quantumComputerRepaired ||
+    snap.puzzle.quantumTunnelOnline ||
+    snap.puzzle.dimension7Reached ||
+    snap.puzzle.dimension8Reached ||
+    snap.puzzle.dimension9Reached;
 
   const renderGroup = (title: string, accent: string, scenes: typeof SCENES) => (
     <div key={title} className="space-y-2">
@@ -612,10 +667,12 @@ export function TownMapModal({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#8d6e32]/50">
           <div>
             <h2 className="font-display text-lg font-semibold text-[#ffd54f]">
-              Interdimensional Town Map
+              {showAll ? 'Quantum Tunnel Network (Dimensions 1–9)' : 'Interdimensional Town Map'}
             </h2>
             <p className="text-xs text-[#b9d4ee]">
-              Tap any building or junction to drive straight there.
+              {showAll
+                ? 'Quantum Tunnel active since Dimension 6! Jump freely to any dimension, fork, or realm.'
+                : 'Tap any building or junction to drive straight there (including earlier Helium-3 sites).'}
             </p>
           </div>
           <button
@@ -630,16 +687,22 @@ export function TownMapModal({
 
         <div className="space-y-4 p-4 max-h-[68vh] overflow-y-auto">
           {renderGroup('Dimension 1 · Earth Campus', '#69F0AE', dim1Scenes)}
-          {snap.puzzle.dimension2Reached &&
+          {(showAll || snap.puzzle.dimension2Reached) &&
             renderGroup('Dimension 2 · New Bedrock (Jetsons × Flintstones)', '#FFAB91', dim2Scenes)}
-          {snap.puzzle.dimension3Reached &&
+          {(showAll || snap.puzzle.dimension3Reached) &&
             renderGroup('Dimension 3 · Arcane Quantum Spire', '#F48FB1', dim3Scenes)}
-          {snap.puzzle.dimension4Reached &&
-            renderGroup('Dimension 4 · Fair Paper & Angel Merge', '#B9F6CA', dim4Scenes)}
-          {snap.puzzle.dimension5Reached &&
+          {(showAll || snap.puzzle.dimension4Reached) &&
+            renderGroup('Dimension 4 · Fairy Origami Lab & 5-Way Hub', '#B9F6CA', dim4Scenes)}
+          {(showAll || snap.puzzle.dimension5Reached) &&
             renderGroup('Dimension 5 · Cute Event Horizon & Restored Tardigrade', '#FF8A65', dim5Scenes)}
-          {snap.puzzle.dimension6Reached &&
-            renderGroup('Dimension 6 · Zero-Point Time Machine (Shifting Epochs)', '#FFD54F', dim6Scenes)}
+          {(showAll || snap.puzzle.dimension6Reached) &&
+            renderGroup('Dimension 6 · Time Machine, Quantum Computer & Hominoids', '#FFD54F', dim6Scenes)}
+          {(showAll || snap.puzzle.dimension7Reached) &&
+            renderGroup('Dimension 7 · Timeless Quantum Continuum', '#80F0FF', dim7Scenes)}
+          {(showAll || snap.puzzle.dimension8Reached || snap.puzzle.godelPathUnlocked) &&
+            renderGroup('Dimension 8 · Musical Gödel Path (7 Fork Turn-Offs)', '#FFE082', dim8Scenes)}
+          {(showAll || snap.puzzle.dimension9Reached) &&
+            renderGroup('Dimension 9 · Beyond the Gödel Horizon', '#F48FB1', dim9Scenes)}
         </div>
       </div>
     </div>
@@ -946,3 +1009,88 @@ export function Dim6VictoryBanner({
     </div>
   );
 }
+
+export function Dim7VictoryBanner({
+  onContinue,
+  onReplay,
+}: {
+  onContinue: () => void;
+  onReplay: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/72 p-4">
+      <div className="w-full max-w-md rounded-2xl bg-[#0e223d] border-2 border-[#80f0ff] p-6 text-center shadow-2xl">
+        <div className="mx-auto w-12 h-12 rounded-full bg-[#80f0ff]/20 flex items-center justify-center mb-3">
+          <Sparkles className="w-6 h-6 text-[#80f0ff]" />
+        </div>
+        <h2 className="font-display text-2xl font-bold text-[#ffd54f]">
+          Center Path to Dimension 8 Opened!
+        </h2>
+        <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
+          Drive straight through the center-center archway in the Infinite Clocktower Library to
+          enter Dimension 8: the Musical Gödel Path — with seven labeled fork turn-offs back to
+          Dimensions 1–7 and Astrid &amp; Dr. Petrov ahead!
+        </p>
+        <div className="mt-5 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onContinue}
+            className="px-5 py-2.5 rounded-lg bg-[#64ffda] hover:bg-[#84ffe1] text-[#0e223d] text-sm font-bold cursor-pointer"
+          >
+            Enter Center Path
+          </button>
+          <button
+            type="button"
+            onClick={onReplay}
+            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#d6e6f5] text-xs font-semibold border border-[#8d6e32]/50 cursor-pointer"
+          >
+            Restart New Run
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Dim9VictoryBanner({
+  onContinue,
+  onReplay,
+}: {
+  onContinue: () => void;
+  onReplay: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/72 p-4">
+      <div className="w-full max-w-md rounded-2xl bg-[#0e223d] border-2 border-[#ffe082] p-6 text-center shadow-2xl">
+        <div className="mx-auto w-12 h-12 rounded-full bg-[#ffe082]/20 flex items-center justify-center mb-3">
+          <Sparkles className="w-6 h-6 text-[#ffe082]" />
+        </div>
+        <h2 className="font-display text-2xl font-bold text-[#ffd54f]">
+          Beyond the Gödel Horizon · Dimension 9!
+        </h2>
+        <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
+          You drove down the Musical Gödel Path past all seven dimension forks to reunite with
+          Astrid and Dr. Petrov at the luminous Horizon Observatory. Jump freely between all nine
+          dimensions anytime from the Map!
+        </p>
+        <div className="mt-5 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onContinue}
+            className="px-5 py-2.5 rounded-lg bg-[#ffe082] hover:bg-[#ffecb3] text-[#0e223d] text-sm font-bold cursor-pointer"
+          >
+            Explore All 9 Dimensions
+          </button>
+          <button
+            type="button"
+            onClick={onReplay}
+            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#d6e6f5] text-xs font-semibold border border-[#8d6e32]/50 cursor-pointer"
+          >
+            Restart New Run
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+

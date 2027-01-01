@@ -25,7 +25,8 @@ export type SceneId =
   | 'QUANTUM_TIMELAB'
   | 'STABILITY_ISLAND'
   | 'REPTILIAN_MED'
-  // Dimension 4: Paper Fairy Dimension & Fair Merge (5-Way Hub + Sparkly Lab Path)
+  // Dimension 4: Paper Fairy Dimension & Fair Merge (Proper Fairy Lab + 5-Way Hub + Sparkly Lab Path)
+  | 'DIM4_LAB'
   | 'PAPER_HUB'
   | 'DIM4_EXTERIOR'
   | 'CONTEXT_SIM_LAB'
@@ -38,13 +39,25 @@ export type SceneId =
   | 'EVENT_HORIZON_SHIP'
   | 'GREYS_OBSERVATORY'
   | 'SPAGHETTI_VORTEX'
-  // Dimension 6: Zero-Point Time Machine (Shifting Epochs)
+  // Dimension 6: Zero-Point Time Machine & Quantum Computer / Hominoids
   | 'DIM6_TIME_LAB'
   | 'DIM6_EXTERIOR'
   | 'DIM6_EPOCH_ROAD'
   | 'VAMPIRE_CRYPT'
   | 'ANDROID_RAMEN_CITY'
-  | 'ANTIKYTHERA_TEMPLE';
+  | 'ANTIKYTHERA_TEMPLE'
+  // Dimension 7: Timeless Quantum Continuum (Time Irrelevant, Drastically Varied Realms + All-Dimension Tunnel Hub)
+  | 'DIM7_HUB'
+  | 'DIM7_EXTERIOR'
+  | 'DIM7_ESCHER_GALLERY'
+  | 'DIM7_SYNTH_REEF'
+  | 'DIM7_CHRONO_LIBRARY'
+  // Dimension 8: Musical Gödel Path (Split into 3 straight-progression road segments with 2 + 3 + 2 fork splits)
+  | 'DIM8_GODEL_PATH'
+  | 'DIM8_GODEL_MID'
+  | 'DIM8_GODEL_FINALE'
+  // Dimension 9: Beyond the Gödel Horizon
+  | 'DIM9_THRESHOLD';
 
 export type ItemId =
   | 'CERAMIC_PLATE'
@@ -70,10 +83,18 @@ export type ItemId =
   // Dimension 5: Cute Event Horizon Sector
   | 'DARK_ENERGY_REFILL'
   | 'QUANTUM_FOAM_CORE'
-  // Dimension 6: Zero-Point Time Machine
+  // Dimension 6: Zero-Point Time Machine & Quantum Computer
   | 'CROW_BONES'
   | 'QUANTUM_NOODLE'
-  | 'ANTIKYTHERA';
+  | 'ANTIKYTHERA'
+  | 'QUANTUM_CRYOTUBE'
+  | 'HOMINOID_FOAM_POD'
+  // Dimension 7: Timeless Continuum
+  | 'ESCHER_MIRROR'
+  | 'BIOPHOTON_PEARL'
+  | 'TIMELESS_ASTROLABE'
+  // Dimension 8: Musical Gödel Path
+  | 'GODEL_CHORD_KEY';
 
 export type SpeakerId =
   | 'NARRATOR'
@@ -96,7 +117,10 @@ export type SpeakerId =
   | 'BROTHER_WEAVER'
   | 'ORIGAMI_OWL'
   | 'EMBERLING'
-  | 'CHRONOS_OWL';
+  | 'CHRONOS_OWL'
+  | 'ESCHER_ARCHITECT'
+  | 'REEF_JELLY'
+  | 'TIMELESS_LIBRARIAN';
 
 export type ArrowDirection = 'left' | 'right' | 'up' | 'down' | 'up-left' | 'up-right' | 'enter';
 
@@ -109,11 +133,12 @@ export interface ItemDef {
   id: ItemId;
   name: string;
   shortName: string;
-  dimension: 1 | 2 | 3 | 4 | 5 | 6;
+  dimension: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   requiredForCore: boolean;
   foundAtScene: SceneId;
   patentNumber: string;
   color: string;
+  sprite?: string;
   description: string;
 }
 
@@ -133,7 +158,7 @@ export interface SceneDef {
   shortLabel: string;
   sectorLabel: string;
   patentLabel: string;
-  dimension: 1 | 2 | 3 | 4 | 5 | 6;
+  dimension: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   isInterior: boolean;
   hiddenFromMap?: boolean;
   mapX: number;
@@ -219,6 +244,7 @@ export interface PuzzleFlags {
   paperInverted: boolean;
   wetwareBuilt: boolean;
   entanglementUnlocked: boolean;
+  entanglementKeyInserted: boolean;
   heliumGivenToWitch: boolean;
   angelMerged: boolean;
   cutePortalOpen: boolean;
@@ -227,12 +253,26 @@ export interface PuzzleFlags {
   eventHorizonFixed: boolean;
   greysFoamCollected: boolean;
   spaghettifiedHome: boolean;
-  // Act VI: Zero-Point Time Machine (Shifting Epochs)
+  // Act VI: Zero-Point Time Machine + Quantum Computer + Hominoid Foam Transport
   dimension6Reached: boolean;
   timeCrowCollected: boolean;
   timeNoodleCollected: boolean;
   timeAntikytheraCollected: boolean;
+  quantumComputerRepaired: boolean;
+  hominoidsFoamInfused: boolean;
+  dim6Helium3Loaded: boolean;
   timeMachineBuilt: boolean;
+  // Act VII: Timeless Quantum Continuum & Unrestricted Quantum Tunnel Network
+  dimension7Reached: boolean;
+  escherMirrorReversed: boolean;
+  reefSymphonyPlayed: boolean;
+  libraryAstrolabeSet: boolean;
+  quantumTunnelOnline: boolean;
+  // Act VIII & IX: Musical Gödel Path & Dimension 9 Threshold
+  godelPathUnlocked: boolean;
+  godelChordPlayed: boolean;
+  dimension8Reached: boolean;
+  dimension9Reached: boolean;
   // Interactive Roadside Corridor Mini-Puzzles (Dimensions 1–6)
   causewaySignalTuned: boolean;
   speedwayArchLit: boolean;
@@ -248,7 +288,7 @@ export type WitchAnimPhase = 'hidden' | 'entering' | 'idle' | 'leaving';
 export interface GameSnapshot {
   showTitle: boolean;
   currentScene: SceneId;
-  dimension: 1 | 2 | 3 | 4 | 5 | 6;
+  dimension: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   visitedScenes: SceneId[];
   collectedItems: ItemId[];
   installedBonusItems: ItemId[];
@@ -264,6 +304,8 @@ export interface GameSnapshot {
   victoryDim2Shown: boolean;
   victoryFinaleShown: boolean;
   dim6VictoryShown: boolean;
+  dim7VictoryShown: boolean;
+  dim9VictoryShown: boolean;
   witchPopupOpen: boolean;
   witchAnimPhase: WitchAnimPhase;
   angelMergePopupOpen: boolean;

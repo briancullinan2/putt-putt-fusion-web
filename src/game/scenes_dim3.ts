@@ -19,6 +19,7 @@ import {
   createDetailedLever,
   createDetailedVaultDoor,
   createPickupPedestal,
+  createTheoreticalSprite,
 } from './scenery';
 import type { TextureBundle } from './textures';
 
@@ -266,10 +267,10 @@ export function buildDim3Scene(id: string, textures: TextureBundle): BuiltScene 
         },
         {
           id: 'dim3_to_dim4_ext',
-          label: 'Paper Horizon Outside',
-          sublabel: 'Exit into Dim 4 Sparkly Courtyard',
+          label: 'Dim 4 Fairy Lab',
+          sublabel: 'Enter Origami Tardigrade Lab',
           direction: 'up',
-          targetScene: 'DIM4_EXTERIOR',
+          targetScene: 'DIM4_LAB',
           anchor: new THREE.Vector3(0, 5.8, -5.2),
           drivePath: [new THREE.Vector3(0, 0, -1.5), new THREE.Vector3(0, 0, -4.5)],
         },
@@ -292,7 +293,7 @@ export function buildDim3Scene(id: string, textures: TextureBundle): BuiltScene 
         },
         {
           id: 'dim3_teleport_lever',
-          label: 'Jump to Paper Fairy Dim',
+          label: 'Jump to Dim 4 Fairy Lab',
           anchor: new THREE.Vector3(5.8, 3.9, -3.1),
           hitObject: leverHit,
           accent: '#FFE082',
@@ -564,6 +565,7 @@ export function buildDim3Scene(id: string, textures: TextureBundle): BuiltScene 
 
     addFloorConduit(root, -4.6, -3.2, 0, -5.0, 0xf48fb1);
     addFloorConduit(root, 0, -5.0, 4.8, -3.0, 0xf48fb1);
+    createTheoreticalSprite(root, textures, './assets/aistudio/sprite_higgs_boson.jpg', 5.8, 4.9, -4.2, 2.2, 0xf48fb1);
     const dust = addAmbientDust(root, 46, 0xf8bbd0, 24, 12);
 
     return {
@@ -712,6 +714,8 @@ export function buildDim3Scene(id: string, textures: TextureBundle): BuiltScene 
     root.add(darkOrb);
     const darkHit = makeHitProxy(2.8, 3.6, 2.8, 5.0, 2.2, -3.1, root);
 
+    createTheoreticalSprite(root, textures, './assets/aistudio/sprite_dark_energy.jpg', 5.8, 4.9, -4.2, 2.1, 0x9575cd);
+    createTheoreticalSprite(root, textures, './assets/aistudio/sprite_quantum_foam.jpg', -5.8, 4.5, -4.2, 1.9, 0xb2ff59);
     const dust = addAmbientDust(root, 45, 0xb388ff, 24, 11);
 
     return {

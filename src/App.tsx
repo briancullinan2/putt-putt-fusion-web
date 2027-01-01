@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Dim6VictoryBanner,
+  Dim7VictoryBanner,
+  Dim9VictoryBanner,
   NarrationAndDock,
   PatentGuideModal,
   SceneMarkersLayer,
@@ -13,8 +15,6 @@ import {
   TopHudBar,
   TownMapModal,
   VictoryBanner,
-  VictoryDim2Banner,
-  VictoryFinaleBanner,
 } from './components/HudOverlays';
 import {
   AngelMergeModal,
@@ -85,6 +85,7 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
     paperInverted: false,
     wetwareBuilt: false,
     entanglementUnlocked: false,
+    entanglementKeyInserted: false,
     heliumGivenToWitch: false,
     angelMerged: false,
     cutePortalOpen: false,
@@ -96,7 +97,19 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
     timeCrowCollected: false,
     timeNoodleCollected: false,
     timeAntikytheraCollected: false,
+    quantumComputerRepaired: false,
+    hominoidsFoamInfused: false,
+    dim6Helium3Loaded: false,
     timeMachineBuilt: false,
+    dimension7Reached: false,
+    escherMirrorReversed: false,
+    reefSymphonyPlayed: false,
+    libraryAstrolabeSet: false,
+    quantumTunnelOnline: false,
+    godelPathUnlocked: false,
+    godelChordPlayed: false,
+    dimension8Reached: false,
+    dimension9Reached: false,
     causewaySignalTuned: false,
     speedwayArchLit: false,
     troadPrismAligned: false,
@@ -117,6 +130,8 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
   victoryDim2Shown: false,
   victoryFinaleShown: false,
   dim6VictoryShown: false,
+  dim7VictoryShown: false,
+  dim9VictoryShown: false,
   witchPopupOpen: false,
   witchAnimPhase: 'hidden',
   angelMergePopupOpen: false,
@@ -256,6 +271,14 @@ export default function App() {
         engineRef.current?.dismissDim6Victory();
         return true;
       }
+      if (snap.dim7VictoryShown) {
+        engineRef.current?.dismissDim7Victory();
+        return true;
+      }
+      if (snap.dim9VictoryShown) {
+        engineRef.current?.dismissDim9Victory();
+        return true;
+      }
       return false;
     };
     return () => {
@@ -273,6 +296,8 @@ export default function App() {
     snap.victoryDim2Shown,
     snap.victoryFinaleShown,
     snap.dim6VictoryShown,
+    snap.dim7VictoryShown,
+    snap.dim9VictoryShown,
   ]);
 
   return (
@@ -382,21 +407,23 @@ export default function App() {
         />
       )}
 
-      {snap.victoryDim2Shown && (
-        <VictoryDim2Banner
-          onContinue={() => engineRef.current?.dismissVictoryDim2()}
-        />
-      )}
-
-      {snap.victoryFinaleShown && (
-        <VictoryFinaleBanner
-          onContinue={() => engineRef.current?.dismissVictoryFinale()}
-        />
-      )}
-
       {snap.dim6VictoryShown && (
         <Dim6VictoryBanner
           onContinue={() => engineRef.current?.dismissDim6Victory()}
+          onReplay={() => engineRef.current?.resetGame()}
+        />
+      )}
+
+      {snap.dim7VictoryShown && (
+        <Dim7VictoryBanner
+          onContinue={() => engineRef.current?.dismissDim7Victory()}
+          onReplay={() => engineRef.current?.resetGame()}
+        />
+      )}
+
+      {snap.dim9VictoryShown && (
+        <Dim9VictoryBanner
+          onContinue={() => engineRef.current?.dismissDim9Victory()}
           onReplay={() => engineRef.current?.resetGame()}
         />
       )}

@@ -8,6 +8,8 @@ import { buildDim2Scene } from './scenes_dim2';
 import { buildDim3Scene } from './scenes_dim3';
 import { buildDim4Scene } from './scenes_dim4';
 import { buildDim5And6Scene } from './scenes_dim5_6';
+import { buildDim7Scene } from './scenes_dim7';
+import { buildDim8And9Scene } from './scenes_dim8_9';
 import {
   clearSave,
   getSaveSummarySync,
@@ -86,6 +88,7 @@ function freshPuzzleFlags(): PuzzleFlags {
     paperInverted: false,
     wetwareBuilt: false,
     entanglementUnlocked: false,
+    entanglementKeyInserted: false,
     heliumGivenToWitch: false,
     angelMerged: false,
     cutePortalOpen: false,
@@ -97,7 +100,19 @@ function freshPuzzleFlags(): PuzzleFlags {
     timeCrowCollected: false,
     timeNoodleCollected: false,
     timeAntikytheraCollected: false,
+    quantumComputerRepaired: false,
+    hominoidsFoamInfused: false,
+    dim6Helium3Loaded: false,
     timeMachineBuilt: false,
+    dimension7Reached: false,
+    escherMirrorReversed: false,
+    reefSymphonyPlayed: false,
+    libraryAstrolabeSet: false,
+    quantumTunnelOnline: false,
+    godelPathUnlocked: false,
+    godelChordPlayed: false,
+    dimension8Reached: false,
+    dimension9Reached: false,
     causewaySignalTuned: false,
     speedwayArchLit: false,
     troadPrismAligned: false,
@@ -174,6 +189,8 @@ export class GameEngine {
   private victoryDim2Shown = false;
   private victoryFinaleShown = false;
   private dim6VictoryShown = false;
+  private dim7VictoryShown = false;
+  private dim9VictoryShown = false;
   private witchPopupOpen = false;
   private witchAnimPhase: WitchAnimPhase = 'hidden';
   private witchAnimTimer = 0;
@@ -191,7 +208,7 @@ export class GameEngine {
   private teleportTimer = 0;
   private teleportProgress = 0;
   private pendingTeleportTarget: SceneId = 'DIM2_INTERIOR';
-  private teleportFromDim: 1 | 2 | 3 = 1;
+  private teleportFromDim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 = 1;
   private snapFlash = 0;
   private lastArcSound = 0;
   private spaghettifyActive = false;
@@ -442,7 +459,13 @@ export class GameEngine {
               ? 'SNAP! The concrete tardigrade pops out of New Bedrock — leaving a depressed couch-like footprint in the desert sand and a spidery Lichtenberg scar.'
               : this.teleportFromDim === 3
                 ? 'SNAP! The concrete tardigrade vanishes from the Arcane Spire — leaving a depressed footprint in the violet mist floor and a glowing Lichtenberg scar.'
-                : 'SNAP! The entire concrete tardigrade pops out of the scene — leaving only a depressed couch-like footprint in the faded grass and a narrow spidery Lichtenberg scar.',
+                : this.teleportFromDim === 4
+                  ? 'SNAP! The Fairy Origami Tardigrade pops straight through the pastel sky — leaving shimmering rose-gold origami dust and a starlight Lichtenberg scar!'
+                  : this.teleportFromDim === 5
+                    ? 'SNAP! The restored Tardigrade leaps from the Cute Fire Horizon — trailing embers and a cheerful Lichtenberg scar.'
+                    : this.teleportFromDim === 6
+                      ? 'SNAP! The Time Machine Tardigrade — Quantum Computer and Hominoid cryo pods intact — vaults cleanly into the Timeless Quantum Continuum!'
+                      : 'SNAP! The entire concrete tardigrade pops out of the scene — leaving only a depressed couch-like footprint in the faded grass and a narrow spidery Lichtenberg scar.',
           );
           this.emitSnapshot(true);
         }
@@ -626,6 +649,8 @@ export class GameEngine {
     this.spaghettifyTimer = 0;
 
     const built =
+      buildDim8And9Scene(id, this.textures) ??
+      buildDim7Scene(id, this.textures) ??
       buildDim5And6Scene(id, this.textures) ??
       buildDim4Scene(id, this.textures) ??
       buildDim3Scene(id, this.textures) ??
@@ -1110,6 +1135,70 @@ export class GameEngine {
         'WITCH',
         'Here in sunlit 100 BCE, bronze epicyclic gears govern all of time. Turn the Antikythera gears to claim the Master Time Dial!',
       );
+      return;
+    }
+
+    if (id === 'DIM7_CHRONO_LIBRARY') {
+      this.setDialogue(
+        'WITCH',
+        this.puzzle.godelPathUnlocked || this.puzzle.quantumTunnelOnline
+          ? 'The center-center archway straight ahead is glowing! Drive right through the middle into Dimension 8: the Musical Gödel Path!'
+          : 'Set the Timeless Astrolabe and pull the green lever to open the center-center archway to Dimension 8 — or tap Reset Dim 7 Relics anytime to replay this level!',
+      );
+      return;
+    }
+
+    if (id === 'DIM8_GODEL_PATH') {
+      this.puzzle.dimension8Reached = true;
+      this.setDialogueSequence([
+        {
+          speaker: 'NARRATOR',
+          text: 'Measure I of the Musical Gödel Path opens ahead! Two glowing side turns branch to Dim 1 (Town Fork) & Dim 2 (Skypath Fork), while the piano-key boulevard leads straight ahead.',
+        },
+        {
+          speaker: 'SPARKY',
+          text: 'Play the Gödel-Bach Chord in the middle or keep rolling straight forward toward Measure II!',
+        },
+      ]);
+      return;
+    }
+
+    if (id === 'DIM8_GODEL_MID') {
+      this.puzzle.dimension8Reached = true;
+      this.setDialogue(
+        'NARRATOR',
+        'Measure II of the straight Gödel road: three side turn-offs branch cleanly to Dim 3 (Mist Crossroads), Dim 4 (5-Way Fair Hub), and Dim 5 (Horizon T-Road). Keep rolling straight for the Final Cadence!',
+      );
+      return;
+    }
+
+    if (id === 'DIM8_GODEL_FINALE') {
+      this.puzzle.dimension8Reached = true;
+      this.setDialogue(
+        'SPARKY',
+        'Final Cadence! Two side turns lead to Dim 6 (Epoch Crossroads) & Dim 7 (Tunnel Hub), and straight ahead both Astrid and Dr. Petrov are waving by the Dimension 9 portal!',
+      );
+      return;
+    }
+
+    if (id === 'DIM9_THRESHOLD') {
+      const firstArrival = !this.puzzle.dimension9Reached;
+      this.puzzle.dimension9Reached = true;
+      if (firstArrival && !this.dim9VictoryShown) {
+        this.dim9VictoryShown = true;
+        this.victoryConfettiTimer = 10;
+        sfx.godelChord();
+      }
+      this.setDialogueSequence([
+        {
+          speaker: 'WITCH',
+          text: 'Welcome to Dimension 9 — Beyond the Gödel Horizon! Every strange loop, fork, and symphony led right here.',
+        },
+        {
+          speaker: 'DR_PETROV',
+          text: 'With the Quantum Tunnel active since Dimension 6, you can drive back down the Musical Gödel Path or use the Town Map to visit any dimension at will!',
+        },
+      ]);
     }
   }
 
@@ -1169,6 +1258,8 @@ export class GameEngine {
     this.victoryDim2Shown = false;
     this.victoryFinaleShown = false;
     this.dim6VictoryShown = false;
+    this.dim7VictoryShown = false;
+    this.dim9VictoryShown = false;
     this.witchPopupOpen = false;
     this.witchAnimPhase = 'hidden';
     this.witchAnimTimer = 0;
@@ -1223,7 +1314,7 @@ export class GameEngine {
   }
 
   /** Resolves the Tardigrade Lab interior (or hub) for the active dimension */
-  private getLabSceneForDimension(dim: 1 | 2 | 3 | 4 | 5 | 6): SceneId {
+  private getLabSceneForDimension(dim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9): SceneId {
     switch (dim) {
       case 1:
         return 'ZPE_INTERIOR';
@@ -1232,11 +1323,17 @@ export class GameEngine {
       case 3:
         return 'DIM3_INTERIOR';
       case 4:
-        return 'PAPER_HUB';
+        return 'DIM4_LAB';
       case 5:
         return 'DIM5_LAB';
       case 6:
         return 'DIM6_TIME_LAB';
+      case 7:
+        return 'DIM7_HUB';
+      case 8:
+        return 'DIM8_GODEL_PATH';
+      case 9:
+        return 'DIM9_THRESHOLD';
     }
   }
 
@@ -1260,6 +1357,8 @@ export class GameEngine {
     this.victoryDim2Shown = false;
     this.victoryFinaleShown = false;
     this.dim6VictoryShown = false;
+    this.dim7VictoryShown = false;
+    this.dim9VictoryShown = false;
     this.angelMergePopupOpen = false;
     this.spaghettifyActive = false;
     this.spaghettifyTimer = 0;
@@ -1417,6 +1516,36 @@ export class GameEngine {
     this.emitSnapshot(true);
   }
 
+  public dismissDim7Victory() {
+    this.dim7VictoryShown = false;
+    void this.persistSave();
+    this.emitSnapshot(true);
+  }
+
+  public dismissDim9Victory() {
+    this.dim9VictoryShown = false;
+    void this.persistSave();
+    this.emitSnapshot(true);
+  }
+
+  public resetDim7Level() {
+    sfx.tap();
+    this.puzzle.escherMirrorReversed = false;
+    this.puzzle.reefSymphonyPlayed = false;
+    this.puzzle.libraryAstrolabeSet = false;
+    this.puzzle.godelPathUnlocked = false;
+    this.collected.delete('ESCHER_MIRROR');
+    this.collected.delete('BIOPHOTON_PEARL');
+    this.collected.delete('TIMELESS_ASTROLABE');
+    this.dim7VictoryShown = false;
+    this.setDialogue(
+      'TIMELESS_LIBRARIAN',
+      'Dimension 7 relics reset! Re-flip the Escher Mirror, Reef Pearl, and Astrolabe anytime — your Dimension 6 Quantum Tunnel Map stays open for jumping to any dimension at will.',
+    );
+    void this.persistSave();
+    this.emitSnapshot(true);
+  }
+
   public dismissAngelMergePopup() {
     this.angelMergePopupOpen = false;
     sfx.tap();
@@ -1476,7 +1605,6 @@ export class GameEngine {
     this.moonFlightTimer = 0;
     this.puzzle.helium3Returned = true;
     this.collected.add('HELIUM_3');
-    this.victoryDim2Shown = true;
     this.victoryConfettiTimer = 6;
     this.honkBounce = 1.0;
     this.headlightFlash = 1.0;
@@ -1501,7 +1629,22 @@ export class GameEngine {
     this.isTransitioning = false;
     this.victoryShown = false;
     this.pendingTeleportTarget = targetScene;
-    this.teleportFromDim = targetScene === 'DIM3_INTERIOR' ? 2 : targetScene === 'PAPER_HUB' ? 3 : 1;
+    this.teleportFromDim =
+      targetScene === 'DIM3_INTERIOR'
+        ? 2
+        : targetScene === 'DIM4_LAB' || targetScene === 'PAPER_HUB'
+          ? 3
+          : targetScene === 'DIM5_LAB'
+            ? 4
+            : targetScene === 'DIM6_TIME_LAB'
+              ? 5
+              : targetScene === 'DIM7_HUB'
+                ? 6
+                : targetScene === 'DIM8_GODEL_PATH'
+                  ? 7
+                  : targetScene === 'DIM9_THRESHOLD'
+                    ? 8
+                    : 1;
     this.teleportStage = 'interior_spin';
     this.teleportTimer = 0;
     this.teleportProgress = 0;
@@ -1511,9 +1654,11 @@ export class GameEngine {
       'DR_PETROV',
       targetScene === 'DIM3_INTERIOR'
         ? 'Helium-3 verified! Spinning the tardigrade coils for the Arcane Quantum Spire!'
-        : targetScene === 'PAPER_HUB'
-          ? 'Adrenochrome steady! No fear left — folding straight into the Paper Fairy Dimension!'
-          : 'Hold onto your purple tailgate, Sparky! The Regressive Reasoner is spinning faster — Lichtenberg coils climbing toward jump threshold!',
+        : targetScene === 'DIM4_LAB' || targetScene === 'PAPER_HUB'
+          ? 'Adrenochrome steady! Folding straight into the Fairy Origami Tardigrade Lab!'
+          : targetScene === 'DIM7_HUB'
+            ? 'Quantum Computer chilled, Hominoids foam-shielded, and Antikythera locked! Jumping into the Timeless Quantum Continuum — and unlocking free dimension jumping!'
+            : 'Hold onto your purple tailgate, Sparky! The Regressive Reasoner is spinning faster — Lichtenberg coils climbing toward jump threshold!',
     );
     void this.persistSave();
     this.emitSnapshot(true);
@@ -1535,8 +1680,18 @@ export class GameEngine {
       this.puzzle.dimension2Reached = true;
     } else if (dest === 'DIM3_INTERIOR') {
       this.puzzle.dimension3Reached = true;
-    } else if (dest === 'PAPER_HUB') {
+    } else if (dest === 'DIM4_LAB' || dest === 'PAPER_HUB') {
       this.puzzle.dimension4Reached = true;
+    } else if (dest === 'DIM5_LAB') {
+      this.puzzle.dimension5Reached = true;
+    } else if (dest === 'DIM6_TIME_LAB') {
+      this.puzzle.dimension6Reached = true;
+    } else if (dest === 'DIM7_HUB') {
+      this.puzzle.dimension7Reached = true;
+    } else if (dest === 'DIM8_GODEL_PATH') {
+      this.puzzle.dimension8Reached = true;
+    } else if (dest === 'DIM9_THRESHOLD') {
+      this.puzzle.dimension9Reached = true;
     }
     this.loadScene(dest, true);
     this.emitSnapshot(true);
@@ -1593,10 +1748,32 @@ export class GameEngine {
       this.startSpaghettification();
       return;
     }
+    if (
+      arrowId === 'lib_to_dim8' &&
+      !this.puzzle.godelPathUnlocked &&
+      !this.puzzle.quantumTunnelOnline
+    ) {
+      sfx.tap();
+      this.setDialogue(
+        'WITCH',
+        'Collect the Escher Mirror, Reef Pearl, and Timeless Astrolabe, then pull the green lever on the right to open the center-center path to Dimension 8!',
+      );
+      return;
+    }
     const arrow = this.activeScene.arrows.find((a) => a.id === arrowId);
     if (!arrow) return;
     if (arrow.targetScene === 'DIM5_LAB') {
       this.puzzle.dimension5Reached = true;
+    }
+    if (
+      arrow.targetScene === 'DIM8_GODEL_PATH' ||
+      arrow.targetScene === 'DIM8_GODEL_MID' ||
+      arrow.targetScene === 'DIM8_GODEL_FINALE'
+    ) {
+      this.puzzle.dimension8Reached = true;
+    }
+    if (arrow.targetScene === 'DIM9_THRESHOLD') {
+      this.puzzle.dimension9Reached = true;
     }
     const opensAirlock =
       arrow.targetScene === 'ZPE_INTERIOR' ||
@@ -2035,10 +2212,9 @@ export class GameEngine {
               'Bring the Telescoping Spectrometer to the Fusion Launchpad rocket so it can fetch our Helium-3 barrel!',
             );
           } else {
-            this.victoryDim2Shown = true;
             this.setDialogue(
               'DR_PETROV',
-              'Two dimensions synced and Helium-3 aboard! Zero net energy wasted.',
+              'Two dimensions synced and Helium-3 aboard! Pull the jump lever when ready for Dimension 3.',
             );
           }
         } else if (installedNow) {
@@ -2275,7 +2451,7 @@ export class GameEngine {
         }
         this.honkBounce = 1.0;
         this.headlightFlash = 1.0;
-        this.startTeleportSequence('PAPER_HUB');
+        this.startTeleportSequence('DIM4_LAB');
         return;
       }
 
@@ -2542,15 +2718,13 @@ export class GameEngine {
         }
         if (!this.collected.has('AEON_BTREE')) {
           this.collected.add('AEON_BTREE');
-          this.victoryFinaleShown = true;
-          this.victoryConfettiTimer = 8;
+          this.victoryConfettiTimer = 4;
           this.honkBounce = 1.0;
           this.headlightFlash = 1.0;
           sfx.pickup();
-          sfx.celebrate();
           this.setDialogue(
             'FAIRY_QUEEN',
-            'Living memories bloom forever across every balanced branch! Return to Paper Hub and talk to Astrid to open the Cute Fire Portal into Dimension 5!',
+            'Living memories bloom forever across every balanced branch! Head back to the 5-Way Fair Hub or Fairy Tardigrade Lab to plug in the Entanglement Key and trigger Astrid’s Angel Merge!',
           );
         }
         break;
@@ -2564,7 +2738,7 @@ export class GameEngine {
           sfx.pickup();
           this.setDialogue(
             'FAIRY_QUEEN',
-            'You unlocked the Fair Dimension’s secret: Quantum Entanglement! Correlated Bell pairs stay linked across every universe — now bring your Helium-3 to Astrid!',
+            'You unlocked the Bell-Pair Entanglement Key! Now insert it into the glowing socket next to the Cute Fire Portal (in Fairy Lab or Hub) and talk to Astrid!',
           );
         } else {
           sfx.tap();
@@ -2573,7 +2747,52 @@ export class GameEngine {
         break;
       }
 
-      case 'fair_witch_shrine': {
+      case 'entanglement_key_socket': {
+        if (!p.entanglementUnlocked && !this.collected.has('QUANTUM_ENTANGLEMENT')) {
+          sfx.tap();
+          this.setDialogue(
+            'NARRATOR',
+            'This glowing socket expects the Bell-Pair Entanglement Key from the 5-Way Paper Fairy Crossroads!',
+          );
+          break;
+        }
+        if (!p.entanglementKeyInserted) {
+          p.entanglementKeyInserted = true;
+          p.cutePortalOpen = true;
+          sfx.install();
+          sfx.teslaArc(1.0);
+          this.setDialogue(
+            'FAIRY_QUEEN',
+            'Entanglement Key locked in! Talk to Astrid on the right for her Angel-Transformer Merge, then drive straight through the Cute Fire Portal to Dimension 5!',
+          );
+        } else {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'The Bell-Pair Entanglement Key hums peacefully inside its socket.');
+        }
+        break;
+      }
+
+      case 'petrov_dim4_lab': {
+        sfx.tap();
+        this.setDialogue(
+          'DR_PETROV',
+          'Welcome to the Fairy Origami Tardigrade Lab! Grab the Entanglement Key down the sparkly road, socket it on the left, and talk to Astrid on the right!',
+        );
+        break;
+      }
+
+      case 'dim4_lab_portal': {
+        if (!p.cutePortalOpen && !p.angelMerged && !p.entanglementKeyInserted) {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'Insert the Entanglement Key or talk to Astrid to wake up the Cute Fire Portal to Dimension 5!');
+          break;
+        }
+        this.startTeleportSequence('DIM5_LAB');
+        return;
+      }
+
+      case 'fair_witch_shrine':
+      case 'dim4_witch_lab': {
         if (!p.entanglementUnlocked) {
           sfx.tap();
           this.setDialogue('WITCH', 'First unlock the Quantum Entanglement Secret on the left bench before we settle our energy ledger!');
@@ -2820,34 +3039,258 @@ export class GameEngine {
         break;
       }
 
+      case 'load_dim6_helium3': {
+        if (!this.collected.has('HELIUM_3') && !p.helium3Returned) {
+          sfx.tap();
+          this.setDialogue(
+            'DR_PETROV',
+            'We need lunar Helium-3 from the ship teleported out of Dimension 2/4! Open the Town Map anytime to grab a fresh barrel if needed.',
+          );
+          break;
+        }
+        p.dim6Helium3Loaded = true;
+        sfx.install();
+        this.setDialogue('DR_PETROV', 'Lunar Helium-3 loaded into the dilution manifold! Now repair the Quantum Computer Cryostat on the left!');
+        break;
+      }
+
+      case 'repair_quantum_computer': {
+        if (!p.dim6Helium3Loaded) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Load the Helium-3 barrel into the back-left cryo feed dock first to chill the qubits!');
+          break;
+        }
+        if (!p.quantumComputerRepaired) {
+          p.quantumComputerRepaired = true;
+          this.collected.add('QUANTUM_CRYOTUBE');
+          sfx.celebrate();
+          this.setDialogue('DR_PETROV', 'Quantum Computer chilled to 10 mK and online! Now infuse the Hominoid cryo pods with Quantum Foam using Quantum Spaghetti!');
+        } else {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'The golden dilution refrigerator hums calmly at millikelvin perfection.');
+        }
+        break;
+      }
+
+      case 'infuse_hominoids_foam': {
+        if (!this.collected.has('QUANTUM_NOODLE') && !p.timeNoodleCollected) {
+          sfx.tap();
+          this.setDialogue('SPARKY', 'Fetch the Android New Noodle (Quantum Spaghetti) from 3099 Ramen City first!');
+          break;
+        }
+        if (!p.hominoidsFoamInfused) {
+          p.hominoidsFoamInfused = true;
+          this.collected.add('HOMINOID_FOAM_POD');
+          sfx.pickup();
+          this.setDialogue('DR_PETROV', 'Genius! Using Quantum Spaghetti to lace Quantum Foam into the Hominoid pods means the ENTIRE lab can jump cleanly into Dimension 7!');
+        } else {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'All Hominoid travelers rest cozily inside their Quantum-Foam buffered pods.');
+        }
+        break;
+      }
+
       case 'time_machine_lever': {
         if (
           !(
-            this.collected.has('CROW_BONES') &&
-            this.collected.has('QUANTUM_NOODLE') &&
-            this.collected.has('ANTIKYTHERA')
+            (this.collected.has('CROW_BONES') &&
+              this.collected.has('QUANTUM_NOODLE') &&
+              this.collected.has('ANTIKYTHERA')) ||
+            p.quantumComputerRepaired
           )
         ) {
           sfx.tap();
-          this.setDialogue('DR_PETROV', 'Collect Crow Bones, New Noodle, and Antikythera first!');
+          this.setDialogue('DR_PETROV', 'Repair the Quantum Computer or collect Crow Bones, New Noodle, and Antikythera first!');
           break;
         }
         p.timeMachineBuilt = true;
-        this.dim6VictoryShown = true;
-        this.victoryConfettiTimer = 10;
+        // Completing Dimension 6 unlocks unrestricted Quantum Tunnel jumping across all dimensions!
+        p.quantumTunnelOnline = true;
         this.honkBounce = 1.0;
         this.headlightFlash = 1.0;
+        this.startTeleportSequence('DIM7_HUB');
+        return;
+      }
+
+      // ---- Dimension 7: Timeless Quantum Continuum ----
+      case 'dim7_witch':
+      case 'lib_witch': {
+        sfx.tap();
+        this.setDialogue(
+          'WITCH',
+          'Out here time is just scenery, Sparky! Flip the Escher Mirror, wake the Bioluminescent Reef Pearl, and set the Astrolabe to open the unrestricted Quantum Tunnel across all 7 dimensions!',
+        );
+        break;
+      }
+
+      case 'quantum_tunnel_console': {
+        sfx.tap();
+        this.setDialogue(
+          'TIMELESS_LIBRARIAN',
+          p.quantumTunnelOnline
+            ? 'All seven dimensions are linked! Use any light-bridge arrow or the Town Map to jump anywhere instantly.'
+            : 'Complete Escher Gallery, Bioluminescent Reef, and Chrono Library to bring the full Quantum Tunnel online!',
+        );
+        break;
+      }
+
+      case 'dim7_porcelain_lab': {
+        sfx.tap();
+        this.setDialogue('NARRATOR', 'Our Concrete Tardigrade floats serenely above an endless porcelain checkerboard sea while waterfalls pour up into pocket-watch moons.');
+        break;
+      }
+
+      case 'escher_mirror': {
+        if (!p.escherMirrorReversed) {
+          p.escherMirrorReversed = true;
+          this.collected.add('ESCHER_MIRROR');
+          sfx.pickup();
+          this.setDialogue('ESCHER_ARCHITECT', 'Down is now up! You claimed the Entropic Reversal Mirror.');
+        } else {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'Gravity cheerfully rotates inside the pastel stair gallery.');
+        }
+        break;
+      }
+
+      case 'reef_symphony': {
+        if (!p.reefSymphonyPlayed) {
+          p.reefSymphonyPlayed = true;
+          this.collected.add('BIOPHOTON_PEARL');
+          sfx.pickup();
+          this.setDialogue('REEF_JELLY', 'Entangled harmonies ripple across the glowing coral! Take the Biophoton Qubit Pearl.');
+        } else {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'The bioluminescent jellyfish hum softly in cyan and magenta.');
+        }
+        break;
+      }
+
+      case 'library_astrolabe': {
+        if (!p.libraryAstrolabeSet) {
+          p.libraryAstrolabeSet = true;
+          this.collected.add('TIMELESS_ASTROLABE');
+          sfx.pickup();
+          this.setDialogue('TIMELESS_LIBRARIAN', 'The Timeless Astrolabe locks in! Pull the green lever on the right once you hold the Escher Mirror and Qubit Pearl!');
+        } else {
+          sfx.tap();
+          this.setDialogue('NARRATOR', 'Brass astrolabe rings spin effortlessly beyond ordinary time.');
+        }
+        break;
+      }
+
+      case 'ignite_quantum_tunnel': {
+        if (!p.escherMirrorReversed || !p.reefSymphonyPlayed || !p.libraryAstrolabeSet) {
+          sfx.tap();
+          this.setDialogue('WITCH', 'Bring the Escher Mirror, Biophoton Pearl, and Timeless Astrolabe together first!');
+          break;
+        }
+        if (p.godelPathUnlocked) {
+          sfx.godelChord();
+          this.setDialogue(
+            'WITCH',
+            'The center-center archway straight ahead is open to Dimension 8: Musical Gödel Path! Use Reset Dim 7 Relics beside me anytime if you want to replay this chamber.',
+          );
+          break;
+        }
+        p.quantumTunnelOnline = true;
+        p.godelPathUnlocked = true;
+        this.dim7VictoryShown = true;
+        this.victoryConfettiTimer = 12;
+        this.honkBounce = 1.0;
+        this.headlightFlash = 1.0;
+        sfx.godelChord();
         sfx.celebrate();
         this.setDialogueSequence([
           {
-            speaker: 'DR_PETROV',
-            text: 'ZERO-POINT TIME MACHINE ONLINE! Every epoch in all of existence now shifts smoothly around the Concrete Tardigrade Lab!',
+            speaker: 'WITCH',
+            text: 'The center-center archway straight ahead just opened! Drive right through the middle to enter Dimension 8: the Musical Gödel Path!',
           },
           {
             speaker: 'SPARKY',
-            text: 'Beep-beep! From cracked ceramics to Antikythera gears — we can visit any time and place forever!',
+            text: 'Awesome! Seven clearly labeled fork turn-offs back to Dimensions 1–7, and Astrid + Dr. Petrov waiting at the end for Dimension 9!',
           },
         ]);
+        break;
+      }
+
+      case 'reset_dim7_level': {
+        this.resetDim7Level();
+        break;
+      }
+
+      // ---- Dimension 8: Musical Gödel Path ----
+      case 'godel_piano_chord': {
+        sfx.godelChord();
+        if (!p.godelChordPlayed) {
+          p.godelChordPlayed = true;
+          this.collected.add('GODEL_CHORD_KEY');
+          this.honkBounce = 0.85;
+          this.headlightFlash = 1.0;
+          this.setDialogue(
+            'NARRATOR',
+            'An ascending Bach-inspired chord ripples down every ivory piano key! You collected the Gödel-Bach Canon Key — open it in your inventory dock to read the real math and music lore.',
+          );
+        } else {
+          this.setDialogue('SPARKY', 'That musical canon never gets old! Roll straight forward into Measure II, or take any side turn to Dimensions 1–2.');
+        }
+        break;
+      }
+
+      case 'godel_canon_echo': {
+        sfx.godelChord();
+        this.honkBounce = 0.7;
+        this.headlightFlash = 0.9;
+        this.setDialogue(
+          'NARRATOR',
+          'A rising counterpoint modulates up one whole tone across the Möbius rings! Branch left/right to Dimensions 3, 4, or 5, or roll straight onward to the Final Cadence.',
+        );
+        break;
+      }
+
+      case 'dim8_witch': {
+        sfx.tap();
+        this.setDialogue(
+          'WITCH',
+          'Every glowing turn-off behind us goes straight to the center fork of Dimensions 1–7. Ready to step beyond the Gödel Horizon into Dimension 9?',
+        );
+        break;
+      }
+
+      case 'dim8_petrov': {
+        sfx.tap();
+        this.setDialogue(
+          'DR_PETROV',
+          'Sparky, you made it down the entire Musical Gödel Path! Drive right through the glowing portal between Astrid and me to enter Dimension 9!',
+        );
+        break;
+      }
+
+      case 'dim8_portal_dim9': {
+        const arrow = this.activeScene.arrows.find((a) => a.id === 'dim8_to_dim9');
+        if (arrow) {
+          this.puzzle.dimension9Reached = true;
+          this.triggerDriveToScene('DIM9_THRESHOLD', arrow.drivePath, false);
+        }
+        break;
+      }
+
+      // ---- Dimension 9: Beyond the Gödel Horizon ----
+      case 'dim9_witch': {
+        sfx.godelChord();
+        this.setDialogue(
+          'WITCH',
+          'No more cracked plates or trapped knots out here, Sparky — the whole nine-dimension multiverse is yours to explore anytime!',
+        );
+        break;
+      }
+
+      case 'dim9_petrov': {
+        sfx.tap();
+        this.setDialogue(
+          'DR_PETROV',
+          'Look how clear the horizon is beyond Gödel’s loop! Head back down the Musical Gödel Path or open the Map to jump anywhere instantly.',
+        );
         break;
       }
 
@@ -2862,7 +3305,7 @@ export class GameEngine {
       case 'dim4_tardigrade_outside': {
         const enterArrow = this.activeScene.arrows.find((a) => a.id === 'dim4_ext_enter');
         if (enterArrow) {
-          this.triggerDriveToScene('DIM3_INTERIOR', enterArrow.drivePath, true);
+          this.triggerDriveToScene('DIM4_LAB', enterArrow.drivePath, true);
         }
         break;
       }
@@ -3228,6 +3671,8 @@ export class GameEngine {
       victoryDim2Shown: this.victoryDim2Shown,
       victoryFinaleShown: this.victoryFinaleShown,
       dim6VictoryShown: this.dim6VictoryShown,
+      dim7VictoryShown: this.dim7VictoryShown,
+      dim9VictoryShown: this.dim9VictoryShown,
       witchPopupOpen: this.witchPopupOpen,
       witchAnimPhase: this.witchAnimPhase,
       angelMergePopupOpen: this.angelMergePopupOpen,
