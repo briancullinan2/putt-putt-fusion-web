@@ -174,7 +174,7 @@ export function TopHudBar({
             snap.puzzle.timeMachineBuilt ||
             snap.puzzle.quantumComputerRepaired ||
             snap.puzzle.quantumTunnelOnline
-              ? 'Quantum Tunnel Map — jump freely to any dimension (1–9)'
+              ? 'Quantum Tunnel Map — jump freely to any dimension (1–10)'
               : 'Open town map'
           }
           aria-label="Open town map"
@@ -374,6 +374,13 @@ export function NarrationAndDock({
     (snap.collectedItems.includes('ESCHER_MIRROR') ? 1 : 0) +
     (snap.collectedItems.includes('BIOPHOTON_PEARL') ? 1 : 0) +
     (snap.collectedItems.includes('TIMELESS_ASTROLABE') ? 1 : 0);
+  const dim10Count =
+    (snap.puzzle.orreryCollected ? 1 : 0) +
+    (snap.puzzle.constantTimeCollected ? 1 : 0) +
+    (snap.puzzle.constantSubstrateCollected ? 1 : 0) +
+    (snap.puzzle.constantLogosCollected ? 1 : 0) +
+    (snap.puzzle.dysonVacuumCollected ? 1 : 0) +
+    (snap.puzzle.penroseLaunched ? 1 : 0);
 
   return (
     <div className="pointer-events-none fixed bottom-2.5 left-1/2 -translate-x-1/2 z-20 w-[min(70vw,500px)] flex flex-col items-center gap-1.5">
@@ -453,6 +460,12 @@ export function NarrationAndDock({
                   (item.id === 'BIOPHOTON_PEARL' && snap.puzzle.reefSymphonyPlayed) ||
                   (item.id === 'TIMELESS_ASTROLABE' && snap.puzzle.libraryAstrolabeSet) ||
                   (item.id === 'GODEL_CHORD_KEY' && snap.puzzle.godelChordPlayed) ||
+                  (item.id === 'PLANET_ORRERY' && snap.puzzle.orreryCollected) ||
+                  (item.id === 'CONSTANT_TIME' && snap.puzzle.constantTimeCollected) ||
+                  (item.id === 'CONSTANT_SUBSTRATE' && snap.puzzle.constantSubstrateCollected) ||
+                  (item.id === 'CONSTANT_LOGOS' && snap.puzzle.constantLogosCollected) ||
+                  (item.id === 'DYSON_VACUUM' && snap.puzzle.dysonVacuumCollected) ||
+                  (item.id === 'FTL_NEUTRINO' && snap.puzzle.neutrinoBurstDone) ||
                   snap.installedBonusItems.includes(item.id);
 
                 return (
@@ -525,8 +538,16 @@ export function NarrationAndDock({
                 </span>
               ) : snap.dimension === 8 ? (
                 <span>{snap.puzzle.godelChordPlayed ? 'Canon Ready' : '7 Forks → Dim 9'}</span>
-              ) : (
+              ) : snap.dimension === 9 ? (
                 <span>Dim 9 Horizon</span>
+              ) : (
+                <span>
+                  {snap.puzzle.neutrinoBurstDone
+                    ? '200T Earth!'
+                    : snap.puzzle.hyperverseAssembled
+                      ? 'Kerr Launch'
+                      : `${dim10Count}/6 Hyperverse`}
+                </span>
               )}
             </div>
           </div>
@@ -596,6 +617,8 @@ export function TownMapModal({
   const dim7Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 7);
   const dim8Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 8);
   const dim9Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 9);
+  const dim10Scenes = SCENES.filter((s) => !s.hiddenFromMap && s.dimension === 10);
+  const highest = Math.max(1, snap.highestDimension || 1);
   // Unrestricted jumping between all dimensions unlocks as soon as Dimension 6 is completed!
   const showAll =
     snap.puzzle.timeMachineBuilt ||
@@ -603,7 +626,9 @@ export function TownMapModal({
     snap.puzzle.quantumTunnelOnline ||
     snap.puzzle.dimension7Reached ||
     snap.puzzle.dimension8Reached ||
-    snap.puzzle.dimension9Reached;
+    snap.puzzle.dimension9Reached ||
+    snap.puzzle.dimension10Reached ||
+    highest >= 7;
 
   const renderGroup = (title: string, accent: string, scenes: typeof SCENES) => (
     <div key={title} className="space-y-2">
@@ -667,12 +692,14 @@ export function TownMapModal({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#8d6e32]/50">
           <div>
             <h2 className="font-display text-lg font-semibold text-[#ffd54f]">
-              {showAll ? 'Quantum Tunnel Network (Dimensions 1–9)' : 'Interdimensional Town Map'}
+              {showAll ? 'Quantum Tunnel Network (Dimensions 1–10)' : 'Interdimensional Town Map'}
             </h2>
             <p className="text-xs text-[#b9d4ee]">
+              Highest Achieved: <span className="text-[#ffe082] font-semibold">Dimension {highest}</span>
+              {' · '}
               {showAll
-                ? 'Quantum Tunnel active since Dimension 6! Jump freely to any dimension, fork, or realm.'
-                : 'Tap any building or junction to drive straight there (including earlier Helium-3 sites).'}
+                ? 'Jump freely to any dimension, fork, or realm (saved even after New Game reset).'
+                : 'Tap any building or junction to drive straight there.'}
             </p>
           </div>
           <button
@@ -687,22 +714,24 @@ export function TownMapModal({
 
         <div className="space-y-4 p-4 max-h-[68vh] overflow-y-auto">
           {renderGroup('Dimension 1 · Earth Campus', '#69F0AE', dim1Scenes)}
-          {(showAll || snap.puzzle.dimension2Reached) &&
+          {(showAll || highest >= 2 || snap.puzzle.dimension2Reached) &&
             renderGroup('Dimension 2 · New Bedrock (Jetsons × Flintstones)', '#FFAB91', dim2Scenes)}
-          {(showAll || snap.puzzle.dimension3Reached) &&
+          {(showAll || highest >= 3 || snap.puzzle.dimension3Reached) &&
             renderGroup('Dimension 3 · Arcane Quantum Spire', '#F48FB1', dim3Scenes)}
-          {(showAll || snap.puzzle.dimension4Reached) &&
+          {(showAll || highest >= 4 || snap.puzzle.dimension4Reached) &&
             renderGroup('Dimension 4 · Fairy Origami Lab & 5-Way Hub', '#B9F6CA', dim4Scenes)}
-          {(showAll || snap.puzzle.dimension5Reached) &&
+          {(showAll || highest >= 5 || snap.puzzle.dimension5Reached) &&
             renderGroup('Dimension 5 · Cute Event Horizon & Restored Tardigrade', '#FF8A65', dim5Scenes)}
-          {(showAll || snap.puzzle.dimension6Reached) &&
+          {(showAll || highest >= 6 || snap.puzzle.dimension6Reached) &&
             renderGroup('Dimension 6 · Time Machine, Quantum Computer & Hominoids', '#FFD54F', dim6Scenes)}
-          {(showAll || snap.puzzle.dimension7Reached) &&
+          {(showAll || highest >= 7 || snap.puzzle.dimension7Reached) &&
             renderGroup('Dimension 7 · Timeless Quantum Continuum', '#80F0FF', dim7Scenes)}
-          {(showAll || snap.puzzle.dimension8Reached || snap.puzzle.godelPathUnlocked) &&
+          {(showAll || highest >= 8 || snap.puzzle.dimension8Reached || snap.puzzle.godelPathUnlocked) &&
             renderGroup('Dimension 8 · Musical Gödel Path (7 Fork Turn-Offs)', '#FFE082', dim8Scenes)}
-          {(showAll || snap.puzzle.dimension9Reached) &&
+          {(showAll || highest >= 9 || snap.puzzle.dimension9Reached) &&
             renderGroup('Dimension 9 · Beyond the Gödel Horizon', '#F48FB1', dim9Scenes)}
+          {(highest >= 10 || snap.puzzle.dimension10Reached) &&
+            renderGroup('Dimension 10 · Hyperverse, Kerr Hole & 200T Digital Earth', '#69F0AE', dim10Scenes)}
         </div>
       </div>
     </div>
@@ -1093,4 +1122,47 @@ export function Dim9VictoryBanner({
     </div>
   );
 }
+
+export function Dim10VictoryBanner({
+  onContinue,
+  onReplay,
+}: {
+  onContinue: () => void;
+  onReplay: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/74 p-4">
+      <div className="w-full max-w-md rounded-2xl bg-[#0e223d] border-2 border-[#69f0ae] p-6 text-center shadow-2xl">
+        <div className="mx-auto w-12 h-12 rounded-full bg-[#69f0ae]/20 flex items-center justify-center mb-3">
+          <Sparkles className="w-6 h-6 text-[#69f0ae]" />
+        </div>
+        <h2 className="font-display text-2xl font-bold text-[#ffd54f]">
+          200 Trillion Digital Residents · Hyperverse Complete!
+        </h2>
+        <p className="mt-2 text-sm text-[#e1edf8] leading-relaxed">
+          Your FTL neutrino struck Orion&apos;s detector, simulating 200 trillion dimensions for
+          eternity! Sparky&apos;s original fusion-ship Earth shines again, and your Map permanently
+          remembers Dimension 10 even if you start a new run.
+        </p>
+        <div className="mt-5 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onContinue}
+            className="px-5 py-2.5 rounded-lg bg-[#69f0ae] hover:bg-[#8cf7c2] text-[#0e223d] text-sm font-bold cursor-pointer"
+          >
+            Explore All 10 Dimensions
+          </button>
+          <button
+            type="button"
+            onClick={onReplay}
+            className="px-4 py-2.5 rounded-lg bg-[#1a3559] hover:bg-[#244675] text-[#d6e6f5] text-xs font-semibold border border-[#8d6e32]/50 cursor-pointer"
+          >
+            New Run (Keep Map)
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 

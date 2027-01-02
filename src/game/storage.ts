@@ -21,6 +21,32 @@ const STORE_NAME = 'saves';
 const SAVE_KEY = 'slot_auto';
 const LS_KEY = 'putt_putt_fusion_save_v1';
 const LS_META_KEY = 'putt_putt_fusion_save_meta_v1';
+const LS_HIGHEST_DIM_KEY = 'putt_putt_fusion_highest_dim_v1';
+
+export function getHighestDimensionSync(): number {
+  try {
+    const raw = localStorage.getItem(LS_HIGHEST_DIM_KEY);
+    const parsed = raw ? Number.parseInt(raw, 10) : 1;
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 10) {
+      return parsed;
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+  return 1;
+}
+
+export function recordHighestDimension(dim: number): number {
+  const clamped = Math.max(1, Math.min(10, Math.floor(dim)));
+  const current = getHighestDimensionSync();
+  const next = Math.max(current, clamped);
+  try {
+    localStorage.setItem(LS_HIGHEST_DIM_KEY, String(next));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+  return next;
+}
 
 function openIdb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

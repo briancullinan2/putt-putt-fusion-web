@@ -7,6 +7,7 @@ import {
   Dim6VictoryBanner,
   Dim7VictoryBanner,
   Dim9VictoryBanner,
+  Dim10VictoryBanner,
   NarrationAndDock,
   PatentGuideModal,
   SceneMarkersLayer,
@@ -29,6 +30,7 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
   showTitle: true,
   currentScene: 'ZPE_EXTERIOR',
   dimension: 1,
+  highestDimension: 1,
   visitedScenes: ['ZPE_EXTERIOR'],
   collectedItems: [],
   installedBonusItems: [],
@@ -110,6 +112,18 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
     godelChordPlayed: false,
     dimension8Reached: false,
     dimension9Reached: false,
+    dimension10Reached: false,
+    constantTimeCollected: false,
+    constantSubstrateCollected: false,
+    constantLogosCollected: false,
+    orreryCollected: false,
+    dysonVacuumCollected: false,
+    chosenShip: 'none',
+    hyperverseAssembled: false,
+    hawkingVacuumed: false,
+    penroseLaunched: false,
+    neutrinoBurstDone: false,
+    digitalEarthReached: false,
     causewaySignalTuned: false,
     speedwayArchLit: false,
     troadPrismAligned: false,
@@ -132,6 +146,7 @@ const INITIAL_SNAPSHOT: GameSnapshot = {
   dim6VictoryShown: false,
   dim7VictoryShown: false,
   dim9VictoryShown: false,
+  dim10VictoryShown: false,
   witchPopupOpen: false,
   witchAnimPhase: 'hidden',
   angelMergePopupOpen: false,
@@ -279,6 +294,10 @@ export default function App() {
         engineRef.current?.dismissDim9Victory();
         return true;
       }
+      if (snap.dim10VictoryShown) {
+        engineRef.current?.dismissDim10Victory();
+        return true;
+      }
       return false;
     };
     return () => {
@@ -298,6 +317,7 @@ export default function App() {
     snap.dim6VictoryShown,
     snap.dim7VictoryShown,
     snap.dim9VictoryShown,
+    snap.dim10VictoryShown,
   ]);
 
   return (
@@ -424,6 +444,13 @@ export default function App() {
       {snap.dim9VictoryShown && (
         <Dim9VictoryBanner
           onContinue={() => engineRef.current?.dismissDim9Victory()}
+          onReplay={() => engineRef.current?.resetGame()}
+        />
+      )}
+
+      {snap.dim10VictoryShown && (
+        <Dim10VictoryBanner
+          onContinue={() => engineRef.current?.dismissDim10Victory()}
           onReplay={() => engineRef.current?.resetGame()}
         />
       )}

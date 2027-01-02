@@ -621,6 +621,18 @@ export function buildDim8And9Scene(id: string, textures: TextureBundle): BuiltSc
     const spAnt = createTheoreticalSprite(root, textures, './assets/aistudio/sprite_antikythera.jpg', 4.2, 8.2, -9.2, 1.9, 0xffd54f);
 
     const centerSpark = createSparklyPath(root, 0, 8.5, 0, -3.2, 3.4);
+    // Glowing right-side pathway past the Gödel Horizon leading directly to Dimension 10 Hyperverse Lab
+    addColorfulRoadRibbon(root, 0, 0.2, 10.6, -2.0, {
+      width: 3.6,
+      roadHex: 0x162447,
+      leftBandHex: 0x80f0ff,
+      rightBandHex: 0xffe082,
+      stripeHex: 0xff80ab,
+      glowHex: 0x69f0ae,
+    });
+    const rightSpark = createSparklyPath(root, 1.4, 0.1, 10.0, -2.0, 2.2);
+    const dim10Portal = createCuteFirePortal(root, 10.4, 3.4, -2.8, 1.25);
+    const dim10PortalHit = makeHitProxy(3.6, 4.6, 3.0, 10.4, 3.2, -2.8, root);
     const dust = addAmbientDust(root, 80, 0xffe082, 32, 16);
 
     return {
@@ -660,6 +672,15 @@ export function buildDim8And9Scene(id: string, textures: TextureBundle): BuiltSc
           anchor: new THREE.Vector3(-8.4, 2.2, -1.6),
           drivePath: [new THREE.Vector3(-4.0, 0, 1.0), new THREE.Vector3(-8.8, 0, -1.8)],
         },
+        {
+          id: 'dim9_to_dim10',
+          label: 'Hyperverse Lab → Dim 10',
+          sublabel: 'Right path past Gödel Horizon',
+          direction: 'right',
+          targetScene: 'DIM10_LAB',
+          anchor: new THREE.Vector3(8.6, 2.2, -1.6),
+          drivePath: [new THREE.Vector3(4.0, 0, 0.2), new THREE.Vector3(9.6, 0, -2.0)],
+        },
       ],
       hotspots: [
         {
@@ -676,6 +697,13 @@ export function buildDim8And9Scene(id: string, textures: TextureBundle): BuiltSc
           hitObject: petrovHit,
           accent: '#69F0AE',
         },
+        {
+          id: 'dim9_portal_dim10',
+          label: 'Hyperverse Gate → Dim 10',
+          anchor: new THREE.Vector3(10.4, 4.8, -2.8),
+          hitObject: dim10PortalHit,
+          accent: '#80F0FF',
+        },
       ],
       update: (dt, elapsed) => {
         ringA.rotation.z += dt * 0.45;
@@ -689,6 +717,8 @@ export function buildDim8And9Scene(id: string, textures: TextureBundle): BuiltSc
         spQc.update(elapsed, true);
         spAnt.update(elapsed, true);
         centerSpark.update(dt, elapsed);
+        rightSpark.update(dt, elapsed);
+        dim10Portal.update(dt, true, elapsed);
         dust.rotation.y = elapsed * 0.03;
       },
       dispose: () => disposeGroup(root),

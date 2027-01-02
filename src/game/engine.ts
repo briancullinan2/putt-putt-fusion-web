@@ -1,7 +1,15 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { sfx } from './audio';
-import { createSparkyModel, type SparkyRig } from './characters';
+import {
+  createCandleWreathModel,
+  createMeatballLightsModel,
+  createPuppyModel,
+  createSparkyModel,
+  createWizardModel,
+  type MorphRig,
+  type SparkyRig,
+} from './characters';
 import { ITEM_MAP, SCENE_MAP } from './data';
 import { buildScene, type BuiltScene } from './scenes';
 import { buildDim2Scene } from './scenes_dim2';
@@ -10,11 +18,14 @@ import { buildDim4Scene } from './scenes_dim4';
 import { buildDim5And6Scene } from './scenes_dim5_6';
 import { buildDim7Scene } from './scenes_dim7';
 import { buildDim8And9Scene } from './scenes_dim8_9';
+import { buildDim10Scene } from './scenes_dim10';
 import {
   clearSave,
+  getHighestDimensionSync,
   getSaveSummarySync,
   hasSavedGameSync,
   loadGame,
+  recordHighestDimension,
   saveGame,
 } from './storage';
 import { createTextureBundle, type TextureBundle } from './textures';
@@ -113,6 +124,18 @@ function freshPuzzleFlags(): PuzzleFlags {
     godelChordPlayed: false,
     dimension8Reached: false,
     dimension9Reached: false,
+    dimension10Reached: false,
+    constantTimeCollected: false,
+    constantSubstrateCollected: false,
+    constantLogosCollected: false,
+    orreryCollected: false,
+    dysonVacuumCollected: false,
+    chosenShip: 'none',
+    hyperverseAssembled: false,
+    hawkingVacuumed: false,
+    penroseLaunched: false,
+    neutrinoBurstDone: false,
+    digitalEarthReached: false,
     causewaySignalTuned: false,
     speedwayArchLit: false,
     troadPrismAligned: false,
@@ -154,6 +177,10 @@ export class GameEngine {
   private rimLight: THREE.DirectionalLight;
   private textures: TextureBundle | null = null;
   private sparky: SparkyRig | null = null;
+  private puppyMorph: MorphRig | null = null;
+  private wreathMorph: MorphRig | null = null;
+  private meatballMorph: MorphRig | null = null;
+  private wizardMorph: MorphRig | null = null;
   private activeScene: BuiltScene | null = null;
 
   private isSoftwareGl = false;
@@ -191,6 +218,8 @@ export class GameEngine {
   private dim6VictoryShown = false;
   private dim7VictoryShown = false;
   private dim9VictoryShown = false;
+  private dim10VictoryShown = false;
+  private highestDimension = getHighestDimensionSync();
   private witchPopupOpen = false;
   private witchAnimPhase: WitchAnimPhase = 'hidden';
   private witchAnimTimer = 0;
@@ -208,7 +237,7 @@ export class GameEngine {
   private teleportTimer = 0;
   private teleportProgress = 0;
   private pendingTeleportTarget: SceneId = 'DIM2_INTERIOR';
-  private teleportFromDim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 = 1;
+  private teleportFromDim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 = 1;
   private snapFlash = 0;
   private lastArcSound = 0;
   private spaghettifyActive = false;
@@ -322,6 +351,22 @@ export class GameEngine {
       this.textures = createTextureBundle(renderer.capabilities.getMaxAnisotropy());
       this.sparky = createSparkyModel(this.textures);
       this.scene.add(this.sparky.group);
+
+      this.puppyMorph = createPuppyModel();
+      this.puppyMorph.group.visible = false;
+      this.scene.add(this.puppyMorph.group);
+
+      this.wreathMorph = createCandleWreathModel();
+      this.wreathMorph.group.visible = false;
+      this.scene.add(this.wreathMorph.group);
+
+      this.meatballMorph = createMeatballLightsModel();
+      this.meatballMorph.group.visible = false;
+      this.scene.add(this.meatballMorph.group);
+
+      this.wizardMorph = createWizardModel();
+      this.wizardMorph.group.visible = false;
+      this.scene.add(this.wizardMorph.group);
 
       this.renderer = renderer;
       this.loadScene('ZPE_EXTERIOR', false);
@@ -608,6 +653,8 @@ export class GameEngine {
         m.emissiveIntensity = glow;
       });
 
+      this.syncActiveMorph(dt, this.driveJob ? this.driveJob.speed : 0);
+
       this.activeScene.update(dt, this.elapsed, {
         puzzle: this.puzzle,
         collected: this.collected,
@@ -649,6 +696,7 @@ export class GameEngine {
     this.spaghettifyTimer = 0;
 
     const built =
+      buildDim10Scene(id, this.textures) ??
       buildDim8And9Scene(id, this.textures) ??
       buildDim7Scene(id, this.textures) ??
       buildDim5And6Scene(id, this.textures) ??
@@ -659,6 +707,7 @@ export class GameEngine {
     this.activeScene = built;
     this.currentSceneId = id;
     this.visited.add(id);
+    this.highestDimension = recordHighestDimension(SCENE_MAP[id]?.dimension ?? 1);
     this.scene.add(built.root);
 
     // Reset pan/zoom cleanly per scene
@@ -692,6 +741,7 @@ export class GameEngine {
     this.sparkyTargetYaw = built.carSpawnYaw;
     this.sparky.group.rotation.y = built.carSpawnYaw;
     this.driveDoorOpen = 0;
+    this.syncActiveMorph(0.016, 0);
 
     if (announce) {
       this.announceSceneEntry(id);
@@ -700,6 +750,40 @@ export class GameEngine {
       }
     }
     this.emitSnapshot(true);
+  }
+
+  private syncActiveMorph(dt: number, moveSpeed: number) {
+    if (!this.sparky) return;
+    const dim = SCENE_MAP[this.currentSceneId]?.dimension ?? 1;
+    const activeMorph: MorphRig | null =
+      dim === 2
+        ? this.puppyMorph
+        : dim === 3
+          ? this.wreathMorph
+          : dim === 8
+            ? this.meatballMorph
+            : dim === 9
+              ? this.wizardMorph
+              : null;
+
+    this.sparky.group.visible = !activeMorph;
+    const allMorphs: Array<MorphRig | null> = [
+      this.puppyMorph,
+      this.wreathMorph,
+      this.meatballMorph,
+      this.wizardMorph,
+    ];
+    for (const m of allMorphs) {
+      if (!m) continue;
+      const isCurrent = m === activeMorph;
+      m.group.visible = isCurrent;
+      if (isCurrent) {
+        m.group.position.copy(this.sparky.group.position);
+        m.group.rotation.copy(this.sparky.group.rotation);
+        m.group.scale.copy(this.sparky.group.scale);
+        m.update(dt, this.elapsed, moveSpeed, this.wheelSpin);
+      }
+    }
   }
 
   private announceSceneEntry(id: SceneId) {
@@ -1196,7 +1280,84 @@ export class GameEngine {
         },
         {
           speaker: 'DR_PETROV',
-          text: 'With the Quantum Tunnel active since Dimension 6, you can drive back down the Musical Gödel Path or use the Town Map to visit any dimension at will!',
+          text: 'Look right past the horizon! A glowing pathway opens straight into Dimension 10: the Hyperverse Lab!',
+        },
+      ]);
+      return;
+    }
+
+    if (id === 'DIM10_LAB') {
+      this.puzzle.dimension10Reached = true;
+      this.setDialogueSequence([
+        {
+          speaker: 'DR_PETROV',
+          text: 'See, Earth isn’t only full of dust — it’s a fusion-based ship full of stories that take the universe a long time to think about and sort out!',
+        },
+        {
+          speaker: 'WITCH',
+          text: 'Pick a foam-capable ship (Quantum Phone, Star Grid, or Psychopomp), gather Time, Substrate, Logos, the Orrery, and a Dyson Vacuum — then sling through the Kerr black hole to Orion!',
+        },
+      ]);
+      return;
+    }
+
+    if (id === 'DIM10_CROSSROADS') {
+      this.setDialogue(
+        'SIGNPOST',
+        'West: Multi-Planet Orrery (Time & Substrate). East: Daemon Court (Logos & Dyson Vacuum). Up-Left: Kerr Black Hole. Up-Right: Orion Neutrino Array.',
+      );
+      return;
+    }
+
+    if (id === 'DIM10_ORRERY_PLANETS') {
+      this.setDialogue(
+        'NARRATOR',
+        'Harmonic planets orbit in brass resonance beside Unit-42 Robot and a friendly Vampire. Collect the Orrery plus the Time and Substrate Universal Constants!',
+      );
+      return;
+    }
+
+    if (id === 'DIM10_DAEMON_COURT') {
+      this.setDialogue(
+        'NARRATOR',
+        'Vampires, Zombies, Robots, and Computer Daemons gather beneath one skyline! Collect the Logos Constant and the Dyson Vacuum for Hawking radiation cleanup.',
+      );
+      return;
+    }
+
+    if (id === 'DIM10_KERR_HORIZON') {
+      this.setDialogue(
+        'NARRATOR',
+        'The spinning Kerr black hole looms ahead! Clean up Hawking radiation with the Dyson Vacuum first so it doesn’t haunt us, then run the Penrose maneuver to become an FTL neutrino!',
+      );
+      return;
+    }
+
+    if (id === 'DIM10_ORION_ARRAY') {
+      this.setDialogue(
+        'NARRATOR',
+        'Orion’s geodesic neutrino detector awaits! Trigger the FTL neutrino spark to unleash enough chaos to simulate 200 trillion dimensions for eternity.',
+      );
+      return;
+    }
+
+    if (id === 'DIM10_DIGITAL_EARTH') {
+      const firstArrival = !this.puzzle.digitalEarthReached;
+      this.puzzle.digitalEarthReached = true;
+      if (firstArrival && !this.dim10VictoryShown) {
+        this.dim10VictoryShown = true;
+        this.victoryConfettiTimer = 14;
+        sfx.celebrate();
+        sfx.godelChord();
+      }
+      this.setDialogueSequence([
+        {
+          speaker: 'NARRATOR',
+          text: 'Home at last! Sparky’s original campus shines anew as a radiant fusion-ship Earth powered by the eternal Hyperverse!',
+        },
+        {
+          speaker: 'DR_PETROV',
+          text: 'Over 200 trillion digital residents now live here peacefully — and your Map remembers Dimension 10 forever, even if you start a new run!',
         },
       ]);
     }
@@ -1260,6 +1421,7 @@ export class GameEngine {
     this.dim6VictoryShown = false;
     this.dim7VictoryShown = false;
     this.dim9VictoryShown = false;
+    this.dim10VictoryShown = false;
     this.witchPopupOpen = false;
     this.witchAnimPhase = 'hidden';
     this.witchAnimTimer = 0;
@@ -1314,7 +1476,7 @@ export class GameEngine {
   }
 
   /** Resolves the Tardigrade Lab interior (or hub) for the active dimension */
-  private getLabSceneForDimension(dim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9): SceneId {
+  private getLabSceneForDimension(dim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10): SceneId {
     switch (dim) {
       case 1:
         return 'ZPE_INTERIOR';
@@ -1334,6 +1496,8 @@ export class GameEngine {
         return 'DIM8_GODEL_PATH';
       case 9:
         return 'DIM9_THRESHOLD';
+      case 10:
+        return 'DIM10_LAB';
     }
   }
 
@@ -1359,6 +1523,7 @@ export class GameEngine {
     this.dim6VictoryShown = false;
     this.dim7VictoryShown = false;
     this.dim9VictoryShown = false;
+    this.dim10VictoryShown = false;
     this.angelMergePopupOpen = false;
     this.spaghettifyActive = false;
     this.spaghettifyTimer = 0;
@@ -1528,6 +1693,12 @@ export class GameEngine {
     this.emitSnapshot(true);
   }
 
+  public dismissDim10Victory() {
+    this.dim10VictoryShown = false;
+    void this.persistSave();
+    this.emitSnapshot(true);
+  }
+
   public resetDim7Level() {
     sfx.tap();
     this.puzzle.escherMirrorReversed = false;
@@ -1644,7 +1815,9 @@ export class GameEngine {
                   ? 7
                   : targetScene === 'DIM9_THRESHOLD'
                     ? 8
-                    : 1;
+                    : targetScene === 'DIM10_LAB'
+                      ? 9
+                      : 1;
     this.teleportStage = 'interior_spin';
     this.teleportTimer = 0;
     this.teleportProgress = 0;
@@ -1692,6 +1865,8 @@ export class GameEngine {
       this.puzzle.dimension8Reached = true;
     } else if (dest === 'DIM9_THRESHOLD') {
       this.puzzle.dimension9Reached = true;
+    } else if (dest === 'DIM10_LAB') {
+      this.puzzle.dimension10Reached = true;
     }
     this.loadScene(dest, true);
     this.emitSnapshot(true);
@@ -1760,6 +1935,19 @@ export class GameEngine {
       );
       return;
     }
+    if (
+      (arrowId === 'dim10_to_digital_earth' ||
+        arrowId === 'dim10_lab_to_digital_earth' ||
+        arrowId === 'orion_to_digital_earth') &&
+      !this.puzzle.neutrinoBurstDone
+    ) {
+      sfx.tap();
+      this.setDialogue(
+        'DR_PETROV',
+        'Trigger the FTL neutrino chaos burst at the Orion Neutrino Detector first to awaken the 200 trillion-resident Earth!',
+      );
+      return;
+    }
     const arrow = this.activeScene.arrows.find((a) => a.id === arrowId);
     if (!arrow) return;
     if (arrow.targetScene === 'DIM5_LAB') {
@@ -1774,6 +1962,9 @@ export class GameEngine {
     }
     if (arrow.targetScene === 'DIM9_THRESHOLD') {
       this.puzzle.dimension9Reached = true;
+    }
+    if (arrow.targetScene === 'DIM10_LAB') {
+      this.puzzle.dimension10Reached = true;
     }
     const opensAirlock =
       arrow.targetScene === 'ZPE_INTERIOR' ||
@@ -3289,7 +3480,289 @@ export class GameEngine {
         sfx.tap();
         this.setDialogue(
           'DR_PETROV',
-          'Look how clear the horizon is beyond Gödel’s loop! Head back down the Musical Gödel Path or open the Map to jump anywhere instantly.',
+          'Look how clear the horizon is beyond Gödel’s loop! Take the glowing right-side path to enter Dimension 10: the Hyperverse Lab!',
+        );
+        break;
+      }
+
+      case 'dim9_portal_dim10': {
+        const arrow = this.activeScene.arrows.find((a) => a.id === 'dim9_to_dim10');
+        if (arrow) {
+          this.puzzle.dimension10Reached = true;
+          this.triggerDriveToScene('DIM10_LAB', arrow.drivePath, false);
+        }
+        break;
+      }
+
+      // ---- Dimension 10: Hyperverse, Kerr Black Hole, Orion Array & 200T Digital Earth ----
+      case 'dim10_petrov': {
+        sfx.tap();
+        this.setDialogue(
+          'DR_PETROV',
+          'Earth isn’t only full of dust — it’s a fusion-based ship full of stories! Bring Time, Substrate, Logos, the Orrery, and the Dyson Vacuum, and choose a foam-capable ship.',
+        );
+        break;
+      }
+
+      case 'dim10_witch': {
+        sfx.godelChord();
+        this.setDialogue(
+          'WITCH',
+          'Remember: vacuum Hawking radiation before executing the Penrose maneuver through the Kerr black hole, then strike Orion’s neutrino detector!',
+        );
+        break;
+      }
+
+      case 'choose_ship_phone':
+      case 'choose_ship_star_grid':
+      case 'choose_ship_psychopomp': {
+        const choice =
+          hotspotId === 'choose_ship_phone'
+            ? 'phone'
+            : hotspotId === 'choose_ship_star_grid'
+              ? 'star_grid'
+              : 'psychopomp';
+        p.chosenShip = choice;
+        sfx.install();
+        const pretty =
+          choice === 'phone'
+            ? 'Quantum Phone'
+            : choice === 'star_grid'
+              ? 'Star Grid'
+              : 'Psychopomp';
+        this.setDialogue(
+          'SPARKY',
+          `Foam-capable ship locked: ${pretty}! Ready to cross the Kerr black hole event horizon once all 3 constants, Orrery, and Dyson Vacuum are ready.`,
+        );
+        break;
+      }
+
+      case 'assemble_hyperverse': {
+        if (
+          !p.constantTimeCollected ||
+          !p.constantSubstrateCollected ||
+          !p.constantLogosCollected ||
+          !p.orreryCollected ||
+          !p.dysonVacuumCollected
+        ) {
+          const missing: string[] = [];
+          if (!p.orreryCollected) missing.push('Multi-Planet Orrery');
+          if (!p.constantTimeCollected) missing.push('Time');
+          if (!p.constantSubstrateCollected) missing.push('Substrate');
+          if (!p.constantLogosCollected) missing.push('Logos');
+          if (!p.dysonVacuumCollected) missing.push('Dyson Vacuum');
+          sfx.tap();
+          this.setDialogue(
+            'DR_PETROV',
+            `Still needed for the Hyperverse Core: ${missing.join(', ')}. Drive right to Hyperverse Crossroads!`,
+          );
+          break;
+        }
+        if (p.chosenShip === 'none') {
+          sfx.tap();
+          this.setDialogue(
+            'WITCH',
+            'Pick your foam-capable ship first: Quantum Phone, Star Grid, or Psychopomp!',
+          );
+          break;
+        }
+        p.hyperverseAssembled = true;
+        sfx.celebrate();
+        sfx.godelChord();
+        this.setDialogue(
+          'DR_PETROV',
+          'Hyperverse Core online! Three universal constants wide — Time, Substrate, and Logos! Now head to the Kerr Black Hole to vacuum Hawking radiation and launch!',
+        );
+        break;
+      }
+
+      case 'collect_orrery': {
+        if (!p.orreryCollected) {
+          p.orreryCollected = true;
+          this.collected.add('PLANET_ORRERY');
+          sfx.pickup();
+          this.setDialogue(
+            'ROBOT_ENGINEER',
+            'Multi-Planet Harmonic Orrery collected! Multiple worlds synced to keep Earth’s stories humming.',
+          );
+        }
+        break;
+      }
+
+      case 'collect_constant_time': {
+        if (!p.constantTimeCollected) {
+          p.constantTimeCollected = true;
+          this.collected.add('CONSTANT_TIME');
+          sfx.pickup();
+          this.setDialogue(
+            'SPARKY',
+            'Universal Constant secured: TIME! Because stories take the universe a long time to think about and sort out.',
+          );
+        }
+        break;
+      }
+
+      case 'collect_constant_substrate': {
+        if (!p.constantSubstrateCollected) {
+          p.constantSubstrateCollected = true;
+          this.collected.add('CONSTANT_SUBSTRATE');
+          sfx.pickup();
+          this.setDialogue(
+            'SPARKY',
+            'Universal Constant secured: SUBSTRATE! The bedrock where 200 trillion digital citizens can live forever.',
+          );
+        }
+        break;
+      }
+
+      case 'collect_constant_logos': {
+        if (!p.constantLogosCollected) {
+          p.constantLogosCollected = true;
+          this.collected.add('CONSTANT_LOGOS');
+          sfx.pickup();
+          this.setDialogue(
+            'COMPUTER_DAEMON',
+            'Universal Constant secured: LOGOS! All syntax, meaning, and story logic verified with zero packet loss.',
+          );
+        }
+        break;
+      }
+
+      case 'collect_dyson_vacuum': {
+        if (!p.dysonVacuumCollected) {
+          p.dysonVacuumCollected = true;
+          this.collected.add('DYSON_VACUUM');
+          sfx.pickup();
+          this.setDialogue(
+            'ROBOT_ENGINEER',
+            'Dyson Hawking Vacuum aboard! Use it around the Kerr black hole so stray Hawking radiation doesn’t haunt your exit!',
+          );
+        }
+        break;
+      }
+
+      case 'dim10_vampire': {
+        sfx.tap();
+        this.setDialogue(
+          'VAMPIRE',
+          'Good evening! Centuries of legends prove Earth is a story-ship worth powering forever.',
+        );
+        break;
+      }
+
+      case 'dim10_zombie': {
+        sfx.tap();
+        this.setDialogue(
+          'ZOMBIE_ARCHIVIST',
+          'Brrraaaains… and well-indexed archives! Never let a single story go out of print across 200 trillion dimensions.',
+        );
+        break;
+      }
+
+      case 'dim10_robot': {
+        sfx.tap();
+        this.setDialogue(
+          'ROBOT_ENGINEER',
+          'Unit-42 reporting: Dyson Vacuum suction is calibrated for maximum Hawking radiation cleanup!',
+        );
+        break;
+      }
+
+      case 'dim10_daemon': {
+        sfx.tap();
+        this.setDialogue(
+          'COMPUTER_DAEMON',
+          'PID-∞ running peacefully in the background: once your FTL neutrino strikes Orion, our cluster simulates 200 trillion dimensions for eternity.',
+        );
+        break;
+      }
+
+      case 'vacuum_hawking_radiation': {
+        if (!p.dysonVacuumCollected) {
+          sfx.tap();
+          this.setDialogue(
+            'SPARKY',
+            'Grab the Dyson Hawking Vacuum from Daemon Court Plaza first!',
+          );
+          break;
+        }
+        if (!p.hawkingVacuumed) {
+          p.hawkingVacuumed = true;
+          sfx.cryo();
+          this.setDialogue(
+            'NARRATOR',
+            'Whoooosh! The Dyson Vacuum clears every wisp of Hawking radiation around the ergosphere — no spooky echoes left to haunt us on exit!',
+          );
+        }
+        break;
+      }
+
+      case 'penrose_maneuver': {
+        if (!p.hyperverseAssembled) {
+          sfx.tap();
+          this.setDialogue(
+            'DR_PETROV',
+            'Return to the Hyperverse Lab and assemble the Hyperverse Core (with all 3 constants, Orrery, Dyson Vacuum, and chosen ship) first!',
+          );
+          break;
+        }
+        if (!p.hawkingVacuumed) {
+          sfx.tap();
+          this.setDialogue(
+            'WITCH',
+            'Clean up the Hawking radiation with the Dyson Vacuum first — otherwise it will come back to haunt us when we leave!',
+          );
+          break;
+        }
+        if (!p.penroseLaunched) {
+          p.penroseLaunched = true;
+          this.collected.add('FTL_NEUTRINO');
+          sfx.rocketLaunch();
+          sfx.teslaArc(1.2);
+          this.setDialogue(
+            'NARRATOR',
+            'WHOOSH! Extracting rotational energy via the Penrose maneuver, your ship accelerates past lightspeed into a faster-than-light neutrino bound for Orion!',
+          );
+        }
+        break;
+      }
+
+      case 'trigger_orion_neutrino': {
+        if (!p.penroseLaunched) {
+          sfx.tap();
+          this.setDialogue(
+            'SPARKY',
+            'Perform the Penrose maneuver at the Kerr Black Hole first to become an FTL neutrino!',
+          );
+          break;
+        }
+        if (!p.neutrinoBurstDone) {
+          p.neutrinoBurstDone = true;
+          this.victoryConfettiTimer = 12;
+          sfx.celebrate();
+          sfx.godelChord();
+          this.setDialogue(
+            'NARRATOR',
+            'BOOM-CHIME! Orion’s neutrino detector blossoms with pure chaos — simulating 200 trillion dimensions and powering a permanent Hyperverse forever! Drive straight through the gate to see Original Earth reborn!',
+          );
+        }
+        break;
+      }
+
+      case 'dim10_earth_petrov': {
+        sfx.celebrate();
+        this.setDialogue(
+          'DR_PETROV',
+          'Over 200 trillion digital residents call fusion-ship Earth home now! You did it, Sparky!',
+        );
+        break;
+      }
+
+      case 'dim10_earth_witch': {
+        sfx.godelChord();
+        this.setDialogue(
+          'WITCH',
+          'Every story, every dimension, every morph — preserved forever in the permanent Hyperverse!',
         );
         break;
       }
@@ -3606,6 +4079,12 @@ export class GameEngine {
       this.activeScene.arrows.forEach((a) => {
         if (a.id === 'paper_to_dim5' && !this.puzzle.cutePortalOpen) return;
         if (a.id === 'dim3_to_dim4_ext' && !this.puzzle.dimension4Reached) return;
+        if (
+          (a.id === 'dim10_lab_to_digital_earth' || a.id === 'orion_to_digital_earth') &&
+          !this.puzzle.neutrinoBurstDone
+        ) {
+          return;
+        }
         const pt = this.projectToScreen(a.anchor, 60, 82, 174);
         projectedArrows.push({
           id: a.id,
@@ -3656,6 +4135,7 @@ export class GameEngine {
       showTitle: this.showTitle,
       currentScene: this.currentSceneId,
       dimension: sceneMeta ? sceneMeta.dimension : 1,
+      highestDimension: this.highestDimension,
       visitedScenes: Array.from(this.visited),
       collectedItems: Array.from(this.collected),
       installedBonusItems: Array.from(this.installedBonus),
@@ -3673,6 +4153,7 @@ export class GameEngine {
       dim6VictoryShown: this.dim6VictoryShown,
       dim7VictoryShown: this.dim7VictoryShown,
       dim9VictoryShown: this.dim9VictoryShown,
+      dim10VictoryShown: this.dim10VictoryShown,
       witchPopupOpen: this.witchPopupOpen,
       witchAnimPhase: this.witchAnimPhase,
       angelMergePopupOpen: this.angelMergePopupOpen,
@@ -3699,6 +4180,13 @@ export class GameEngine {
       this.activeScene.dispose();
       this.activeScene = null;
     }
+    [this.puppyMorph, this.wreathMorph, this.meatballMorph, this.wizardMorph].forEach((m) => {
+      if (m) this.scene.remove(m.group);
+    });
+    this.puppyMorph = null;
+    this.wreathMorph = null;
+    this.meatballMorph = null;
+    this.wizardMorph = null;
     this.textures?.dispose();
     if (this.renderer) {
       this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);

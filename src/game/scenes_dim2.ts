@@ -172,7 +172,7 @@ function addRingedPlanetSky(parent: THREE.Group) {
 // Cinematic Scene: ZPE_TELEPORT_OUT — Elevated Concrete Tardigrade Jump!
 // Matches the sky, ground, props, and lightning aura of the dimension being left (1..6).
 // ===========================================================================
-function buildZpeTeleportOut(textures: TextureBundle, fromDim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 = 1): BuiltScene {
+function buildZpeTeleportOut(textures: TextureBundle, fromDim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 = 1): BuiltScene {
   const root = new THREE.Group();
 
   const theme =
@@ -1794,7 +1794,7 @@ function buildDim2Speedway(textures: TextureBundle): BuiltScene {
 export function buildDim2Scene(
   id: BuiltScene['id'],
   textures: TextureBundle,
-  teleportFromDim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 = 1,
+  teleportFromDim: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 = 1,
 ): BuiltScene | null {
   switch (id) {
     case 'ZPE_TELEPORT_OUT':

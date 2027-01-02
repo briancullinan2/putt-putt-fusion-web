@@ -861,3 +861,339 @@ export function createTransformerTruckModel(): {
   return { group, chestCore, update };
 }
 
+export interface MorphRig {
+  group: THREE.Group;
+  update: (dt: number, elapsed: number, moveSpeed: number, wheelSpin: number) => void;
+}
+
+/**
+ * Dimension 8 Morph: Rolling Meatball wrapped in colorful glowing string lights!
+ */
+export function createMeatballLightsModel(): MorphRig {
+  const group = new THREE.Group();
+  const roller = new THREE.Group();
+  roller.position.y = 1.05;
+  group.add(roller);
+
+  const ballMat = new THREE.MeshStandardMaterial({
+    color: 0x6d3b23,
+    roughness: 0.86,
+    metalness: 0.04,
+  });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1.02, 24, 20), ballMat);
+  ball.castShadow = true;
+  roller.add(ball);
+
+  // Herb/spice bumps so rolling is visibly tactile
+  const speckMat = new THREE.MeshStandardMaterial({ color: 0x3b6e3c, roughness: 0.9 });
+  const sauceMat = new THREE.MeshStandardMaterial({ color: 0xb71c1c, roughness: 0.45 });
+  for (let i = 0; i < 18; i++) {
+    const phi = Math.acos(1 - (2 * (i + 0.5)) / 18);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    const speck = new THREE.Mesh(
+      new THREE.SphereGeometry(i % 3 === 0 ? 0.16 : 0.09, 8, 8),
+      i % 3 === 0 ? sauceMat : speckMat,
+    );
+    speck.position.set(
+      Math.sin(phi) * Math.cos(theta) * 0.98,
+      Math.cos(phi) * 0.98,
+      Math.sin(phi) * Math.sin(theta) * 0.98,
+    );
+    roller.add(speck);
+  }
+
+  // Twisting string-light wires & colorful twinkling bulbs wrapped around the meatball
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0x1e241f, roughness: 0.65 });
+  const wire1 = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.025, 6, 32), wireMat);
+  wire1.rotation.x = 0.6;
+  const wire2 = new THREE.Mesh(new THREE.TorusGeometry(1.09, 0.025, 6, 32), wireMat);
+  wire2.rotation.y = 0.8;
+  wire2.rotation.z = 0.5;
+  roller.add(wire1, wire2);
+
+  const bulbColors = [0xff5252, 0xffd740, 0x69f0ae, 0x40c4ff, 0xe040fb, 0xff9100];
+  const bulbs: THREE.MeshStandardMaterial[] = [];
+  for (let i = 0; i < 18; i++) {
+    const ang = (i / 18) * Math.PI * 2;
+    const c = bulbColors[i % bulbColors.length];
+    const bMat = new THREE.MeshStandardMaterial({
+      color: c,
+      emissive: c,
+      emissiveIntensity: 1.4,
+      roughness: 0.15,
+    });
+    bulbs.push(bMat);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), bMat);
+    if (i < 9) {
+      bulb.position.set(Math.cos(ang * 2) * 1.13, Math.sin(ang * 2) * 0.92, Math.sin(ang) * 0.62);
+    } else {
+      bulb.position.set(Math.sin(ang) * 0.62, Math.cos(ang * 2) * 0.92, Math.sin(ang * 2) * 1.13);
+    }
+    roller.add(bulb);
+  }
+
+  const update = (_dt: number, elapsed: number, moveSpeed: number, wheelSpin: number) => {
+    roller.rotation.x = -wheelSpin * 0.55 - elapsed * (moveSpeed > 0.1 ? 1.5 : 0.4);
+    roller.rotation.z = Math.sin(elapsed * 1.6) * 0.18;
+    roller.position.y = 1.05 + Math.abs(Math.sin(elapsed * (moveSpeed > 0.1 ? 9 : 2.2))) * 0.14;
+    bulbs.forEach((m, idx) => {
+      m.emissiveIntensity = 0.8 + Math.max(0, Math.sin(elapsed * 5.2 + idx * 0.9)) * 1.4;
+    });
+  };
+
+  return { group, update };
+}
+
+/**
+ * Dimension 2 Morph: Adorable Jumping Puppy with floppy ears & wagging tail!
+ */
+export function createPuppyModel(): MorphRig {
+  const group = new THREE.Group();
+  const bodyRoot = new THREE.Group();
+  group.add(bodyRoot);
+
+  const furMat = new THREE.MeshStandardMaterial({ color: 0xe6b57e, roughness: 0.82 });
+  const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff3dc, roughness: 0.85 });
+  const earMat = new THREE.MeshStandardMaterial({ color: 0x9c6239, roughness: 0.84 });
+  const noseMat = new THREE.MeshStandardMaterial({ color: 0x1d1a19, roughness: 0.3 });
+  const collarMat = new THREE.MeshStandardMaterial({ color: 0xff5252, emissive: 0xaa2e25, emissiveIntensity: 0.3 });
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.72, 1.52), furMat);
+  torso.position.set(0, 0.85, 0);
+  torso.castShadow = true;
+  bodyRoot.add(torso);
+
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), creamMat);
+  chest.position.set(0, 0.82, 0.65);
+  bodyRoot.add(chest);
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.08, 8, 16), collarMat);
+  collar.rotation.x = Math.PI / 2 - 0.3;
+  collar.position.set(0, 1.12, 0.56);
+  bodyRoot.add(collar);
+
+  const head = new THREE.Group();
+  head.position.set(0, 1.38, 0.74);
+  bodyRoot.add(head);
+
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 14), furMat);
+  skull.castShadow = true;
+  head.add(skull);
+
+  const snout = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), creamMat);
+  snout.position.set(0, -0.08, 0.42);
+  head.add(snout);
+
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), noseMat);
+  nose.position.set(0, -0.01, 0.62);
+  head.add(nose);
+
+  [-0.18, 0.18].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), noseMat);
+    eye.position.set(ex, 0.12, 0.44);
+    head.add(eye);
+  });
+
+  const leftEar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.58, 0.34), earMat);
+  leftEar.position.set(-0.48, -0.02, 0.04);
+  leftEar.rotation.z = 0.32;
+  const rightEar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.58, 0.34), earMat);
+  rightEar.position.set(0.48, -0.02, 0.04);
+  rightEar.rotation.z = -0.32;
+  head.add(leftEar, rightEar);
+
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.62, 8), earMat);
+  tail.position.set(0, 1.25, -0.82);
+  tail.rotation.x = -0.6;
+  bodyRoot.add(tail);
+
+  const legs: THREE.Mesh[] = [];
+  [
+    [-0.32, 0.52],
+    [0.32, 0.52],
+    [-0.32, -0.52],
+    [0.32, -0.52],
+  ].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.56, 8), furMat);
+    leg.position.set(lx, 0.32, lz);
+    bodyRoot.add(leg);
+    legs.push(leg);
+  });
+
+  const update = (_dt: number, elapsed: number, moveSpeed: number) => {
+    const hopFreq = moveSpeed > 0.1 ? 10.5 : 5.4;
+    const hop = Math.abs(Math.sin(elapsed * hopFreq));
+    bodyRoot.position.y = hop * (moveSpeed > 0.1 ? 0.68 : 0.42);
+    bodyRoot.rotation.x = Math.sin(elapsed * hopFreq) * 0.18;
+    tail.rotation.z = Math.sin(elapsed * 14) * 0.65;
+    leftEar.rotation.z = 0.32 + hop * 0.25;
+    rightEar.rotation.z = -0.32 - hop * 0.25;
+    legs.forEach((leg, i) => {
+      leg.rotation.x = Math.sin(elapsed * hopFreq + (i < 2 ? 0 : Math.PI)) * 0.35;
+    });
+  };
+
+  return { group, update };
+}
+
+/**
+ * Dimension 3 Morph: Floating Wreath of colorful candles sticking straight upwards!
+ */
+export function createCandleWreathModel(): MorphRig {
+  const group = new THREE.Group();
+  const hover = new THREE.Group();
+  hover.position.y = 1.65;
+  group.add(hover);
+
+  const wreathMat = new THREE.MeshStandardMaterial({
+    color: 0x2e7d32,
+    roughness: 0.72,
+    metalness: 0.08,
+  });
+  const ribbonMat = new THREE.MeshStandardMaterial({
+    color: 0xffd54f,
+    emissive: 0xffb300,
+    emissiveIntensity: 0.35,
+    metalness: 0.75,
+    roughness: 0.25,
+  });
+
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.24, 14, 32), wreathMat);
+  ring.rotation.x = Math.PI / 2;
+  hover.add(ring);
+
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.06, 8, 32), ribbonMat);
+  trim.rotation.x = Math.PI / 2;
+  trim.position.y = 0.12;
+  hover.add(trim);
+
+  const candleHexes = [0xff5252, 0xffd740, 0x69f0ae, 0x40c4ff, 0xe040fb, 0xff9100, 0xffffff];
+  const flames: THREE.Mesh[] = [];
+  candleHexes.forEach((hex, i) => {
+    const ang = (i / candleHexes.length) * Math.PI * 2;
+    const cx = Math.cos(ang) * 1.05;
+    const cz = Math.sin(ang) * 1.05;
+    const candle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.12, 0.72, 10),
+      new THREE.MeshStandardMaterial({
+        color: hex,
+        emissive: hex,
+        emissiveIntensity: 0.25,
+        roughness: 0.45,
+      }),
+    );
+    candle.position.set(cx, 0.56, cz);
+    hover.add(candle);
+
+    const flame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.1, 0.28, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffe082 }),
+    );
+    flame.position.set(cx, 1.06, cz);
+    hover.add(flame);
+    flames.push(flame);
+  });
+
+  const update = (dt: number, elapsed: number) => {
+    hover.position.y = 1.65 + Math.sin(elapsed * 2.6) * 0.28;
+    hover.rotation.y += dt * 0.9;
+    flames.forEach((f, i) => {
+      const s = 0.85 + Math.sin(elapsed * 12 + i * 1.3) * 0.25;
+      f.scale.set(1, s, 1);
+    });
+  };
+
+  return { group, update };
+}
+
+/**
+ * Dimension 9 Morph: Starry Arcane Wizard matching Astrid the Lunar Witch!
+ */
+export function createWizardModel(): MorphRig {
+  const group = new THREE.Group();
+  const body = new THREE.Group();
+  group.add(body);
+
+  const robeMat = new THREE.MeshStandardMaterial({
+    color: 0x283593,
+    emissive: 0x1a237e,
+    emissiveIntensity: 0.28,
+    roughness: 0.48,
+    metalness: 0.22,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xffd54f,
+    emissive: 0xffb300,
+    emissiveIntensity: 0.45,
+    metalness: 0.82,
+    roughness: 0.24,
+  });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf0d2bc, roughness: 0.6 });
+  const beardMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.85 });
+  const orbMat = new THREE.MeshStandardMaterial({
+    color: 0x80f0ff,
+    emissive: 0x00e5ff,
+    emissiveIntensity: 1.5,
+    roughness: 0.1,
+  });
+
+  const robe = new THREE.Mesh(new THREE.ConeGeometry(0.88, 2.35, 16), robeMat);
+  robe.position.y = 1.18;
+  body.add(robe);
+
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.06, 8, 20), goldMat);
+  belt.rotation.x = Math.PI / 2;
+  belt.position.y = 1.25;
+  body.add(belt);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 14), skinMat);
+  head.position.y = 2.48;
+  body.add(head);
+
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.65, 10), beardMat);
+  beard.rotation.x = Math.PI;
+  beard.position.set(0, 2.15, 0.22);
+  body.add(beard);
+
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.07, 20), robeMat);
+  brim.position.y = 2.75;
+  body.add(brim);
+
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.22, 16), robeMat);
+  hatCone.position.set(0, 3.32, -0.06);
+  hatCone.rotation.x = -0.14;
+  body.add(hatCone);
+
+  const hatBand = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 18), goldMat);
+  hatBand.rotation.x = Math.PI / 2;
+  hatBand.position.y = 2.8;
+  body.add(hatBand);
+
+  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.8, 8), goldMat);
+  staff.position.set(0.76, 1.4, 0.25);
+  body.add(staff);
+
+  const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 1), orbMat);
+  orb.position.set(0.76, 2.9, 0.25);
+  body.add(orb);
+
+  const halo = new THREE.Mesh(
+    new THREE.TorusGeometry(1.15, 0.04, 8, 32),
+    goldMat,
+  );
+  halo.rotation.x = Math.PI / 2;
+  halo.position.y = 0.14;
+  group.add(halo);
+
+  const update = (dt: number, elapsed: number) => {
+    body.position.y = Math.sin(elapsed * 2.4) * 0.14;
+    orb.rotation.y += dt * 2.8;
+    orb.position.y = 2.9 + Math.sin(elapsed * 4) * 0.08;
+    halo.rotation.z += dt * 1.1;
+  };
+
+  return { group, update };
+}
+
+
+

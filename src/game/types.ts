@@ -57,7 +57,15 @@ export type SceneId =
   | 'DIM8_GODEL_MID'
   | 'DIM8_GODEL_FINALE'
   // Dimension 9: Beyond the Gödel Horizon
-  | 'DIM9_THRESHOLD';
+  | 'DIM9_THRESHOLD'
+  // Dimension 10: Hyperverse Construction, Kerr Black Hole, Orion Neutrino Detector & 200T Digital Earth
+  | 'DIM10_LAB'
+  | 'DIM10_CROSSROADS'
+  | 'DIM10_ORRERY_PLANETS'
+  | 'DIM10_DAEMON_COURT'
+  | 'DIM10_KERR_HORIZON'
+  | 'DIM10_ORION_ARRAY'
+  | 'DIM10_DIGITAL_EARTH';
 
 export type ItemId =
   | 'CERAMIC_PLATE'
@@ -94,7 +102,14 @@ export type ItemId =
   | 'BIOPHOTON_PEARL'
   | 'TIMELESS_ASTROLABE'
   // Dimension 8: Musical Gödel Path
-  | 'GODEL_CHORD_KEY';
+  | 'GODEL_CHORD_KEY'
+  // Dimension 10: Hyperverse Construction
+  | 'CONSTANT_TIME'
+  | 'CONSTANT_SUBSTRATE'
+  | 'CONSTANT_LOGOS'
+  | 'PLANET_ORRERY'
+  | 'DYSON_VACUUM'
+  | 'FTL_NEUTRINO';
 
 export type SpeakerId =
   | 'NARRATOR'
@@ -120,7 +135,10 @@ export type SpeakerId =
   | 'CHRONOS_OWL'
   | 'ESCHER_ARCHITECT'
   | 'REEF_JELLY'
-  | 'TIMELESS_LIBRARIAN';
+  | 'TIMELESS_LIBRARIAN'
+  | 'ZOMBIE_ARCHIVIST'
+  | 'ROBOT_ENGINEER'
+  | 'COMPUTER_DAEMON';
 
 export type ArrowDirection = 'left' | 'right' | 'up' | 'down' | 'up-left' | 'up-right' | 'enter';
 
@@ -133,7 +151,7 @@ export interface ItemDef {
   id: ItemId;
   name: string;
   shortName: string;
-  dimension: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  dimension: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   requiredForCore: boolean;
   foundAtScene: SceneId;
   patentNumber: string;
@@ -158,7 +176,7 @@ export interface SceneDef {
   shortLabel: string;
   sectorLabel: string;
   patentLabel: string;
-  dimension: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  dimension: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   isInterior: boolean;
   hiddenFromMap?: boolean;
   mapX: number;
@@ -273,6 +291,19 @@ export interface PuzzleFlags {
   godelChordPlayed: boolean;
   dimension8Reached: boolean;
   dimension9Reached: boolean;
+  // Act X: Hyperverse, Kerr Black Hole, Orion Neutrino Detector & 200T Digital Earth
+  dimension10Reached: boolean;
+  constantTimeCollected: boolean;
+  constantSubstrateCollected: boolean;
+  constantLogosCollected: boolean;
+  orreryCollected: boolean;
+  dysonVacuumCollected: boolean;
+  chosenShip: 'none' | 'phone' | 'star_grid' | 'psychopomp';
+  hyperverseAssembled: boolean;
+  hawkingVacuumed: boolean;
+  penroseLaunched: boolean;
+  neutrinoBurstDone: boolean;
+  digitalEarthReached: boolean;
   // Interactive Roadside Corridor Mini-Puzzles (Dimensions 1–6)
   causewaySignalTuned: boolean;
   speedwayArchLit: boolean;
@@ -288,7 +319,8 @@ export type WitchAnimPhase = 'hidden' | 'entering' | 'idle' | 'leaving';
 export interface GameSnapshot {
   showTitle: boolean;
   currentScene: SceneId;
-  dimension: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  dimension: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  highestDimension: number;
   visitedScenes: SceneId[];
   collectedItems: ItemId[];
   installedBonusItems: ItemId[];
@@ -306,6 +338,7 @@ export interface GameSnapshot {
   dim6VictoryShown: boolean;
   dim7VictoryShown: boolean;
   dim9VictoryShown: boolean;
+  dim10VictoryShown: boolean;
   witchPopupOpen: boolean;
   witchAnimPhase: WitchAnimPhase;
   angelMergePopupOpen: boolean;
